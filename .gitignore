@@ -1,0 +1,16 @@
+# Maven #
+target/
+dependency-reduced-pom.xml
+
+# IDEA #
+.idea/
+*.iml
+
+# Eclipse #
+.settings/
+.classpath
+.project
+
+.vscode/
+.DS_Store
+.svn/

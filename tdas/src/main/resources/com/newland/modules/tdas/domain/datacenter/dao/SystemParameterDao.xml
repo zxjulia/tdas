@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.datacenter.dao.SystemParameterDao">
+
+    <insert id="saveSystemParameter">
+        INSERT INTO t_system_parameter${tableHash} (dev_sn, operator_id, oid, org_id, param_key,
+                                                    param_value, cre_time)
+        VALUES ( #{systemParameter.devSn}, #{systemParameter.operatorId},
+                #{systemParameter.oid}, #{systemParameter.orgId},
+                #{systemParameter.paramKey}, #{systemParameter.paramValue},
+                 #{systemParameter.creTime});
+    </insert>
+    <update id="updateSystemParameter">
+        UPDATE t_system_parameter${tableHash} SET param_value = #{dbSystemParameter.paramValue}, upd_time = #{dbSystemParameter.updTime} where system_parameter_id= #{dbSystemParameter.systemParameterId};
+    </update>
+    <delete id="deleteSystemParameter">
+        delete from t_system_parameter${tableHash} where system_parameter_id = #{systemParameterId};
+    </delete>
+
+
+    <select id="queryList" resultType="com.newland.modules.tdas.domain.datacenter.model.SystemParameter">
+        select *
+        from t_system_parameter${tableHash} tsae
+        where dev_sn = #{devSn} and oid = #{oid}
+    </select>
+</mapper>

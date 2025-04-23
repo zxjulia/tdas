@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: tdas-zxx
+  cloud:
+    nacos:
+      discovery:
+        server-addr: toms.opennl-dev.com:8848  ##注册中心
+      config:
+        server-addr: toms.opennl-dev.com:8848  ##配置中心
+        file-extension: yml
+server:
+  port: 9655
+  servlet:
+    context-path: /online/tdas
+
+#集成环境
+#spring:
+#  application:
+#    name: tdas
+#  cloud:
+#    nacos:
+#      discovery:
+#        server-addr: 127.0.0.1:8848  ##注册中心
+#      config:
+#        server-addr: 127.0.0.1:8848  ##配置中心
+#        file-extension: yml
+#server:
+#  port: 9024

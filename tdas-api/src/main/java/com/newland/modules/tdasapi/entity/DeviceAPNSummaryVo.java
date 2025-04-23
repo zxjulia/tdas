@@ -1,0 +1,24 @@
+package com.newland.modules.tdasapi.entity;
+
+import lombok.Data;
+
+/**
+ * @author ：zengxx
+ * @date ：Created in 2021/12/1 16:54
+ * @description：app rank by usage count
+ * @modified By：
+ * @version: $
+ */
+@Data
+public class DeviceAPNSummaryVo {
+
+		/**
+		 * app update count
+		 */
+		String defaultApn;
+
+		/**
+		 * apn 配置数量
+		 */
+		Long apnCount;
+}

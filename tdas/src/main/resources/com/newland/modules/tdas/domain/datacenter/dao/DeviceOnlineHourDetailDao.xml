@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.datacenter.dao.DeviceOnlineHourDetailDao">
+    <select id="getByOnlineHourAndSn" resultType="com.newland.modules.tdas.domain.datacenter.model.DeviceOnlineHourDetail">
+        select * from t_device_online_hour_detail${tableHash} where dev_sn=#{devSn} and online_hour=#{onlineHour}
+    </select>
+
+    <insert id="addRecord">
+        insert into t_device_online_hour_detail${tableHash}(operator_id, oid, org_id, online_hour, dev_sn,cre_time)
+        values(#{record.operatorId}, #{record.oid}, #{record.orgId}, #{record.onlineHour}, #{record.devSn}, #{record.creTime})
+    </insert>
+
+    <select id="countOnlineDevByHour" resultType="com.newland.modules.tdas.domain.datacenter.model.StatisticOrganizationHour">
+        select operator_id, org_id, count(device_online_hour_detail_id) online_counts, online_hour summary_hour
+        from t_device_online_hour_detail${tableHash} where online_hour=#{onlineHour}
+        group by operator_id, org_id
+    </select>
+
+    <select id="countDevByHourOperator" resultType="com.newland.modules.tdas.domain.datacenter.model.StatisticOrganizationHour">
+        select oid, operator_id,count(device_online_hour_detail_id) online_counts, online_hour summary_hour
+        from t_device_online_hour_detail${tableHash} where online_hour=#{onlineHour} and operatorId=#{operatorId} and orgId in
+        <foreach collection="orgIds" separator="," open="(" close=")" item="item" index="index">
+            #{item}
+        </foreach>
+    </select>
+
+    <delete id="deleteDataBeforeOnlineHour">
+        delete from t_device_online_hour_detail${tableHash} where online_hour &lt; #{onlineHour}
+    </delete>
+
+    <delete id="deleteDataBeforeId">
+        delete from t_device_online_hour_detail${tableHash} where device_online_hour_detail_id &lt;= #{detailId}
+    </delete>
+
+    <select id="getMaxIdByTime" resultType="java.lang.Long">
+        select max(device_online_hour_detail_id) from t_device_online_hour_detail${tableHash} where cre_time &lt; #{timestamp}
+    </select>
+
+    <select id="getDetailByOnlineHour" resultType="com.newland.modules.tdasapi.entity.DeviceOnlineHourDetailEntity">
+        select a.operator_id operatorId, a.oid oid, a.org_id orgId, a.online_hour onlineHour, a.dev_sn devSn, a.cre_time creTime
+        <if test="queryProperties.crossDatabaseJointQueryTid == 1">
+            ,b.dev_tid devTid
+        </if>
+        from t_device_online_hour_detail${tableHash} a
+        <if test="queryProperties.crossDatabaseJointQueryTid == 1">
+            left join `${queryProperties.tomsDatabaseName}`.t_device_bind b on a.dev_sn=b.dev_sn and a.org_id=b.org_id
+        </if>
+        where a.operator_id = #{operatorId} and a.online_hour &gt;= #{onlineHour}
+        and a.org_id in
+        <foreach collection="orgIds" index="index" item="item" close=")" open="(" separator=",">
+            #{item}
+        </foreach>
+    </select>
+</mapper>

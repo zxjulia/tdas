@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.chart.dao.ChartModeDao">
+    <select id="findByMenuCode" resultType="com.newland.modules.tdasapi.entity.ChartModeVo">
+        select * from t_chart_mode
+        where
+        operator_id = #{operatorId}
+        <if test="menuCode != null and menuCode != ''">
+            and menu_code = #{menuCode}
+        </if>
+        order by chart_order
+    </select>
+
+    <select id="findByOperatorId" resultType="com.newland.modules.tdas.domain.chart.model.ChartMode">
+        select * from t_chart_mode
+        where
+        operator_id = #{operatorId}
+        order by chart_order
+    </select>
+
+    <select id="findDashBoardChart" resultType="com.newland.modules.tdasapi.entity.ChartModeVo">
+        select
+            tcu.*,tcm.mode_name,tcm.mode_code,tcm.chart_type,tcm.datasource_code,tcm.table_name
+        from
+            t_chart_user tcu
+        left join t_chart_mode tcm
+                on
+            (tcm.chart_mode_id = tcu.chart_mode_id)
+        where
+            tcu.operator_id = #{operatorId}
+            and tcu.user_id = #{userId}
+            order by tcu.chart_order
+    </select>
+
+    <delete id="batchDelete">
+        delete from t_chart_mode where
+        chart_mode_id in
+        <foreach collection="chartModeIdList" item="chartModeId" open="(" close=")" separator=",">
+            #{chartModeId}
+        </foreach>
+    </delete>
+
+    <delete id="deleteBatch" parameterType="java.util.List">
+        <foreach collection="list" index="index" item="item"
+                 separator=";" open="" close="">
+            delete from t_chart_mode where operator_id=#{item.operatorId}
+            and chart_mode_id=#{item.chartModeId}
+        </foreach>
+    </delete>
+    <insert id="saveBatch" parameterType="java.util.List">
+        INSERT INTO t_chart_mode
+        (operator_id, org_id, dashboard_show, mode_name, mode_code, menu_code, chart_order,
+         datasource_code, table_name, chart_type, cre_time, upd_time)
+        values
+        <foreach collection="list" item="chartMode" index="index" separator=",">
+            ( #{chartMode.operatorId}, #{chartMode.orgId},#{chartMode.dashboardShow},
+            #{chartMode.modeName},#{chartMode.modeCode},#{chartMode.menuCode},
+            #{chartMode.chartOrder},#{chartMode.datasourceCode},#{chartMode.tableName},
+            #{chartMode.chartType},#{chartMode.creTime},#{chartMode.updTime})
+        </foreach>
+    </insert>
+
+    <update id="updateBatch" parameterType="java.util.List">
+        <foreach collection="list" item="item" index="index" open="" close="" separator=";">
+            update t_chart_mode
+            <set >
+                <if test="item.chartOrder != null" >
+                    chart_order = #{item.chartOrder,jdbcType=SMALLINT },
+                </if>
+            </set>
+            where operator_id= #{item.operatorId}  and chart_mode_id=#{item.chartModeId}
+        </foreach>
+    </update>
+</mapper>

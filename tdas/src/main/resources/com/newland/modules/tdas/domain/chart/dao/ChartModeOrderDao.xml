@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.chart.dao.ChartModeOrderDao">
+    <select id="findChartModeOrder" resultType="com.newland.modules.tdas.domain.chart.model.ChartModeOrder">
+        select * from t_chart_mode_order where chart_mode_id = #{chartModeId}
+    </select>
+</mapper>

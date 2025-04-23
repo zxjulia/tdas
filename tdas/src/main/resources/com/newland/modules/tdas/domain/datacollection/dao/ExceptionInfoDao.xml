@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.datacollection.dao.ExceptionInfoDao">
+    <select id="selectByDevSn" resultType="com.newland.modules.tdas.domain.datacollection.model.ExceptionInfo">
+        select * from t_exception_info
+        where oid = #{oid}
+        and dev_sn = #{devSn}
+        and module_code = #{moduleCode}
+        and collect_month = #{collectMonth}
+    </select>
+
+    <select id="findExceptionList" resultType="com.newland.modules.tdasapi.entity.ExceptionInfoVo">
+        select * from t_exception_info
+        <where>
+            <if test="oids != null and oids.size() > 0">
+                and oid in
+                <foreach collection="oids" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="devSn!= null and devSn !=''">
+                and dev_sn like concat('%', #{devSn}, '%')
+            </if>
+
+            <if test="deviceModel!= null and deviceModel !=''">
+                and device_model = #{deviceModel}
+            </if>
+            <if test="moduleCode!= null and moduleCode !=''">
+                and module_code = #{moduleCode}
+            </if>
+            <if test="collectMonth!= null and collectMonth !=''">
+                and collect_month = #{collectMonth}
+            </if>
+        </where>
+        order by cre_time desc
+    </select>
+</mapper>

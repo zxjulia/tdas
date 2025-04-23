@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.datacenter.dao.StatisticDevDao">
+
+    <sql id="ins_cols">
+        oid, org_id, merchant_id, reseller_id, os,model_code, dev_sn, swip_count_first,
+        contactless_count_first, contact_count_first,
+        online_status, print_count_first, print_meters_count_first,
+        swip_count_last,
+        contactless_count_last, contact_count_last,
+         print_count_last, print_meters_count_last,
+        device_up_time_today, device_up_time_history,
+        sim_operator_id,sim_signal_strength,sim_signal_up_time,
+        collection_date
+    </sql>
+
+    <!--保存终端状态值统计对象-->
+    <insert id="saveStatisticDev">
+        insert into t_statistic_dev${tableHash} (
+        <include refid="ins_cols"/>
+        ) values (
+        #{statisticDev.oid},#{statisticDev.orgId},#{statisticDev.merchantId},
+        #{statisticDev.resellerId},#{statisticDev.os},#{statisticDev.modelCode},
+        #{statisticDev.devSn}, #{statisticDev.swipCountFirst}, #{statisticDev.contactlessCountFirst},
+        #{statisticDev.contactCountFirst}, #{statisticDev.onlineStatus},#{statisticDev.printCountFirst},
+        #{statisticDev.printMetersCountFirst},
+        #{statisticDev.swipCountLast}, #{statisticDev.contactlessCountLast},
+        #{statisticDev.contactCountLast}, #{statisticDev.printCountLast},
+        #{statisticDev.printMetersCountLast},
+        #{statisticDev.deviceUpTimeToday}, #{statisticDev.deviceUpTimeHistory},
+        #{statisticDev.simOperatorId}, #{statisticDev.simSignalStrength}, #{statisticDev.simSignalUpTime},
+        #{statisticDev.collectionDate}
+        )
+    </insert>
+
+
+    <!--更新终端状态值统计对象-->
+    <update id="updateStatisticDev">
+        update t_statistic_dev${tableHash}
+        <set>
+            org_id = #{statisticDev.orgId},
+            swip_count_first=#{statisticDev.swipCountFirst},
+            contactless_count_first = #{statisticDev.contactlessCountFirst},
+            contact_count_first = #{statisticDev.contactCountFirst},
+            print_count_first = #{statisticDev.printCountFirst},
+            print_meters_count_first = #{statisticDev.printMetersCountFirst},
+            swip_count_last=#{statisticDev.swipCountLast},
+            contactless_count_last = #{statisticDev.contactlessCountLast},
+            contact_count_last = #{statisticDev.contactCountLast},
+            print_count_last = #{statisticDev.printCountLast},
+            print_meters_count_last = #{statisticDev.printMetersCountLast},
+            device_up_time_today = #{statisticDev.deviceUpTimeToday},
+            device_up_time_history = #{statisticDev.deviceUpTimeHistory},
+            sim_operator_id = #{statisticDev.simOperatorId},
+            sim_signal_strength = #{statisticDev.simSignalStrength},
+            sim_signal_up_time = #{statisticDev.simSignalUpTime}
+        </set>
+        <where>
+            statistic_dev_id = #{statisticDev.statisticDevId}
+        </where>
+    </update>
+
+    <!-- 查找设备在某天的状态统计数据 -->
+    <select id="findStatisticDev"
+            resultType="com.newland.modules.tdas.domain.datacenter.model.StatisticDev">
+        select * from t_statistic_dev${tableHash}
+        <where>
+            dev_sn = #{devSn}
+            and oid = #{oid}
+            and collection_date = #{collectDate}
+        </where>
+        limit 1
+    </select>
+
+    <!-- 查找设备最后一天的状态统计数据 -->
+    <select id="findStatisticDevByDevSn"
+            resultType="com.newland.modules.tdas.domain.datacenter.model.StatisticDev">
+        select * from t_statistic_dev${tableHash}
+        <where>
+            dev_sn = #{devSn}
+            and oid = #{oid}
+        </where>
+        order by collection_date desc
+        limit 1
+    </select>
+    <select id="summaryTrafficCount" resultType="com.newland.modules.tdasapi.entity.OperatorModemVo">
+        SELECT
+        sum(IF(a.cellular_type = 2, 1, 0)) device_2g_count,
+        sum(IF(a.cellular_type = 3, 1, 0)) device_3g_count,
+        sum(IF(a.cellular_type = 4, 1, 0)) device_4g_count,
+        sum(IF(a.cellular_type = 5, 1, 0)) device_5g_count,
+        sum(IF(a.cellular_type = 1, 1, 0)) device_wifi_count
+        FROM(
+        select dev_sn ,distinct cellular_type cellular_type
+        FROM
+        t_statistic_app${tableHash}
+        <where>
+            oid = #{oid}
+            and collection_date = #{collectDate}
+        </where>
+        group by dev_sn
+        ) a
+    </select>
+
+    <select id="findByDevAndDate" resultType="com.newland.modules.tdas.domain.datacenter.model.StatisticDev">
+        select * from t_statistic_dev${tableHash}
+        <where>
+            oid = #{oid}
+            and collection_date = #{collectDate}
+            and dev_sn = #{devSn}
+        </where>
+    </select>
+    <select id="findMerchantTrendDay" resultType="com.newland.modules.tdasapi.entity.OperatorTrendDayVo">
+        select collection_date summary_date,count(statistic_dev_id) device_online_count
+        from t_statistic_dev${tableHash}
+        <where>
+            <if test="oid != null and oid !=''">
+                and oid = #{oid}
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and org_id in
+                <foreach collection="orgIds" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="merchantId != null">
+                and merchant_id = #{merchantId}
+            </if>
+            <if test="collectionDateList != null and collectionDateList.size() > 0">
+                and collection_date in
+                <foreach collection="collectionDateList" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+
+        </where>
+        group by collection_date
+    </select>
+    <delete id="deleteByDay">
+        delete from t_statistic_dev${tableHash} where 1=1
+        <if test="collectionDateList != null and collectionDateList.size() > 0">
+            and collection_date in
+            <foreach collection="collectionDateList" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+    </delete>
+
+    <select id="getAvgSimSignalBySn" resultType="com.newland.modules.tdas.domain.datacollection.vo.DeviceSummaryResult">
+        select dev_sn devSn, (sum(sim_signal_strength) / sum(sim_signal_up_time)) simSignal from t_statistic_dev${tableHash}
+        where oid=#{oid} and dev_sn in
+        <foreach collection="snList" separator="," open="(" close=")" item="item">
+            #{item}
+        </foreach>
+        and sim_operator_id is not null
+        and collection_date &gt;=#{startDate} and collection_date &lt;=#{endDate}
+        group by dev_sn
+    </select>
+
+    <select id="getAvgSimSignal" resultType="com.newland.modules.tdas.domain.datacenter.dto.SimSignalDto">
+        select sum(sim_signal_strength) sim_signal_strength, sum(sim_signal_up_time) sim_signal_up_time,
+        collection_date `date`, sim_operator_id simOperatorId
+        from t_statistic_dev${tableHash} where oid=#{oid}
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in <foreach collection="orgIds" item="item" separator="," open="(" close=")">
+            #{item}
+        </foreach>
+        </if>
+        <if test="devSn != null and devSn != ''">
+            and dev_sn = #{devSn}
+        </if>
+        and collection_date in
+        <foreach collection="dateList" item="item" separator="," open="(" close=")">
+          #{item}
+        </foreach>
+        and sim_operator_id is not null
+        group by collection_date,sim_operator_id
+
+    </select>
+</mapper>

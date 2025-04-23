@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.datacollection.dao.BatteryInfoDao">
+    <select id="findBatteryInfo" resultType="com.newland.modules.tdas.domain.datacollection.model.BatteryInfo">
+        select * from t_battery_info
+        <where>
+            <if test="oid != null and oid != ''">
+                and oid=#{oid}
+            </if>
+            and dev_sn=#{devSn}
+        </where>
+        limit 1
+    </select>
+    <select id="findBatteryInfoList" resultType="com.newland.modules.tdasapi.entity.BatteryInfoVo">
+        select * from t_battery_info
+        <where>
+            red_yellow_reason >= 100000 and red_yellow_reason &lt;=100255
+            <if test="batteryInfoDto.oids != null and batteryInfoDto.oids.size() > 0">
+                and oid in
+                <foreach collection="batteryInfoDto.oids" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="batteryInfoDto.orgIds != null and batteryInfoDto.orgIds.size() > 0">
+            and org_id in
+                <foreach collection="batteryInfoDto.orgIds" item="item" separator="," open="(" close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="batteryInfoDto.devSn!= null and batteryInfoDto.devSn !=''">
+                and dev_sn like concat('%', #{batteryInfoDto.devSn}, '%')
+            </if>
+            <if test="batteryInfoDto.batterySn!= null and batteryInfoDto.batterySn !=''">
+                and battery_sn like concat('%', #{batteryInfoDto.batterySn}, '%')
+            </if>
+            <if test="batteryInfoDto.deviceModel!= null and batteryInfoDto.deviceModel !=''">
+                and device_model = #{batteryInfoDto.deviceModel}
+            </if>
+            <if test="batteryInfoDto.healths != null and batteryInfoDto.healths.size() > 0">
+                and health_status in
+                <foreach collection="batteryInfoDto.healths" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="batteryInfoDto.warned != null and batteryInfoDto.warned == 1">
+                and ((red_warned = 0 or red_warned is null) and (yellow_warned = 0 or yellow_warned is null))
+            </if>
+            <if test="batteryInfoDto.warned != null and batteryInfoDto.warned == 2">
+                and yellow_warned = 1
+            </if>
+            <if test="batteryInfoDto.warned != null and batteryInfoDto.warned == 3">
+                and red_warned = 1
+            </if>
+            <if test="batteryInfoDto.warned != null and batteryInfoDto.warned == 4">
+                and (yellow_warned = 1 or red_warned = 1)
+            </if>
+            <if test="batteryInfoDto.beginTime != null">
+                and cre_time >= #{batteryInfoDto.beginTime}
+            </if>
+
+            <if test="batteryInfoDto.endTime != null">
+                and cre_time &lt;= #{batteryInfoDto.endTime}
+            </if>
+        </where>
+        order by upd_time desc
+    </select>
+    <select id="summaryBatteryInfoByWarned" resultType="com.newland.modules.tdas.domain.datacollection.vo.BatterySummaryWarnedVo">
+        select
+            count(if(health_status = 4 or health_status = 5, battery_info_id, null)) redCount,
+            count(if(health_status = 6 or health_status = 9, battery_info_id, null)) yellowCount,
+            count(if(health_status != 4 and health_status != 5 and health_status != 6 and health_status != 9, battery_info_id, null)) healthCount
+        from t_battery_info
+        where
+            red_yellow_reason >= 100000 and red_yellow_reason &lt;=100255
+    </select>
+    <select id="summaryBatteryInfoByHealthStatus" resultType="com.newland.modules.tdas.domain.datacollection.vo.BatterySummaryHealthVo">
+        select
+        device_model,
+        count(if(health_status != 4 and health_status != 5 and health_status != 6 and health_status != 9, battery_info_id, null)) healthCount,
+        count(if(health_status = 4 or health_status = 5 or health_status = 6 or health_status = 9, battery_info_id, null)) unhealthCount
+        from
+        t_battery_info tbi
+        where
+        red_yellow_reason >= 100000
+        and red_yellow_reason &lt;= 100255
+        group by device_model
+    </select>
+    <select id="summaryBatteryInfoByReason" resultType="com.newland.modules.tdas.domain.datacollection.vo.BatterySummaryReasonVo">
+        select
+        red_yellow_reason,
+        count(*) num
+        from
+        t_battery_info tbi
+        where
+        red_yellow_reason >= 100000
+        and red_yellow_reason &lt;= 100255
+        and device_model = #{batteryInfoDto.deviceModel}
+        group by red_yellow_reason
+    </select>
+</mapper>

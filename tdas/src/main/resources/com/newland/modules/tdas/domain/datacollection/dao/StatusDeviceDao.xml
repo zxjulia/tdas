@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.datacollection.dao.StatusDeviceDao">
+    <select id="findDeviceStatus" resultType="com.newland.modules.tdas.domain.datacollection.model.StatusDevice">
+        select * from t_status_device
+        <where>
+            dev_sn=#{sn}
+            <if test="oid != null and oid != ''">
+                and oid=#{oid}
+            </if>
+        </where>
+        limit 1
+    </select>
+
+    <select id="findDeviceStatusList" resultType="com.newland.modules.tdas.domain.datacollection.entity.StatusDeviceVo">
+        select tsd.* ,(tsdm.traffic_2g+tsdm.traffic_3g+tsdm.traffic_4g+tsdm.traffic_5g) traffic_cellular,traffic_wifi from t_status_device tsd
+        left join
+        t_statistic_dev_month tsdm
+        on  tsd.oid = tsdm.oid and tsd.dev_sn = tsdm.dev_sn and tsdm.summary_month = #{summaryMonth}
+        <where>
+            <if test="oid != null and oid != ''">
+                and tsd.oid=#{oid}
+            </if>
+            <if test="statusDeviceDto.orgIds != null and statusDeviceDto.orgIds.size() > 0">
+                and tsd.org_id in
+                <foreach collection="statusDeviceDto.orgIds" item="item" separator="," open="(" close=")">
+                    #{item}
+                </foreach>
+            </if>
+            <if test="statusDeviceDto.devSnList != null">
+                <foreach collection="statusDeviceDto.devSnList" item="devSn" open="and tsd.dev_sn in (" close=")" separator=",">
+                    #{devSn}
+                </foreach>
+            </if>
+            <if test="statusDeviceDto.printerStatus != null">
+                and tsd.printer_status= #{statusDeviceDto.printerStatus}
+            </if>
+            <if test="statusDeviceDto.deviceModel != null and statusDeviceDto.deviceModel != ''">
+                and tsd.device_model= #{statusDeviceDto.deviceModel}
+            </if>
+            <if test="statusDeviceDto.simCardSn != null and statusDeviceDto.simCardSn != ''">
+                and (tsd.sim_card_sn like concat(#{statusDeviceDto.simCardSn}, '%') or tsd.sim_card_sn2 like concat(#{statusDeviceDto.simCardSn}, '%'))
+            </if>
+        </where>
+    </select>
+
+    <select id="summaryDeviceOnlineCount" resultType="long">
+        select count(*) from t_status_device
+        <where>
+            <if test="oid != null and oid != ''">
+                oid = #{oid}
+            </if>
+            <if test="beginTime != null">
+                and upd_epochsecond &gt;= #{beginTime}
+            </if>
+            <if test="endTime != null">
+                and upd_epochsecond &lt;= #{endTime}
+            </if>
+        </where>
+    </select>
+    <select id="summaryAPN" resultType="com.newland.modules.tdasapi.entity.DeviceAPNSummaryVo">
+        select
+            default_apn ,
+            count(*) apn_count
+        from
+            t_status_device
+        <where>
+            <if test="oid != null and oid != ''">
+                oid = #{oid}
+            </if>
+        </where>
+        group by
+            default_apn;
+    </select>
+    <select id="findDeviceGeo" resultType="com.newland.modules.tdas.domain.datacollection.entity.StatusDeviceVo">
+        select dev_sn,lat_lng from t_status_device tsd
+        <where>
+            <if test="oid != null and oid != ''">
+                and tsd.oid=#{oid}
+            </if>
+            <foreach collection="devSnList" item="devSn" open="and tsd.dev_sn in (" close=")" separator=",">
+                #{devSn}
+            </foreach>
+        </where>
+    </select>
+</mapper>

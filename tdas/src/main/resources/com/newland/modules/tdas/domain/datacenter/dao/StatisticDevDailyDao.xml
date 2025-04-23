@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.datacenter.dao.StatisticDevDailyDao">
+    <select id="queryTrafficTrend" resultType="com.newland.modules.tdasapi.entity.TrafficTrendVo">
+        select
+            summary_date summaryDate,
+        traffic_2g+traffic_3g+traffic_4g+traffic_5g trafficCellular,
+        traffic_wifi trafficWifi
+        from t_statistic_dev_daily${tableHash}
+        where oid = #{oid}
+        and dev_sn = #{devSn}
+        <if test="summaryDateList != null and summaryDateList.size() > 0">
+            and summary_date in
+            <foreach collection="summaryDateList" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+<!--    <select id="queryCardTradeData" resultType="com.newland.modules.tdasapi.entity.CardTradeVo">-->
+<!--        select ifnull(sum(swip_count),0) swip_count,ifnull(sum(contact_count),0) contact_count,ifnull(sum(contactless_count),0) contactless_count,ifnull(sum(traffic_2g+traffic_3g+traffic_4g+traffic_5g),0) traffic-->
+<!--        from t_statistic_dev_daily${tableHash}-->
+<!--        where oid = #{oid}-->
+<!--        and dev_sn = #{devSn}-->
+<!--        and summary_date &gt;= #{beginDate}-->
+<!--        and summary_date &lt;= #{endDate}-->
+<!--    </select>-->
+
+    <select id="queryConvensions" resultType="com.newland.modules.tdasapi.entity.ConvensionsVo">
+        select summary_date,device_usage_count,
+        device_up_time_history - device_up_time device_up_time
+        from t_statistic_dev_daily${tableHash}
+        where oid = #{oid}
+        and dev_sn = #{devSn}
+        <if test="summaryDateList != null and summaryDateList.size() > 0">
+            and summary_date in
+            <foreach collection="summaryDateList" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+
+    <insert id="insertStatisticDevDailyBatch" >
+        INSERT INTO t_statistic_dev_daily${tableHash} (
+        oid, org_id, reseller_id, merchant_id, summary_date, os,model_code, dev_sn, device_usage_count, swip_count, contact_count, contactless_count, print_count, print_meters_count, traffic_2g, traffic_3g, traffic_4g, traffic_5g, traffic_wifi,traffic_lan, device_up_time, device_up_time_history
+        ) SELECT
+            a.oid,
+            a.org_id,
+            a.reseller_id,
+            a.merchant_id,
+            a.collection_date,
+            a.os,
+            a.model_code,
+            a.dev_sn,
+            if(b.device_usage_count is null, 0, b.device_usage_count) device_usage_count,
+            if(swip_count_last>=swip_count_first, swip_count_last- swip_count_first,swip_count_last) swip_count,
+            if(contact_count_last >= contact_count_first,contact_count_last - contact_count_first,contact_count_last) contact_count,
+            if(contactless_count_last >= contactless_count_first,contactless_count_last - contactless_count_first,contactless_count_last) contactless_count,
+            if(print_count_last >= print_count_first,print_count_last - print_count_first,print_count_last) print_count,
+            if(print_meters_count_last >= print_meters_count_first,print_meters_count_last - print_meters_count_first,print_meters_count_last) print_meters_count,
+            if(b.traffic_2g is null, 0, b.traffic_2g) traffic_2g,
+            if(b.traffic_3g is null, 0, b.traffic_3g) traffic_3g,
+            if(b.traffic_4g is null, 0, b.traffic_4g) traffic_4g,
+            if(b.traffic_5g is null, 0, b.traffic_5g) traffic_5g,
+            if(b.traffic_wifi is null, 0, b.traffic_wifi) traffic_wifi,
+            if(b.traffic_lan is null, 0, b.traffic_lan) traffic_lan,
+            a.device_up_time_today device_up_time_today,
+            a.device_up_time_history
+        FROM
+            t_statistic_dev${tableHash} a left join
+            (
+                SELECT
+                    oid,
+                    org_id,
+                    reseller_id,
+                    merchant_id,
+                    dev_sn,
+                    collection_date,
+                    sum(if(cellular_type = 2,traffic_cellular_last - traffic_cellular_first,0)) traffic_2g,
+                    sum(if(cellular_type = 3,traffic_cellular_last - traffic_cellular_first,0)) traffic_3g,
+                    sum(if(cellular_type = 4,traffic_cellular_last - traffic_cellular_first,0)) traffic_4g,
+                    sum(if(cellular_type = 5,traffic_cellular_last - traffic_cellular_first,0)) traffic_5g,
+                    sum(if(cellular_type = 1,traffic_wifi_last - traffic_wifi_first,0)) traffic_wifi,
+                    sum(if(cellular_type = 99,traffic_lan_last - traffic_lan_first,0)) traffic_lan,
+                    sum(app_usage_last - app_usage_first) device_usage_count
+                FROM
+                    t_statistic_app${tableHash}
+                    where collection_date=#{collectionDate}
+                GROUP BY
+                    oid,
+                    org_id,
+                    reseller_id,
+                    merchant_id,
+                    dev_sn,
+                    collection_date
+            ) b
+        on a.oid = b.oid
+        AND a.org_id = b.org_id
+        AND a.reseller_id = b.reseller_id
+        AND a.merchant_id = b.merchant_id
+        AND a.dev_sn = b.dev_sn
+        where a.collection_date = #{collectionDate}
+    </insert>
+
+
+    <select id="selectAllModelCode" resultType="java.lang.String">
+        select model_code from t_statistic_dev_daily${tableHash}
+        <where>
+            oid = #{oid}
+            <if test="orgIds != null and orgIds.size() > 0">
+                and org_id in
+                <foreach collection="orgIds" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+        group by model_code
+    </select>
+
+    <delete id="deleteByDay">
+        delete from t_statistic_dev_daily${tableHash} where 1=1
+        <if test="summaryDateList != null and summaryDateList.size() > 0">
+            and summary_date in
+            <foreach collection="summaryDateList" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+    </delete>
+
+</mapper>

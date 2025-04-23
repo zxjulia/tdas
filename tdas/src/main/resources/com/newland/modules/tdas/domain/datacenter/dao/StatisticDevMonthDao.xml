@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.datacenter.dao.StatisticDevMonthDao">
+    <insert id="batchInsert">
+        insert
+        into
+        `t_statistic_dev_month` (
+        oid,
+        org_id,
+        reseller_id,
+        merchant_id,
+        summary_month,
+        os,
+        model_code,
+        dev_sn,
+        device_usage_count,
+        swip_count,
+        contact_count,
+        contactless_count,
+        print_count,
+        print_meters_count,
+        traffic_2g,
+        traffic_3g,
+        traffic_4g,
+        traffic_5g,
+        traffic_wifi,
+        traffic_lan,
+        device_up_time,
+        device_up_time_history,
+        accumulate_date,
+        online_day
+        )
+        select
+        oid,
+        org_id,
+        reseller_id,
+        merchant_id,
+        substr(summary_date, 1, 6) summary_month,
+        os,
+        model_code,
+        dev_sn,
+        sum(device_usage_count),
+        sum(swip_count),
+        sum(contact_count),
+        sum(contactless_count),
+        sum(print_count),
+        sum(print_meters_count),
+        sum(traffic_2g),
+        sum(traffic_3g),
+        sum(traffic_4g),
+        sum(traffic_5g),
+        sum(traffic_wifi),
+        sum(traffic_lan),
+        sum(device_up_time),
+        sum(device_up_time_history),
+        max(summary_date) accumulate_date,
+        1
+        from
+        t_statistic_dev_daily${tableHash} tsdd
+        where
+        tsdd.summary_date = #{summaryDate}
+        and not exists (
+        select
+        1
+        from
+        t_statistic_dev_month tsdm
+        where
+        tsdm.oid = tsdd.oid
+        and tsdm.org_id = tsdd .org_id
+        and tsdm.merchant_id = tsdd.merchant_id
+        and tsdm.reseller_id = tsdd.reseller_id
+        and tsdm.dev_sn = tsdd.dev_sn
+        and tsdm.summary_month = substr(tsdd.summary_date, 1, 6)
+        )
+        group by
+        oid,
+        org_id,
+        reseller_id,
+        merchant_id,
+        summary_month,
+        os,
+        model_code,
+        dev_sn
+    </insert>
+    <update id="batchUpdate">
+        update
+        t_statistic_dev_month tsdm,
+        t_statistic_dev_daily${tableHash} tsdd
+        set
+        tsdm.traffic_2g = tsdm.traffic_2g + tsdd.traffic_2g,
+        tsdm.traffic_3g = tsdm.traffic_3g + tsdd.traffic_3g,
+        tsdm.traffic_4g = tsdm.traffic_4g + tsdd.traffic_4g,
+        tsdm.traffic_5g = tsdm.traffic_5g + tsdd.traffic_5g,
+        tsdm.traffic_wifi = tsdm.traffic_wifi + tsdd.traffic_wifi,
+        tsdm.traffic_lan = tsdm.traffic_lan + tsdd.traffic_lan,
+        tsdm.device_usage_count = tsdm.device_usage_count + tsdd.device_usage_count,
+        tsdm.swip_count = tsdm.swip_count + tsdd.swip_count,
+        tsdm.contact_count = tsdm.contact_count + tsdd.contact_count,
+        tsdm.contactless_count = tsdm.contactless_count + tsdd.contactless_count,
+        tsdm.print_count = tsdm.print_count + tsdd.print_count,
+        tsdm.print_meters_count = tsdm.print_meters_count + tsdd.print_meters_count,
+        tsdm.device_up_time_history = tsdd.device_up_time_history,
+        tsdm.accumulate_date = tsdd.summary_date,
+        tsdm.online_day = tsdm.online_day+1
+        where
+        tsdm.oid = tsdd.oid
+        and tsdm.org_id = tsdd.org_id
+        and tsdm.merchant_id = tsdd.merchant_id
+        and tsdm.dev_sn = tsdd.dev_sn
+        and tsdm.summary_month = #{summaryMonth} and tsdd.summary_date = #{summaryDate}
+        and tsdm.accumulate_date &lt; tsdd.summary_date
+    </update>
+
+    <select id="queryCardTradeData" resultType="com.newland.modules.tdasapi.entity.CardTradeVo">
+        select ifnull(sum(swip_count),0) swip_count,ifnull(sum(contact_count),0) contact_count,ifnull(sum(contactless_count),0) contactless_count,
+        ifnull(sum(traffic_2g+traffic_3g+traffic_4g+traffic_5g),0) traffic
+        from t_statistic_dev_month
+        where oid = #{oid}
+        and dev_sn = #{devSn}
+        <if test="summaryMonthList != null and summaryMonthList.size() > 0">
+            and summary_month in
+            <foreach collection="summaryMonthList" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="queryTrafficTrend" resultType="com.newland.modules.tdasapi.entity.TrafficTrendVo">
+        select
+        summary_month summaryDate,
+        ifnull(sum(traffic_2g+traffic_3g+traffic_4g+traffic_5g),0) trafficCellular,
+        ifnull(sum(traffic_wifi),0) trafficWifi
+        from t_statistic_dev_month
+        where oid = #{oid}
+        and dev_sn = #{devSn}
+        <if test="summaryMonthList != null and summaryMonthList.size() > 0">
+            and summary_month in
+            <foreach collection="summaryMonthList" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+        group by summary_month
+    </select>
+
+    <select id="summaryStatisticDev" resultType="java.lang.Long">
+        select sum(traffic_2g+traffic_3g+traffic_4g+traffic_5g) traffic
+        from t_statistic_dev_month
+        where
+        oid = #{oid}
+        and dev_sn = #{devSn}
+        <if test="summaryMonth != null and summaryMonth !=''">
+            and summary_month = #{summaryMonth}
+        </if>
+    </select>
+
+    <select id="summaryOnlineDevice" resultType="com.newland.modules.tdasapi.entity.OperatorOnlineVo">
+        select summary_month, count(*) active_count
+        from t_statistic_dev_month
+        where
+        1=1
+        <if test="oid != null and oid != ''">
+            and oid = #{oid}
+        </if>
+        and online_day>=#{onlineDay}
+        <if test="summaryMonth != null and summaryMonth != ''">
+            and summary_month = #{summaryMonth}
+        </if>
+        group by summary_month
+    </select>
+
+    <select id="summaryOperatorActivityDevice" resultType="com.newland.modules.tdasapi.entity.OperatorMonthActivityDeviceVo">
+        select oid, count(*) activity_count
+        from t_statistic_dev_month
+        where
+        1=1
+        <if test="oids != null and oids.size() > 0">
+            and oid in
+            <foreach collection="oids" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+        and online_day>=#{onlineDay}
+        <if test="summaryMonth != null and summaryMonth != ''">
+            and summary_month = #{summaryMonth}
+        </if>
+        group by oid
+        order by oid
+
+    </select>
+
+    <select id="summaryOnlineDeviceByModel" resultType="com.newland.modules.tdasapi.entity.OperatorOnlineModelVo">
+        select summary_month,model_code,count(*) active_count
+        from t_statistic_dev_month
+        where
+        1=1
+        <if test="oid != null and oid != ''">
+            and oid = #{oid}
+        </if>
+        and online_day>=#{onlineDay}
+        <if test="summaryMonth != null and summaryMonth != ''">
+            and summary_month = #{summaryMonth}
+        </if>
+        group by summary_month,model_code
+    </select>
+
+    <select id="findByCondition" resultType="com.newland.modules.tdasapi.entity.DeviceActiveMonthVo">
+        select distinct dev_sn,summary_month,model_code
+        from t_statistic_dev_month
+        <where>
+            oid = #{oid}
+            and online_day>=${onlineDay}
+            <if test="summaryMonthList != null and summaryMonthList.size() > 0">
+                and summary_month in
+                <foreach collection="summaryMonthList" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="summaryMonth != null and summaryMonth != ''">
+                and summary_month = #{summaryMonth}
+            </if>
+        </where>
+    </select>
+
+    <delete id="deleteByMonth">
+        delete from t_statistic_dev_month where summary_month &lt; #{summaryMonth}
+    </delete>
+
+
+</mapper>

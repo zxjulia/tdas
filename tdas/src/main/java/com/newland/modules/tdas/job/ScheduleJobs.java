@@ -1,0 +1,208 @@
+package com.newland.modules.tdas.job;
+
+import com.google.gson.Gson;
+import com.newland.modules.authorizationapi.common.CharacterEnum;
+import com.newland.modules.authorizationapi.common.NlPageInfo;
+import com.newland.modules.authorizationapi.entity.OperatorEntity;
+import com.newland.modules.authorizationapi.entity.OrganizationEntity;
+import com.newland.modules.estatequeryapi.domain.device.model.DeviceStaisticsOsVo;
+import com.newland.modules.estatequeryapi.domain.device.model.DeviceStatisticsVo;
+import com.newland.modules.tdas.domain.datacenter.dao.*;
+import com.newland.modules.tdas.domain.datacenter.model.StatisticOperatorDaily;
+import com.newland.modules.tdas.domain.datacenter.model.StatisticOperatorMerchantDaily;
+import com.newland.modules.tdas.domain.datacenter.service.StatisticOrganizationHourService;
+import com.newland.modules.tdas.feign.authorization.RemoteOrganizationApiService;
+import com.newland.modules.tdas.feign.authorization.RemoteOperatorApiService;
+import com.newland.modules.tdas.feign.statistic.RemoteEstateDeviceStatisticApi;
+import lombok.extern.slf4j.Slf4j;
+import org.fty.web.base.exception.AppBizException;
+import org.fty.web.base.util.DateUtils;
+import org.fty.web.base.util.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import java.net.InetAddress;
+import java.net.UnknownHostException;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * @author ：zengxx
+ * @date ：Created in 2021/11/25 18:55
+ * @description：定时任务
+ * @modified By：
+ * @version: $
+ */
+@Component
+@Slf4j
+@EnableScheduling
+public class ScheduleJobs {
+
+
+    @Value("${schedule.runbatch.cron.host-name}")
+    private String hostName;
+
+    @Autowired
+    private StatisticDevDailyDao statisticDevDailyDao;
+
+    @Autowired
+    private StatisticAppDailyDao statisticAppDailyDao;
+
+    @Autowired
+    private StatisticOperatorDailyDao statisticOperatorDailyDao;
+
+    @Autowired
+    private StatisticOperatorMerchantDailyDao statisticOperatorMerchantDailyDao;
+
+    @Autowired
+    private RemoteEstateDeviceStatisticApi remoteEstateDeviceStatisticApi;
+
+    @Autowired
+    private RemoteOperatorApiService remoteOperatorApiService;
+
+    @Autowired
+    private RemoteOrganizationApiService organizationApiService;
+
+    @Autowired
+    private StatisticDevMonthDao statisticDevMonthDao;
+    @Autowired
+    private StatisticOrganizationHourService statisticOrganizationHourService;
+
+    @Scheduled(cron = "${schedule.runbatch.cron.day-statistical}")
+    public void dayStatisticalJob() {
+        if (verifyHost() == false) {
+            return;
+        }
+        //当前逻辑为没有运营商下
+        LocalDateTime dateTime = LocalDateTime.now();
+        log.info("dayStatisticalJob======== [{}] 日统计定时任务触发!", dateTime);
+        LocalDateTime yesterday = dateTime.plusDays(-1);
+        String collectionDate = DateUtils.format(yesterday, "yyyyMMdd");
+        for (int i = 0; i < 16; i++) {
+            int tableHash = i;
+            //汇总设备日统计数据
+            statisticDevDailyDao.insertStatisticDevDailyBatch(collectionDate, tableHash);
+            //汇总应用日统计数据
+            statisticAppDailyDao.batchInsert(collectionDate, tableHash);
+            //汇总设备月统计数据
+            statisticDevMonthDao.batchInsert(collectionDate, collectionDate.substring(0, 6), tableHash);
+            statisticDevMonthDao.batchUpdate(collectionDate, collectionDate.substring(0, 6), tableHash);
+            //汇总运营商统计数据
+            statisticOperatorDailyDao.batchInsert(collectionDate, tableHash);
+            //汇总运营商商户统计数据
+            statisticOperatorMerchantDailyDao.batchInsert(collectionDate, tableHash);
+        }
+
+        //查询所有运营商
+        NlPageInfo<OperatorEntity> operatorPageInfo = remoteOperatorApiService.query(null, null, null, 1, null, null, 0, 800);
+        List<OperatorEntity> operatorList = operatorPageInfo.getData();
+        log.info("运营商数据：" + new Gson().toJson(operatorList));
+        //遍历所有运营商，查询设备统计数据
+        for (OperatorEntity operatorEntity : operatorList) {
+            if (StringUtils.isNotBlank(operatorEntity.getOid())) {
+                OrganizationEntity organizationEntity = organizationApiService.findTopOrgByCharacter(CharacterEnum.OPERATOR.getCode(), operatorEntity.getOperatorId());
+                List<Long> orgIds = organizationApiService.getAllSubOrgIds(organizationEntity.getOrgId(), CharacterEnum.OPERATOR.getCode(), operatorEntity.getOperatorId(), true);
+                for (Long orgId : orgIds) {
+                    String charactorCode = "ORG";
+                    Long keyId = orgId;
+                    DeviceStatisticsVo deviceStatisticsVo = remoteEstateDeviceStatisticApi.statisticsEstateInfo(operatorEntity.getOid(), charactorCode, keyId, collectionDate);
+                    log.info("运营商" + operatorEntity.getOid() + ":" + new Gson().toJson(deviceStatisticsVo));
+                    StatisticOperatorMerchantDaily statisticOperatorMerchantDaily = statisticOperatorMerchantDailyDao.findByCondition(collectionDate, operatorEntity.getOid(), keyId, null);
+                    List<StatisticOperatorDaily> statisticOperatorDailyList = statisticOperatorDailyDao.findByCondition(collectionDate, operatorEntity.getOid(), keyId, null);
+                    int j = 0;
+                    StatisticOperatorDaily statisticOperatorDaily;
+                    if (statisticOperatorMerchantDaily == null) {
+                        statisticOperatorMerchantDaily = new StatisticOperatorMerchantDaily();
+                        statisticOperatorMerchantDaily.setOid(operatorEntity.getOid());
+                        statisticOperatorMerchantDaily.setOrgId(keyId);
+                        statisticOperatorMerchantDaily.setResellerId(-1L);
+                        statisticOperatorMerchantDaily.setSummaryDate(collectionDate);
+                        statisticOperatorMerchantDaily.setMerchantActiveCount(0L);
+                        statisticOperatorMerchantDaily.setNewMerchantCount(Optional.ofNullable(deviceStatisticsVo.getActiveMerchantCounts()).orElse(0L));
+                        statisticOperatorMerchantDailyDao.insert(statisticOperatorMerchantDaily);
+                    } else {
+                        statisticOperatorMerchantDaily.setNewMerchantCount(Optional.ofNullable(deviceStatisticsVo.getActiveMerchantCounts()).orElse(0L));
+                        statisticOperatorMerchantDailyDao.updateByPrimaryKey(statisticOperatorMerchantDaily);
+                    }
+                    for (DeviceStaisticsOsVo deviceStaisticsOsVo : deviceStatisticsVo.getDeviceStaisticsOsVoList()) {
+                        for (j = 0; j < statisticOperatorDailyList.size(); j++) {
+                            statisticOperatorDaily = statisticOperatorDailyList.get(j);
+                            if (statisticOperatorDaily.getModelCode().equals(deviceStaisticsOsVo.getModelCode())) {
+                                statisticOperatorDaily.setDeviceActiveCount(Optional.ofNullable(deviceStaisticsOsVo.getActiveCounts()).orElse(0L));
+                                statisticOperatorDaily.setDeviceRecoveryCount(Optional.ofNullable(deviceStaisticsOsVo.getRevokeCounts()).orElse(0L));
+                                statisticOperatorDaily.setDeviceRepairCount(Optional.ofNullable(deviceStaisticsOsVo.getRepairCounts()).orElse(0L));
+                                statisticOperatorDaily.setDeviceActiveCountAccumulative(Optional.ofNullable(deviceStaisticsOsVo.getTotalActiveCounts()).orElse(0L));
+                                statisticOperatorDaily.setDeviceCount(Optional.ofNullable(deviceStaisticsOsVo.getDeviceCounts()).orElse(0L));
+                                statisticOperatorDaily.setDeviceInventoryCount(Optional.ofNullable(deviceStaisticsOsVo.getTotalInventoryCounts()).orElse(0L));
+                                statisticOperatorDaily.setDeviceScrappedCount(Optional.ofNullable(deviceStaisticsOsVo.getScrapCounts()).orElse(0L));
+                                statisticOperatorDaily.setGetDeviceScrappedCountCurrent(Optional.ofNullable(deviceStaisticsOsVo.getTotalInventoryCounts()).orElse(0L));
+                                statisticOperatorDailyDao.updateByPrimaryKey(statisticOperatorDaily);
+                                break;
+                            }
+                        }
+                        //补充未上送的操作系统数据
+                        if (j == statisticOperatorDailyList.size()) {
+                            if (StringUtils.isNotBlank(deviceStaisticsOsVo.getOs()) && StringUtils.isNotBlank(deviceStaisticsOsVo.getModelCode())) {
+                                statisticOperatorDaily = new StatisticOperatorDaily();
+                                statisticOperatorDaily.setOid(operatorEntity.getOid());
+                                statisticOperatorDaily.setOrgId(keyId);
+                                statisticOperatorDaily.setResellerId(null);
+                                statisticOperatorDaily.setOs(deviceStaisticsOsVo.getOs());
+                                statisticOperatorDaily.setModelCode(deviceStaisticsOsVo.getModelCode());
+                                statisticOperatorDaily.setDeviceActiveCount(Optional.ofNullable(deviceStaisticsOsVo.getActiveCounts()).orElse(0L));
+                                statisticOperatorDaily.setDeviceRecoveryCount(Optional.ofNullable(deviceStaisticsOsVo.getRevokeCounts()).orElse(0L));
+                                statisticOperatorDaily.setDeviceRepairCount(Optional.ofNullable(deviceStaisticsOsVo.getRepairCounts()).orElse(0L));
+                                statisticOperatorDaily.setDeviceActiveCountAccumulative(Optional.ofNullable(deviceStaisticsOsVo.getTotalActiveCounts()).orElse(0L));
+                                statisticOperatorDaily.setDeviceCount(Optional.ofNullable(deviceStaisticsOsVo.getDeviceCounts()).orElse(0L));
+                                statisticOperatorDaily.setDeviceInventoryCount(Optional.ofNullable(deviceStaisticsOsVo.getTotalInventoryCounts()).orElse(0L));
+                                statisticOperatorDaily.setDeviceScrappedCount(Optional.ofNullable(deviceStaisticsOsVo.getScrapCounts()).orElse(0L));
+                                statisticOperatorDaily.setGetDeviceScrappedCountCurrent(Optional.ofNullable(deviceStaisticsOsVo.getTotalInventoryCounts()).orElse(0L));
+                                statisticOperatorDaily.setSummaryDate(collectionDate);
+                                statisticOperatorDailyDao.insert(statisticOperatorDaily);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+	@Scheduled(cron = "${schedule.runbatch.cron.hour-statistical}")
+	public void hourStatisticalJob() throws AppBizException {
+		if(verifyHost() == false){
+			return;
+		}
+		LocalDateTime lastOneHourTime = LocalDateTime.now().plusHours(-1);
+		String summaryHour = com.newland.modules.tdas.utils.DateUtils.formatDateTime(lastOneHourTime, com.newland.modules.tdas.utils.DateUtils.DEFAULT_FMT_HOUR);
+        log.info("=== Statistic device online count ["+summaryHour+"]");
+		statisticOrganizationHourService.statisticDeviceOnlineCount(summaryHour);
+	}
+
+    /**
+     * 验证host是否正确，是否可以执行跑批
+     *
+     * @return
+     */
+    private boolean verifyHost() {
+        try {
+            InetAddress address = InetAddress.getLocalHost();//获取的是本地的IP地址 //PC-20140317PXKX/192.168.0.121
+            String hostname = address.getHostName();
+            log.warn("HOST NAME: {}", address.getHostName());
+            if (!hostname.equals(hostName)) {
+                log.debug(">>>>>> Skip Scheduled Task!!!!!!");
+                return false;
+            }
+            return true;
+        } catch (UnknownHostException e) {
+            log.error("无法获取HOSTNAME");
+            return false;
+        }
+    }
+
+
+}

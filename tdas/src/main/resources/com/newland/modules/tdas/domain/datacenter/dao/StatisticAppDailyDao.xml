@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.datacenter.dao.StatisticAppDailyDao">
+    <insert id="batchInsert">
+        INSERT INTO `t_statistic_app_daily` (
+        `oid`,
+        `org_id`,
+        `reseller_id`,
+        `summary_date`,
+        `app_package_name`,
+        `app_name`,
+        `app_version`,
+        `app_usage_count`,
+        `install_count`,
+        `update_count`,
+        `device_active_count`,
+        `device_online_count`,
+        `traffic_2g`,
+        `traffic_3g`,
+        `traffic_4g`,
+        `traffic_5g`,
+        `traffic_wifi`,
+        `traffic_lan`,
+        `complete_update_per`
+    ) SELECT
+        oid,
+        org_id,
+        reseller_id,
+        collection_date,
+        app_package_name,
+        app_name,
+        app_version,
+        sum(app_usage_last - app_usage_first),
+        sum(install_count),
+        sum(update_count),
+        0,
+        0,
+        sum(case when cellular_type = 2 then traffic_cellular_last - traffic_cellular_first else 0 end),
+        sum(case when cellular_type = 3 then traffic_cellular_last - traffic_cellular_first else 0 end),
+        sum(case when cellular_type = 4 then traffic_cellular_last - traffic_cellular_first else 0 end),
+        sum(case when cellular_type = 5 then traffic_cellular_last - traffic_cellular_first else 0 end),
+        sum(traffic_wifi_last - traffic_wifi_first),
+        sum(traffic_lan_last - traffic_lan_first),
+        0
+    FROM
+        t_statistic_app${tableHash}
+    where collection_date = #{collectionDate}
+    GROUP BY
+        oid,
+        org_id,
+        reseller_id,
+        collection_date,
+        app_package_name,
+        app_version,
+        app_name
+    </insert>
+
+    <select id="rankByAppUsage" resultType="com.newland.modules.tdasapi.entity.AppUsageVo">
+        select if(app_name='',app_package_name,app_name) appName,app_package_name,sum(app_usage_count) app_usage_count from t_statistic_app_daily
+        <where>
+            <if test="oid != null and oid !=''">
+                and oid = #{oid}
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and org_id in
+                <foreach collection="orgIds" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="summaryDateList != null and summaryDateList.size() > 0">
+                and summary_date in
+                <foreach collection="summaryDateList" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+        group by appName,app_package_name
+        order by app_usage_count desc
+        limit 6
+    </select>
+
+    <select id="rankByAppInstall" resultType="com.newland.modules.tdasapi.entity.AppInstallVo">
+        select if(app_name='',app_package_name,app_name) appName,app_package_name,sum(install_count) install_count from t_statistic_app_daily
+        <where>
+            <if test="oid != null and oid !=''">
+               and oid = #{oid}
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and org_id in
+                <foreach collection="orgIds" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="summaryDateList != null and summaryDateList.size() > 0">
+                and summary_date in
+                <foreach collection="summaryDateList" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+        group by appName,app_package_name
+        order by install_count desc
+        limit 6
+    </select>
+
+    <select id="rankByAppTraffic" resultType="com.newland.modules.tdasapi.entity.AppTrafficVo">
+        select if(app_name='',app_package_name,app_name) appName,app_package_name,sum(traffic_2g+traffic_3g+traffic_4g+traffic_5g+traffic_wifi) traffic from t_statistic_app_daily
+        <where>
+            <if test="oid != null and oid !=''">
+                and oid = #{oid}
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and org_id in
+                <foreach collection="orgIds" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="summaryDateList != null and summaryDateList.size() > 0">
+                and summary_date in
+                <foreach collection="summaryDateList" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+        group by appName,app_package_name
+        order by traffic desc
+        limit 6
+    </select>
+
+    <select id="summaryApp" resultType="com.newland.modules.tdasapi.entity.AppSummaryVo">
+        select sum(install_count) install_count,sum(update_count) update_count from t_statistic_app_daily
+        where oid = #{oid}
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+
+</mapper>

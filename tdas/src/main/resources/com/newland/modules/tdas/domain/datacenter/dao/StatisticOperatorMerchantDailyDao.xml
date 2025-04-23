@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.datacenter.dao.StatisticOperatorMerchantDailyDao">
+    <insert id="batchInsert">
+         INSERT INTO `t_statistic_operator_merchant_daily` (
+            `oid`,
+            `org_id`,
+            `reseller_id`,
+            `summary_date`,
+            `merchant_active_count`,
+            `new_merchant_count`
+        ) SELECT
+            oid,
+            org_id,
+            reseller_id,
+            summary_date,
+            count(DISTINCT merchant_id),
+            0
+        FROM
+            t_statistic_dev_daily${tableHash}
+        WHERE
+            summary_date = #{summaryDate}
+        GROUP BY
+            oid,
+            org_id,
+            reseller_id,
+            summary_date
+    </insert>
+
+    <select id="findBySummaryDate" resultType="com.newland.modules.tdas.domain.datacenter.model.StatisticOperatorMerchantDaily">
+        select * from t_statistic_operator_merchant_daily where summary_date = #{summaryDate}
+    </select>
+
+    <select id="findByCondition" resultType="com.newland.modules.tdas.domain.datacenter.model.StatisticOperatorMerchantDaily">
+        select * from t_statistic_operator_merchant_daily where summary_date = #{summaryDate}
+        and oid = #{oid}
+        and org_id = #{orgId}
+        <if test="resellerId != null">
+            and reseller_id = #{resellerId}
+        </if>
+
+    </select>
+    <select id="findByOperatorMerchantTrendDay" resultType="com.newland.modules.tdasapi.entity.OperatorMerchantTrendDayVo">
+        select if(#{operatorModelTrendDto.dateUnit}='Day',summary_date,substring(summary_date,1,6)) summaryDate,sum(merchant_active_count) merchant_active_count,
+        sum(new_merchant_count) new_merchant_count from t_statistic_operator_merchant_daily
+        <where>
+            oid = #{oid}
+            <if test="orgIds != null and orgIds.size() > 0">
+                and org_id in
+                <foreach collection="orgIds" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="summaryDateList != null and summaryDateList.size() > 0">
+                and summary_date in
+                <foreach collection="summaryDateList" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+        group by summaryDate
+    </select>
+
+    <select id="summaryMerchantByOids" resultType="com.newland.modules.tdasapi.entity.OperatorMerchantVo">
+        select oid,sum(merchant_active_count) merchantActiveCount
+        from t_statistic_operator_merchant_daily
+        <where>
+            <if test="oids != null and oids.size() > 0">
+                and oid in
+                <foreach collection="oids" item="oid" index="index" open="(" close=")" separator=",">
+                    #{oid}
+                </foreach>
+            </if>
+            and summary_date = #{summaryDate}
+
+        </where>
+        group by oid
+    </select>
+
+</mapper>

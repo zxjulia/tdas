@@ -1,0 +1,53 @@
+rocketmq:
+  #name-server: 172.21.3.131:19876 现在阿里云上的服务器在外网环境中无法访问，测试可以先使用下面这个地址
+  name-server: 47.74.156.52:19876
+  producer:
+    group: tdasGroup  # 指定发送者组名,这个一定要改！！！！！
+    send-message-timeout: 3000 # 发送消息超时时间，单位：毫秒。默认为 3000 。
+    compress-message-body-threshold: 4096 # 消息压缩阀值，当消息体的大小超过该阀值后，进行消息压缩。默认为 4 * 1024B
+    max-message-size: 4194304 # 消息体的最大允许大小。。默认为 4 * 1024 * 1024B
+    retry-times-when-send-failed: 2 # 同步发送消息时，失败重试次数。默认为 2 次。
+    retry-times-when-send-async-failed: 2 # 异步发送消息时，失败重试次数。默认为 2 次。
+    retry-next-server: false # 发送消息给 Broker 时，如果发送失败，是否重试另外一台 Broker 。默认为 false
+spring:
+  profiles:
+    active: dev
+  main:
+    allow-bean-definition-overriding: true
+  servlet:
+    multipart:
+      max-request-size: 30MB
+      max-file-size: 30MB
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${database.ip-port}/${database.db}?userUnicode=true&useSSL=false&characterEncoding=UTF-8&allowMultiQueries=true
+    username: ${database.username}
+    password: ${database.password}
+    hikari:
+      minimum-idle: ${database.minimum-idle}
+      maximum-pool-size: ${database.maximum-pool-size}
+      pool-name: TomsHikariCP
+      max-lifetime: 1800000
+      connection-timeout: 30000
+      connection-test-query: select 1
+  messages:
+    basename: i18n.messages
+logging:
+  config: classpath:logback-spring.xml
+  level:
+    com.newland.modules.tdas.domain: trace
+
+mybatis:
+  ### mybatis dao对应的xml文件扫描路径
+  mapper-locations: classpath:com/newland/modules/tdas/domain/**/dao/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+mapper:
+  not-empty: false
+  identity: MYSQL
+  mappers:
+    - org.fty.web.base.dao.DefaultPageInfo
+pagehelper:
+  helper-dialect: mysql
+  reasonable: false
+  support-methods-arguments: true

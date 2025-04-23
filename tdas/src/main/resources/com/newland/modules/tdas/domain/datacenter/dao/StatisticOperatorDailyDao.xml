@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.datacenter.dao.StatisticOperatorDailyDao">
+    <select id="findByOperatorOsTrendMonth" resultType="com.newland.modules.tdasapi.entity.OperatorOsTrendMonthVo">
+        select substr(summary_date,1,6) summary_month,
+        os,
+        sum(device_repair_count) device_repair_count,
+        if(sum(device_active_count_accumulative) != 0,sum(device_repair_count)*100/sum(device_active_count_accumulative),0)
+        device_repair_rate
+        from t_statistic_operator_daily
+        where oid = #{oid}
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+        <if test="summaryDateList != null and summaryDateList.size() > 0">
+            and summary_date in
+            <foreach collection="summaryDateList" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+        group by summary_month,os
+    </select>
+    <select id="findByOperatorPay" resultType="com.newland.modules.tdasapi.entity.OperatorPayVo">
+        select ifnull(sum(swip_count),0) swip_count,ifnull(sum(contact_count),0)
+        contact_count,ifnull(sum(contactless_count),0) contactless_count
+        from t_statistic_operator_daily
+        where oid = #{oid}
+        <if test="orgIds != null and orgIds.size() > 0">
+            and org_id in
+            <foreach collection="orgIds" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+        <if test="summaryDateList != null and summaryDateList.size() > 0">
+            and summary_date in
+            <foreach collection="summaryDateList" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+
+<!--    <select id="queryConvensions" resultType="com.newland.modules.tdasapi.entity.ConvensionsVo">-->
+<!--        select summary_date,device_usage_count,-->
+<!--        device_up_time-->
+<!--        from t_statistic_dev_daily${tableHash}-->
+<!--        where oid = #{oid}-->
+<!--        <if test="orgIds != null and orgIds.size() > 0">-->
+<!--            and org_id in-->
+<!--            <foreach collection="orgIds" item="id" index="index" open="(" close=")" separator=",">-->
+<!--                #{id}-->
+<!--            </foreach>-->
+<!--        </if>-->
+<!--        and summary_date &gt;= #{beginDate}-->
+<!--        and summary_date &lt;= #{endDate}-->
+<!--    </select>-->
+    <insert id="batchInsert">
+        INSERT INTO t_statistic_operator_daily (
+            oid,
+            org_id,
+            reseller_id,
+            summary_date,
+            os,
+            model_code,
+            device_active_count,
+            device_recovery_count,
+            device_repair_count,
+            device_usage_count,
+            device_online_count,
+            device_active_count_accumulative,
+            swip_count,
+            contact_count,
+            contactless_count,
+            print_count,
+            print_meters_count,
+            traffic_2g,
+            traffic_3g,
+            traffic_4g,
+            traffic_5g,
+            traffic_wifi,
+            traffic_lan,
+            device_count
+        ) SELECT
+            oid,
+            org_id,
+            reseller_id,
+            summary_date,
+            os,
+            model_code,
+            0,
+            0,
+            0,
+            sum(device_usage_count) device_usage_count,
+            count(*) device_online_count,
+            0,
+            sum(swip_count),
+            sum(contact_count),
+            sum(contactless_count),
+            sum(print_count),
+            sum(print_meters_count),
+            sum(traffic_2g),
+            sum(traffic_3g),
+            sum(traffic_4g),
+            sum(traffic_5g),
+            sum(traffic_wifi),
+            sum(traffic_lan),
+            0
+            from t_statistic_dev_daily${tableHash}
+            where summary_date=#{collectionDate}
+            group by oid,org_id,reseller_id,summary_date,os,model_code
+    </insert>
+    <select id="findBySummaryDate" resultType="com.newland.modules.tdas.domain.datacenter.model.StatisticOperatorDaily">
+        select * from t_statistic_operator_daily where summary_date = #{summaryDate}
+    </select>
+    <select id="findByCondition" resultType="com.newland.modules.tdas.domain.datacenter.model.StatisticOperatorDaily">
+        select * from t_statistic_operator_daily where summary_date = #{summaryDate}
+        and oid = #{oid}
+        and org_id = #{orgId}
+        <if test="resellerId != null">
+            and reseller_id = #{resellerId}
+        </if>
+    </select>
+    <select id="findByOid" resultType="com.newland.modules.tdasapi.entity.StatisticOperatorVo">
+        select oid,os,sum(device_count) device_count from t_statistic_operator_daily
+        <where>
+            <if test="oid != null and oid !=''">
+                and oid = #{oid}
+            </if>
+            <if test="summaryDate != null and summaryDate != ''">
+                and summary_date = #{summaryDate}
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and org_id in
+                <foreach collection="orgIds" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+
+        </where>
+        group by oid,os
+        order by oid,os
+    </select>
+    <select id="findByTrendDay" resultType="com.newland.modules.tdasapi.entity.OperatorModelTrendVo">
+        select
+        <if test="!operatorModelTrendDto.allModels">
+            model_code,
+        </if>
+        if(#{operatorModelTrendDto.dateUnit}='Day',summary_date,substring(summary_date,1,6))
+        summaryDate,sum(device_active_count) device_active_count,
+        sum(device_recovery_count) device_recovery_count,sum(device_repair_count) device_repair_count,
+        sum(device_usage_count) device_usage_count,sum(device_online_count) device_online_count,
+        sum(device_scrapped_count) device_scrapped_count,
+        sum(traffic_2g +traffic_3g+traffic_4g+traffic_5g+traffic_wifi) traffic,
+        if(sum(device_active_count_accumulative)!= 0
+        ,sum(device_online_count)*100/sum(device_active_count_accumulative),0) device_usage_rate
+        from t_statistic_operator_daily
+        <where>
+            <if test="oid != null and oid !=''">
+                and oid = #{oid}
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and org_id in
+                <foreach collection="orgIds" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="!operatorModelTrendDto.allModels and operatorModelTrendDto.models != null and operatorModelTrendDto.models.size >0">
+                and model_code in
+                <foreach collection="operatorModelTrendDto.models" item="id" index="index" open="(" close=")"
+                         separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="summaryDateList != null and summaryDateList.size() > 0">
+                and summary_date in
+                <foreach collection="summaryDateList" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+        group by
+        <if test="!operatorModelTrendDto.allModels">
+            model_code,
+        </if>
+        summaryDate
+
+    </select>
+    <select id="findInventoryByTrendDay" resultType="com.newland.modules.tdasapi.entity.OperatorModelInventoryTrendVo">
+        select model_code,if(#{operatorModelTrendDto.dateUnit}='Day',summary_date,substring(summary_date,1,6))
+        summaryDate,sum(device_inventory_count) device_inventory_count
+        from (
+        select model_code,summary_date,sum(device_inventory_count) device_inventory_count
+        from t_statistic_operator_daily
+        <where>
+            <if test="oid != null and oid !=''">
+                and oid = #{oid}
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and org_id in
+                <foreach collection="orgIds" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="!operatorModelTrendDto.allModels and operatorModelTrendDto.models != null and operatorModelTrendDto.models.size >0">
+                and model_code in
+                <foreach collection="operatorModelTrendDto.models" item="id" index="index" open="(" close=")"
+                         separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="summaryDateList != null and summaryDateList.size() > 0">
+                and summary_date in
+                <foreach collection="summaryDateList" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+        group by model_code,summary_date
+        order by summary_date desc
+        ) a
+        group by model_code,summaryDate
+
+
+    </select>
+    <select id="findByOperatorTrendDay" resultType="com.newland.modules.tdasapi.entity.OperatorTrendDayVo">
+        select if(#{operatorModelTrendDto.dateUnit}='Day',summary_date,substring(summary_date,1,6))
+        summaryDate,sum(print_count) print_count,
+        sum(print_meters_count) print_meters_count,sum(device_online_count) device_online_count,
+        sum(traffic_2g) traffic_2g,sum(traffic_3g) traffic_3g,sum(traffic_4g) traffic_4g,
+        sum(traffic_5g) traffic_5g,sum(traffic_wifi) traffic_wifi,sum(traffic_lan) traffic_lan,
+        sum(traffic_2g+traffic_3g+traffic_4g+traffic_5g) traffic_cellular
+        from t_statistic_operator_daily
+        <where>
+            <if test="oid != null and oid !=''">
+                and oid = #{oid}
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and org_id in
+                <foreach collection="orgIds" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="summaryDateList != null and summaryDateList.size() > 0">
+                and summary_date in
+                <foreach collection="summaryDateList" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+        group by summaryDate
+    </select>
+
+
+    <select id="findByOperatorOsThirty" resultType="com.newland.modules.tdasapi.entity.OperatorOsThirtyVo">
+        select model_code,if(sum(device_count) =0
+        ,0,sum(traffic_2g+traffic_3g+traffic_4g+traffic_5g+traffic_wifi)/sum(device_count)) avg_traffic
+        from t_statistic_operator_daily
+        <where>
+            <if test="oid != null and oid !=''">
+                and oid = #{oid}
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                and org_id in
+                <foreach collection="orgIds" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+            <if test="resellerId != null">
+                and reseller_id = #{resellerId}
+            </if>
+            <if test="summaryDateList != null and summaryDateList.size() > 0">
+                and summary_date in
+                <foreach collection="summaryDateList" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+        group by model_code
+    </select>
+
+
+    <delete id="deleteBySummaryDate">
+        delete from t_statistic_operator_daily where 1=1
+        <if test="summaryDateList != null and summaryDateList.size() > 0">
+        and summary_date in
+        <foreach collection="summaryDateList" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </if>
+    </delete>
+
+</mapper>

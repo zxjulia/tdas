@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.chart.dao.ChartModeDetailDao">
+
+    <select id="findChartModeDetail" resultType="com.newland.modules.tdas.domain.chart.model.ChartModeDetail">
+        select * from t_chart_mode_detail where chart_mode_id = #{chartModeId}
+    </select>
+
+    <delete id="deleteByChartModeId" >
+        delete from t_chart_mode_detail where chart_mode_id in
+        <foreach collection="list" item="chartModeId" open="(" close=")" separator=",">
+            #{chartModeId}
+        </foreach>
+    </delete>
+</mapper>

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.chart.dao.DatasourceModeDao">
+    <select id="findGroupByDatasource" resultType="com.newland.modules.tdas.domain.chart.vo.DatasourceVo">
+        select datasource_name,datasource_code,table_name
+        from t_datasource_mode
+        group by datasource_name, datasource_code,table_name
+    </select>
+
+    <select id="findByDatasource" resultType="com.newland.modules.tdas.domain.chart.vo.DatasourceDataVo">
+        select code,name,data_type
+        from t_datasource_mode
+        <where>
+            datasource_code = #{datasourceCode}
+            <if test="dataType != null and dataType != ''">
+                and data_type = #{dataType}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectByTable" resultType="java.util.Map">
+        select * from
+        (
+            select
+            <foreach collection="chartModeDetailList" item="chartModeDetail" index="index" separator=",">
+                <if test="chartModeDetail.dataType == 1">
+                    floor(sum(${chartModeDetail.code})) ${chartModeDetail.code}
+                </if>
+                <if test="chartModeDetail.dataType != 1">
+                    ${chartModeDetail.code}
+                </if>
+            </foreach>
+            from ${tableName} a
+            <where>
+                oid = #{oid}
+                <if test="orgIds != null and orgIds.size() > 0">
+                    and orgId in
+                    <foreach collection="orgIds" item="id" index="index" open="(" close=")" separator=",">
+                        #{id}
+                    </foreach>
+                </if>
+                <if test="xAxis!= '' and legend != '' and conditionValue != null">
+                    and exists (select 1 from (select distinct ${xAxis} from ${tableName} vsod
+                    <where>
+                    oid = #{oid}
+                    <if test="orgIds != null and orgIds.size() > 0">
+                        and orgId in
+                        <foreach collection="orgIds" item="id" index="index" open="(" close=")" separator=",">
+                            #{id}
+                        </foreach>
+                    </if>
+                    </where>
+                    <if test="chartModeOrder != null and chartModeOrder.orderType != null and chartModeOrder.code != null">
+                        <if test="chartModeOrder != null and chartModeOrder.orderType != null and chartModeOrder.code != null">
+                            order by ${chartModeOrder.code} ${chartModeOrder.orderType}
+                        </if>
+                    </if>
+                    limit ${conditionValue}) b where a.${xAxis} = b.${xAxis} )
+                </if>
+
+            </where>
+            <if test="isGroup == true">
+                group by
+            </if>
+            <foreach collection="chartModeDetailList" item="chartModeDetail" index="index" separator=",">
+                <if test="chartModeDetail.dataType != 1">
+                    ${chartModeDetail.code}
+                </if>
+            </foreach>
+            <if test="chartModeOrder != null and chartModeOrder.orderType != null and chartModeOrder.code != null">
+                order by ${chartModeOrder.code} ${chartModeOrder.orderType}
+            </if>
+        <if test="((xAxis!='' and legend == '') or (xAxis == '' and legend !='')) and conditionValue != null">
+            limit ${conditionValue}
+        </if>
+        ) ta
+        <if test="chartModeOrder != null and chartModeOrder.orderType != null and chartModeOrder.code != null">
+            order by ${chartModeOrder.code} ${chartModeOrder.orderType}
+        </if>
+
+    </select>
+</mapper>

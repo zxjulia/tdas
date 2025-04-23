@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.datacenter.dao.StatisticAppDao">
+    <sql id="ins_cols">
+        oid,org_id,merchant_id,reseller_id,os,model_code,app_name,dev_sn,app_package_name,app_version,
+        app_usage_first,app_usage_last,cellular_type,traffic_cellular_first,traffic_cellular_last,
+        traffic_wifi_first,traffic_wifi_last,traffic_lan_first,traffic_lan_last,install_count,update_count,
+        collection_date
+    </sql>
+
+    <!--保存终端应用状态值统计对象-->
+    <insert id="saveStatisticApp">
+        insert into t_statistic_app${tableHash} (
+        <include refid="ins_cols"/>
+        ) values (
+        #{statisticApp.oid},#{statisticApp.orgId},#{statisticApp.merchantId},#{statisticApp.resellerId},#{statisticApp.os},
+        #{statisticApp.modelCode}, #{statisticApp.appName},#{statisticApp.devSn}, #{statisticApp.appPackageName},#{statisticApp.appVersion},
+        #{statisticApp.appUsageFirst},#{statisticApp.appUsageLast}, #{statisticApp.cellularType},#{statisticApp.trafficCellularFirst},
+        #{statisticApp.trafficCellularLast},
+        #{statisticApp.trafficWifiFirst},#{statisticApp.trafficWifiLast},#{statisticApp.trafficLanFirst},#{statisticApp.trafficLanLast},
+        #{statisticApp.installCount}, #{statisticApp.updateCount},
+        #{statisticApp.collectionDate}
+        )
+    </insert>
+
+
+    <!--更新终端应用状态值统计对象-->
+    <update id="updateStatisticApp">
+        update t_statistic_app${tableHash}
+        <set>
+            <if test="statisticApp.cellularType != null">
+                cellular_type=#{statisticApp.cellularType},
+            </if>
+            <if test="statisticApp.appUsageFirst != null">
+                app_usage_first=#{statisticApp.appUsageFirst},
+            </if>
+            <if test="statisticApp.appUsageLast != null">
+                app_usage_last=#{statisticApp.appUsageLast},
+            </if>
+            <if test="statisticApp.trafficCellularFirst != null">
+                traffic_cellular_first = #{statisticApp.trafficCellularFirst},
+            </if>
+            <if test="statisticApp.trafficCellularLast != null">
+                traffic_cellular_last = #{statisticApp.trafficCellularLast},
+            </if>
+            <if test="statisticApp.trafficWifiFirst != null">
+                traffic_wifi_first = #{statisticApp.trafficWifiFirst},
+            </if>
+            <if test="statisticApp.trafficWifiLast != null">
+                traffic_wifi_last = #{statisticApp.trafficWifiLast},
+            </if>
+            <if test="statisticApp.trafficLanFirst != null">
+                traffic_lan_first = #{statisticApp.trafficLanFirst},
+            </if>
+            <if test="statisticApp.trafficLanFirst != null">
+                traffic_lan_last = #{statisticApp.trafficLanFirst},
+            </if>
+            <if test="statisticApp.installCount != null">
+                install_count = #{statisticApp.installCount},
+            </if>
+            <if test="statisticApp.updateCount != null">
+                update_count = #{statisticApp.updateCount}
+            </if>
+        </set>
+        <where>
+            statistic_app_id = #{statisticApp.statisticAppId}
+        </where>
+    </update>
+
+    <!-- 查找设备应用在某天的状态统计数据 -->
+    <select id="findStatisticApp"
+            resultType="com.newland.modules.tdas.domain.datacenter.model.StatisticApp">
+        select * from t_statistic_app${tableHash}
+        <where>
+            dev_sn = #{devSn}
+            and oid = #{oid}
+            and app_package_name = #{appPackageName}
+            and app_version = #{appVersion}
+            and collection_date = #{collectDate}
+        </where>
+        limit 1
+    </select>
+
+    <!-- 查找设备应用最后一条的状态统计数据 -->
+    <select id="findStatisticAppByPackageName"
+            resultType="com.newland.modules.tdas.domain.datacenter.model.StatisticApp">
+        select * from t_statistic_app${tableHash} a
+        <where>
+            dev_sn = #{devSn}
+            and oid = #{oid}
+            and app_package_name = #{appPackageName}
+        </where>
+        order by
+        collection_date desc
+        limit 1
+    </select>
+
+    <select id="summaryStatisticApp" resultType="java.lang.Long">
+        select sum(traffic_cellular_last - traffic_cellular_first) traffic
+        from t_statistic_app${tableHash}
+        <where>
+            dev_sn = #{devSn}
+            and oid = #{oid}
+            and collection_date = #{collectDate}
+        </where>
+    </select>
+
+    <select id="summaryStatisticAppTraffic" resultType="java.lang.Long">
+        select sum(traffic_cellular_last - traffic_cellular_first) traffic
+        from t_statistic_app${tableHash}
+        <where>
+            dev_sn = #{devSn}
+            and oid = #{oid}
+            and collection_date = #{collectDate}
+        </where>
+    </select>
+    <select id="selectAppTrafficTrend" resultType="com.newland.modules.tdasapi.entity.TrafficTrendVo">
+        select collection_date summary_date ,app_name,app_package_name,sum(traffic_cellular_last - traffic_cellular_first + traffic_wifi_last - traffic_wifi_first) traffic_count from t_statistic_app${tableHash} tsae
+        where oid = #{oid}
+        and org_id = #{orgId}
+        and dev_sn = #{devSn}
+        <if test="appPackageNames != null and appPackageNames.size() > 0">
+            and app_package_name in
+            <foreach collection="appPackageNames" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+        and collection_date &gt;= #{beginDate}
+        and collection_date &lt;= #{endDate}
+        group by summary_date,app_name,app_package_name
+    </select>
+
+    <select id="summaryTrafficTrend" resultType="com.newland.modules.tdasapi.entity.TrafficTrendVo">
+        select collection_date summary_date ,sum(traffic_cellular_last - traffic_cellular_first + traffic_wifi_last - traffic_wifi_first) traffic_count,
+         sum(traffic_cellular_last - traffic_cellular_first) traffic_cellular,
+         sum(traffic_wifi_last - traffic_wifi_first) traffic_wifi from t_statistic_app${tableHash} tsae
+        where oid = #{oid}
+        and org_id = #{orgId}
+        and dev_sn = #{devSn}
+        and collection_date &gt;= #{beginDate}
+        and collection_date &lt;= #{endDate}
+        group by summary_date
+    </select>
+
+    <select id="queryTrafficTrend" resultType="com.newland.modules.tdasapi.entity.DeviceAppDataVo">
+        select
+            collection_date summary_date,
+            sum(traffic_cellular_last - traffic_cellular_first) traffic_cellular,
+            sum(traffic_wifi_last - traffic_wifi_first) traffic_wifi,
+            sum(app_usage_last - app_usage_first) app_usage_count
+        from
+            t_statistic_app${tableHash} tsae
+        where
+            oid = #{oid}
+            and collection_date = #{endDate}
+            and dev_sn = #{devSn}
+            and org_id = #{orgId}
+        group by
+            collection_date
+    </select>
+    <delete id="deleteByDay">
+        delete from t_statistic_app${tableHash} where 1=1
+        <if test="collectionDateList != null and collectionDateList.size() > 0">
+            and collection_date in
+            <foreach collection="collectionDateList" item="id" index="index" open="(" close=")" separator=",">
+                #{id}
+            </foreach>
+        </if>
+    </delete>
+</mapper>

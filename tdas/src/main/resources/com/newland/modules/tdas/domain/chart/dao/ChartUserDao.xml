@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.chart.dao.ChartUserDao">
+    <select id="selectByUser" resultType="com.newland.modules.tdas.domain.chart.model.ChartUser">
+        select * from t_chart_user
+        where operator_id = #{operatorId}
+        and user_id = #{userId}
+    </select>
+
+    <delete id="deleteBatch" parameterType="java.util.List">
+        <foreach collection="list" index="index" item="item"
+                 separator=";" open="" close="">
+            delete from t_chart_user where operator_id=#{item.operatorId} and user_id=#{item.userId}
+            and chart_mode_id=#{item.chartModeId}
+            <if test="item.label">
+                and label = #{item.label}
+            </if>
+        </foreach>
+    </delete>
+    <insert id="saveBatch" parameterType="java.util.List">
+        INSERT INTO t_chart_user
+        (user_id, operator_id, chart_mode_id,label,chart_order)
+        values
+        <foreach collection="list" item="chartUser" index="index" separator=",">
+            ( #{chartUser.userId}, #{chartUser.operatorId},#{chartUser.chartModeId},#{chartUser.label},#{chartUser.chartOrder})
+        </foreach>
+    </insert>
+
+    <update id="updateBatch" parameterType="java.util.List">
+        <foreach collection="list" item="item" index="index" open="" close="" separator=";">
+            update t_chart_user
+            <set >
+                <if test="item.chartOrder != null" >
+                    chart_order = #{item.chartOrder,jdbcType=SMALLINT}
+                </if>
+            </set>
+            where operator_id= #{item.operatorId} and user_id=#{item.userId} and chart_mode_id=#{item.chartModeId}
+            <if test="item.label != null and item.label != ''">
+                and label = #{item.label}
+            </if>
+        </foreach>
+    </update>
+    <delete id="deleteByChartModeId">
+        delete from t_chart_user where chart_mode_id in
+        <foreach collection="chartModeIdList" item="chartModeId" open="(" close=")" separator=",">
+            #{chartModeId}
+        </foreach>
+    </delete>
+</mapper>
