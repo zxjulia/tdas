@@ -28,6 +28,7 @@ import com.newland.modules.tdas.domain.datacollection.dao.BatteryInfoDao;
 import com.newland.modules.tdas.domain.datacollection.dao.ExceptionInfoDao;
 import com.newland.modules.tdas.domain.datacollection.dao.StatusDeviceDao;
 import com.newland.modules.tdas.domain.datacollection.dto.BatteryInfoTerminalDto;
+import com.newland.modules.tdas.domain.datacollection.dto.WifiConnectedDto;
 import com.newland.modules.tdas.domain.datacollection.entity.*;
 import com.newland.modules.tdas.domain.datacollection.entity.annotation.DevStatusAnnotation;
 import com.newland.modules.tdas.domain.datacollection.entity.format.DevStatusFormatFactory;
@@ -549,6 +550,8 @@ public class LocalDBV3Service {
         //将sim卡数据转化拼接
         Item simCard = DataObjUtil.fetchDeviceItem(dataObj, "SIM_CARD");
         setSimInfomation(simCard,target);
+        Item wifiConnected = DataObjUtil.fetchDeviceItem(dataObj, "WIFI_CONNECTED");
+        setWifiInfo(wifiConnected,target);
         if (StringUtils.isNotBlank(target.getPrinterStatus()) && ("normal".equalsIgnoreCase(target.getPrinterStatus()))) {
            target.setPrinterStatus("0");
         }
@@ -1212,6 +1215,14 @@ public class LocalDBV3Service {
             target.setSimOperatorId2(null);
             target.setSimSignalStrength2(null);
             target.setSimNum2(null);
+        }
+    }
+
+    private void setWifiInfo(Item wifiConnected,StatusDevice statusDevice){
+        if(wifiConnected != null && StringUtils.isNotBlank(wifiConnected.getValue())){
+            WifiConnectedDto wifiConnectedDto =  new Gson().fromJson(wifiConnected.getValue(),WifiConnectedDto.class);
+            statusDevice.setWifiConnectedIp(wifiConnectedDto.getIp());
+            statusDevice.setWifiConnectedMac(wifiConnectedDto.getMac());
         }
     }
 }

@@ -356,10 +356,10 @@ public class StatusDevice {
     private Integer batteryVerifiedState;
 
 
-    @Column(name = "nick_name")
-    @DevStatusAnnotation(uploadItem = "nick_name", desc = "昵称",
+    @Column(name = "device_name")
+    @DevStatusAnnotation(uploadItem = "device_name", desc = "昵称",
             formatter = SimpleStringFmt.class, maxLen = 128)
-    private String nickName;
+    private String deviceName;
 
 
     @Column(name = "build_serial")
@@ -368,10 +368,10 @@ public class StatusDevice {
     private String buildSerial;
 
 
-    @Column(name = "android_debug_bridge_enabled")
-    @DevStatusAnnotation(uploadItem = "android_debug_bridge_enabled", desc = "已启用android调试桥",
-            formatter = SimpleStringFmt.class, maxLen = 8)
-    private String androidDebugBridgeEnabled;
+    @Column(name = "adb_enabled")
+    @DevStatusAnnotation(uploadItem = "adb_enabled", desc = "已启用android调试桥",
+            formatter = IntegerFmt.class, maxLen = 8)
+    private Integer adbEnabled;
 
 
     @Column(name = "build_manufacturer")
@@ -385,10 +385,27 @@ public class StatusDevice {
             formatter = SimpleStringFmt.class, maxLen = 32)
     private String osVersion;
 
+    @Column(name = "admin_app")
+    @DevStatusAnnotation(uploadItem = "admin_app", desc = "有管理员权限的应用",
+        formatter = SimpleStringFmt.class, maxLen = 256)
+    private String adminApp;
+
+    @Column(name = "security_patch")
+    @DevStatusAnnotation(uploadItem = "security_patch", desc = "ROOT状态",
+        formatter = SimpleStringFmt.class, maxLen = 16)
+    private String securityPatch;
+
     @Column(name = "root_status")
-    @DevStatusAnnotation(uploadItem = "root_status", desc = "已启用android调试桥",
-            formatter = SimpleStringFmt.class, maxLen = 32)
-    private String rootStatus;
+    @DevStatusAnnotation(uploadItem = "root_status", desc = "ROOT状态",
+            formatter = IntegerFmt.class, maxLen = 8)
+    private Integer rootStatus;
+
+
+    @Column(name = "wifi_connected_ip")
+    private String wifiConnectedIp;
+
+    @Column(name = "wifi_connected_mac")
+    private String wifiConnectedMac;
 
     private boolean locationFromStation;
 
