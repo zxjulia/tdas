@@ -236,7 +236,13 @@ public class BatteryInfoTerminalDto {
      * 电池更换模式
      */
     private Integer replaceMode;
+
     private String batteryProductionDate;
+
+    /**
+     * 电池满电续航时间，单位毫秒
+     */
+    private Long fullBatteryLifeTime;
 
 
 }

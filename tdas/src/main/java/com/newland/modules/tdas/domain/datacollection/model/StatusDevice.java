@@ -407,6 +407,7 @@ public class StatusDevice {
     @Column(name = "wifi_connected_mac")
     private String wifiConnectedMac;
 
+
     private boolean locationFromStation;
 
 

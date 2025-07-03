@@ -2,6 +2,7 @@ package com.newland.modules.tdas.domain.datacollection.model;
 
 import com.newland.modules.tdas.domain.datacollection.entity.annotation.DevStatusAnnotation;
 import com.newland.modules.tdas.domain.datacollection.entity.format.IntegerFmt;
+import com.newland.modules.tdas.domain.datacollection.entity.format.LongFmt;
 import com.newland.modules.tdas.domain.datacollection.entity.format.SimpleStringFmt;
 import lombok.Data;
 
@@ -318,5 +319,9 @@ public class BatteryInfo {
     @Column(name = "`cre_time`")
     private Long creTime;
 
-
+    /**
+     * 电池满电续航时间，单位毫秒
+     */
+    @Column(name = "full_battery_life_time")
+    private Long fullBatteryLifeTime;
 }
