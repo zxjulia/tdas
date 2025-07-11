@@ -28,6 +28,7 @@ import com.newland.modules.tdas.domain.datacollection.dao.BatteryInfoDao;
 import com.newland.modules.tdas.domain.datacollection.dao.ExceptionInfoDao;
 import com.newland.modules.tdas.domain.datacollection.dao.StatusDeviceDao;
 import com.newland.modules.tdas.domain.datacollection.dto.BatteryInfoTerminalDto;
+import com.newland.modules.tdas.domain.datacollection.dto.OtaDto;
 import com.newland.modules.tdas.domain.datacollection.dto.WifiConnectedDto;
 import com.newland.modules.tdas.domain.datacollection.entity.*;
 import com.newland.modules.tdas.domain.datacollection.entity.annotation.DevStatusAnnotation;
@@ -1059,6 +1060,12 @@ public class LocalDBV3Service {
                     }
                     if(oldData.getLastExceptionValue() != null && target.getLastExceptionValue() == null){
                         target.setLastExceptionValue(oldData.getLastExceptionValue());
+                    }
+                    Item otaItem = DataObjUtil.fetchDeviceItem(dataObj, "OTA_VERSION_V1");
+                    if(otaItem != null){
+                        String otaString = otaItem.getValue();
+                        OtaDto otaDto = new Gson().fromJson(otaString,OtaDto.class);
+                        target.setOtaVersion(otaDto.getV());
                     }
                     target.setBatteryInfoId(oldData.getBatteryInfoId());
                     target.setCreTime(oldData.getCreTime());

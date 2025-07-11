@@ -305,6 +305,116 @@ public class BatteryInfo {
      */
     @Column(name = "replace_mode")
     private Integer replaceMode;
+    /**
+     * 电池一键更换次数
+     */
+    @Column(name = "one_key_replace_num")
+    private Integer oneKeyReplaceNum;
+
+    /**
+     * 满充亮屏最大放电电压
+     */
+    @Column(name = "max_discharge_vol")
+    private Integer maxDischargeVol;
+
+    /**
+     * 低温容量小充电时间
+     */
+    @Column(name = "low_temp_charging_time")
+    private Integer lowTempChargingTime;
+
+    /**
+     * 高温容量小充电时间
+     */
+    @Column(name = "high_temp_charging_time")
+    private Integer highTempChargingTime;
+
+    /**
+     * 高低温内阻参数值
+     */
+    @Column(name = "last_five_resistance")
+    private String lastFiveResistance;
+
+    /**
+     * 充电方式
+     */
+    @Column(name = "charging_method")
+    private Integer chargingMethod;
+
+    /**
+     * 压差大异常报警参数
+     */
+    @Column(name = "volt_err_param")
+    private String voltErrParam;
+
+
+    /**
+     * 带内置EEPROM的电池出厂使用时间报警参数
+     */
+    @Column(name = "production_age_threshold")
+    private String productionAgeThreshold;
+
+    /**
+     * 带内置EEPROM的电池使用时间报警参数，时间格式：YY,YY
+     */
+    @Column(name = "use_age_threshold")
+    private String useAgeThreshold;
+
+    /**
+     * A10电池健康预留区域
+     */
+    @Column(name = "health_reserve1")
+    private Integer healthReserve1;
+
+    /**
+     * A10电池健康预留区域
+     */
+    @Column(name = "health_reserve2")
+    private Integer healthReserve2;
+
+    /**
+     * A10电池健康预留区域
+     */
+    @Column(name = "health_reserve3")
+    private Integer healthReserve3;
+
+    /**
+     * 电池出厂时间，时间格式 yyyy-MM-dd
+     *
+     */
+    @Column(name="battery_factory_start_time")
+    private String batteryFactoryStartTime;
+
+
+
+    /**
+     * 电池真实电压
+     *
+     */
+    @Column(name="voltage_now")
+    private String voltageNow;
+
+
+    /**
+     * 电池驱动电量
+     */
+    @Column(name="battery_real_level")
+    private String batteryRealLevel;
+
+
+    /**
+     * 电池过压报警限制，单位mAh
+     */
+    @Column(name="over_curr_limit")
+    private String overCurrLimit;
+
+
+
+    /**
+     * 固件版本号
+     */
+    @Column(name = "ota_version")
+    private String otaVersion;
 
 
     /**

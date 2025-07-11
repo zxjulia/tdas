@@ -97,6 +97,26 @@ public class BatteryInfoTerminalDto {
      */
     private Integer batteryHealth;
 
+    private String voltErrParam;
+
+    /**
+     * A10电池健康预留区域
+     */
+    private Integer healthReserve1;
+
+    /**
+     * A10电池健康预留区域
+     */
+    private Integer healthReserve2;
+
+    /**
+     * A10电池健康预留区域
+     */
+    private Integer healthReserve3;
+
+
+
+
     /**
      * 电池健康状态
      */
@@ -238,6 +258,82 @@ public class BatteryInfoTerminalDto {
     private Integer replaceMode;
 
     private String batteryProductionDate;
+
+    /**
+     * 带内置EEPROM的电池出厂使用时间报警参数
+     */
+    private String productionAgeThreshold;
+
+    /**
+     * 带内置EEPROM的电池使用时间报警参数，时间格式：YY,YY
+     */
+    private String useAgeThreshold;
+
+
+    /**
+     * 电池出厂时间，时间格式 yyyy-MM-dd
+     *
+     */
+    private String batteryFactoryStartTime;
+
+
+
+    /**
+     * 电池真实电压
+     *
+     */
+    private String voltageNow;
+
+
+    /**
+     * 电池驱动电量
+     */
+    private String batteryRealLevel;
+
+
+    /**
+     * 电池过压报警限制，单位mAh
+     */
+    private String overCurrLimit;
+
+
+
+    /**
+     * 固件版本号
+     */
+    private String otaVersion;
+
+
+
+    /**
+     * 电池一键更换次数
+     */
+    private Integer oneKeyReplaceNum;
+
+    /**
+     * 满充亮屏最大放电电压
+     */
+    private Integer maxDischargeVol;
+
+    /**
+     * 低温容量小充电时间
+     */
+    private Integer lowTempChargingTime;
+
+    /**
+     * 高温容量小充电时间
+     */
+    private Integer highTempChargingTime;
+
+    /**
+     * 高低温内阻参数值
+     */
+    private String lastFiveResistance;
+
+    /**
+     * 充电方式
+     */
+    private Integer chargingMethod;
 
     /**
      * 电池满电续航时间，单位毫秒
