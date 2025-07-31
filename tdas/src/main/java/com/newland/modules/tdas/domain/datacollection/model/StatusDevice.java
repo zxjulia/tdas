@@ -407,6 +407,22 @@ public class StatusDevice {
     @Column(name = "wifi_connected_mac")
     private String wifiConnectedMac;
 
+    /**
+     * 厂家名称
+     */
+    @Column(name = "storage_manu_name")
+    private String storageManuName;
+
+    @Column(name="storage_manu_id")
+    private String storageManuId;
+
+    @Column(name="storage_fw_version")
+    private String storageFwVersion;
+
+    @Column(name="storage_life_time")
+    private String storageLifeTime;
+
+
 
     private boolean locationFromStation;
 

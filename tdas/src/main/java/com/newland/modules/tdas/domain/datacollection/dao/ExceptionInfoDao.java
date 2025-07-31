@@ -5,6 +5,7 @@ import com.newland.modules.tdas.properties.ExceptionWarn;
 import com.newland.modules.tdasapi.dto.ExceptionInfoDto;
 import com.newland.modules.tdasapi.entity.ExceptionInfoVo;
 import org.fty.web.base.dao.DefaultMapper;
+import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
@@ -13,6 +14,7 @@ import java.util.List;
 *
 * @author mapper-generator
 */
+@Repository
 public interface ExceptionInfoDao extends DefaultMapper<ExceptionInfo> {
 
     ExceptionInfo selectByDevSn(String oid,String devSn,String moduleCode,Long collectMonth);

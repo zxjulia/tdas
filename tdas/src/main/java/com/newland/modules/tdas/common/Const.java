@@ -2,7 +2,6 @@ package com.newland.modules.tdas.common;
 
 import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.lang3.StringUtils;
-import org.omg.CORBA.UNKNOWN;
 
 import java.io.ByteArrayInputStream;
 import java.time.format.DateTimeFormatter;

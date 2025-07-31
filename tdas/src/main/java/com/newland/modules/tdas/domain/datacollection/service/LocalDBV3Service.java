@@ -27,6 +27,7 @@ import com.newland.modules.tdas.domain.datacenter.service.SystemParameterService
 import com.newland.modules.tdas.domain.datacollection.dao.BatteryInfoDao;
 import com.newland.modules.tdas.domain.datacollection.dao.ExceptionInfoDao;
 import com.newland.modules.tdas.domain.datacollection.dao.StatusDeviceDao;
+import com.newland.modules.tdas.domain.datacollection.dao.StorageInfoHistoryDao;
 import com.newland.modules.tdas.domain.datacollection.dto.BatteryInfoTerminalDto;
 import com.newland.modules.tdas.domain.datacollection.dto.OtaDto;
 import com.newland.modules.tdas.domain.datacollection.dto.WifiConnectedDto;
@@ -37,6 +38,7 @@ import com.newland.modules.tdas.domain.datacollection.entity.format.LatLngFmt;
 import com.newland.modules.tdas.domain.datacollection.model.BatteryInfo;
 import com.newland.modules.tdas.domain.datacollection.model.ExceptionInfo;
 import com.newland.modules.tdas.domain.datacollection.model.StatusDevice;
+import com.newland.modules.tdas.domain.datacollection.model.StorageInfoHistory;
 import com.newland.modules.tdas.feign.geo.RemoteGeoApi;
 import com.newland.modules.tdas.feign.statistic.RemoteBatteryInfoApi;
 import com.newland.modules.tdas.feign.statistic.RemoteStatisticsReportApi;
@@ -139,6 +141,9 @@ public class LocalDBV3Service {
     private GeoConsumerProperties geoConsumerProperties;
     @Autowired
     private AlarmConsumerProperties alarmConsumerProperties;
+
+    @Autowired
+    private StorageInfoHistoryDao storageInfoHistoryDao;
 
     /**
      * 发送定位信息
@@ -553,6 +558,10 @@ public class LocalDBV3Service {
         setSimInfomation(simCard,target);
         Item wifiConnected = DataObjUtil.fetchDeviceItem(dataObj, "WIFI_CONNECTED");
         setWifiInfo(wifiConnected,target);
+        //获取存储信息
+        Item storageModuleInfoItem = DataObjUtil.fetchDeviceItem(dataObj, "STORAGE_MODULE_INFO");
+        setStorageModuleInfo(storageModuleInfoItem,target);
+
         if (StringUtils.isNotBlank(target.getPrinterStatus()) && ("normal".equalsIgnoreCase(target.getPrinterStatus()))) {
            target.setPrinterStatus("0");
         }
@@ -587,9 +596,18 @@ public class LocalDBV3Service {
        // 如果库里有旧的记录，则记录旧的记录的sim卡序列号和apn
        // 如果没有，则直接记新的信息
        if(oldData != null) {
-           target.setOldDefaultApn(oldData.getDefaultApn());
+           //若为空则返回-
+           if(StringUtils.isNotBlank(oldData.getDefaultApn())) {
+               target.setOldDefaultApn(oldData.getDefaultApn());
+           }else{
+               target.setOldDefaultApn("-");
+           }
            String oldSimCardSn = Const.concatSimInfo(oldData.getSimCardSn(),oldData.getSimCardSn2());
-           target.setOldSimCardSn(oldSimCardSn);
+           if(StringUtils.isNotBlank(oldSimCardSn)) {
+               target.setOldSimCardSn(oldSimCardSn);
+           }else{
+               target.setOldSimCardSn("-");
+           }
        }
        return target;
     }
@@ -1169,39 +1187,80 @@ public class LocalDBV3Service {
             }
         }
     }
-    //设置sim卡信息
+    /**
+     * 设置SIM卡信息到目标设备状态对象中。
+     * <p>
+     * 该方法解析传入的simCard参数中的值，将其转换为SimCardEntity列表，
+     * 并从中提取第一个和第二个SIM卡的信息（如果存在），设置到target对象中。
+     * 如果simCard为空或其值为空，则将target中所有相关的SIM卡字段设置为null。
+     *
+     * @param simCard 包含SIM卡信息的Item对象，其value字段应为JSON格式的SimCardEntity列表字符串
+     * @param target  目标设备状态对象，用于存储解析后的SIM卡信息
+     */
     private void setSimInfomation(Item simCard,StatusDevice target){
-        if (simCard != null && StringUtils.isNotBlank(simCard.getValue())) {
-            List<SimCardEntity> simCardList = JacksonUtil.str2Obj(simCard.getValue(), new TypeReference<List<SimCardEntity>>() {
-            });
+        if (simCard == null || StringUtils.isBlank(simCard.getValue())) {
+            clearSimInfo(target);
+            return;
+        }
 
-            SimCardEntity simCardEntity1 = simCardList.size()> 0?simCardList.get(0):null;
-            SimCardEntity simCardEntity2 = simCardList.size()> 1?simCardList.get(1):null;
-            if(simCardEntity1 != null){
-                target.setSimCardSn(simCardEntity1.getSn());
-                target.setImei(simCardEntity1.getImei());
-                String slotStatus = simCardEntity1.getSlotStatus();
-                target.setSimSlotStatus(slotStatus);
-                target.setSimOperatorId(simCardEntity1.getOperatorId());
-                target.setSimSignalStrength(simCardEntity1.getSignalStrength()!= null?String.valueOf(simCardEntity1.getSignalStrength()):null);
-                target.setSimNum(simCardEntity1.getNum());
-            }else{
+        List<SimCardEntity> simCardList;
+        try {
+            simCardList = JacksonUtil.str2Obj(simCard.getValue(), new TypeReference<List<SimCardEntity>>() {});
+        } catch (Exception e) {
+            // 可根据实际需求替换为日志记录
+            e.printStackTrace();
+            clearSimInfo(target);
+            return;
+        }
+
+        if (simCardList == null) {
+            clearSimInfo(target);
+            return;
+        }
+
+        SimCardEntity simCardEntity1 = simCardList.size() > 0 ? simCardList.get(0) : null;
+        SimCardEntity simCardEntity2 = simCardList.size() > 1 ? simCardList.get(1) : null;
+
+        setSingleSimInfo(simCardEntity1, target, false);
+        setSingleSimInfo(simCardEntity2, target,true);
+    }
+
+    /**
+     * 清除目标对象中所有SIM相关信息
+     */
+    private void clearSimInfo(StatusDevice target) {
+        target.setSimCardSn(null);
+        target.setImei(null);
+        target.setSimSlotStatus(null);
+        target.setSimOperatorId(null);
+        target.setSimSignalStrength(null);
+        target.setSimNum(null);
+
+        target.setSimCardSn2(null);
+        target.setImei2(null);
+        target.setSimSlotStatus2(null);
+        target.setSimOperatorId2(null);
+        target.setSimSignalStrength2(null);
+        target.setSimNum2(null);
+    }
+
+    /**
+     * 设置单个SIM卡信息至目标对象
+     *
+     * @param entity SIM卡实体
+     * @param target 目标设备状态对象
+     * @param isSecond 是否是第二个SIM卡
+     */
+    private void setSingleSimInfo(SimCardEntity entity, StatusDevice target, boolean isSecond) {
+        if (entity == null) {
+            if (!isSecond) {
                 target.setSimCardSn(null);
                 target.setImei(null);
                 target.setSimSlotStatus(null);
                 target.setSimOperatorId(null);
                 target.setSimSignalStrength(null);
                 target.setSimNum(null);
-            }
-            if(simCardEntity2 != null){
-                target.setSimCardSn2(simCardEntity2.getSn());
-                target.setImei2(simCardEntity2.getImei());
-                String slotStatus = simCardEntity2.getSlotStatus();
-                target.setSimSlotStatus2(slotStatus);
-                target.setSimOperatorId2(simCardEntity2.getOperatorId());
-                target.setSimSignalStrength2(simCardEntity2.getSignalStrength()!=null?String.valueOf(simCardEntity2.getSignalStrength()):null);
-                target.setSimNum2(simCardEntity2.getNum());
-            }else{
+            } else {
                 target.setSimCardSn2(null);
                 target.setImei2(null);
                 target.setSimSlotStatus2(null);
@@ -1209,19 +1268,23 @@ public class LocalDBV3Service {
                 target.setSimSignalStrength2(null);
                 target.setSimNum2(null);
             }
-        }else{
-            target.setSimCardSn(null);
-            target.setImei(null);
-            target.setSimSlotStatus(null);
-            target.setSimOperatorId(null);
-            target.setSimSignalStrength(null);
-            target.setSimNum(null);
-            target.setSimCardSn2(null);
-            target.setImei2(null);
-            target.setSimSlotStatus2(null);
-            target.setSimOperatorId2(null);
-            target.setSimSignalStrength2(null);
-            target.setSimNum2(null);
+            return;
+        }
+
+        if (!isSecond) {
+            target.setSimCardSn(entity.getSn());
+            target.setImei(entity.getImei());
+            target.setSimSlotStatus(entity.getSlotStatus());
+            target.setSimOperatorId(entity.getOperatorId());
+            target.setSimSignalStrength(entity.getSignalStrength() != null ? String.valueOf(entity.getSignalStrength()) : null);
+            target.setSimNum(entity.getNum());
+        } else {
+            target.setSimCardSn2(entity.getSn());
+            target.setImei2(entity.getImei());
+            target.setSimSlotStatus2(entity.getSlotStatus());
+            target.setSimOperatorId2(entity.getOperatorId());
+            target.setSimSignalStrength2(entity.getSignalStrength() != null ? String.valueOf(entity.getSignalStrength()) : null);
+            target.setSimNum2(entity.getNum());
         }
     }
 
@@ -1230,6 +1293,40 @@ public class LocalDBV3Service {
             WifiConnectedDto wifiConnectedDto =  new Gson().fromJson(wifiConnected.getValue(),WifiConnectedDto.class);
             statusDevice.setWifiConnectedIp(wifiConnectedDto.getIp());
             statusDevice.setWifiConnectedMac(wifiConnectedDto.getMac());
+        }
+    }
+
+    /**
+     * 设置存储模块信息
+     * <p>
+     * 该方法用于解析存储模块信息项中的JSON数据，并将解析结果设置到设备状态对象中。
+     * 如果存储模块信息发生变更，还会将变更记录保存到历史数据中。
+     *
+     * @param storageModuleInfoItem 存储模块信息项，包含JSON格式的存储模块信息
+     * @param statusDevice 设备状态对象，用于存储解析后的存储模块信息
+     */
+    private void setStorageModuleInfo(Item storageModuleInfoItem,StatusDevice statusDevice){
+        if(storageModuleInfoItem != null && StringUtils.isNotBlank(storageModuleInfoItem.getValue())){
+            StorageModuleInfo storageModuleInfo =  new Gson().fromJson(storageModuleInfoItem.getValue(),StorageModuleInfo.class);
+
+            statusDevice.setStorageManuName(storageModuleInfo.getManuName());
+            statusDevice.setStorageManuId(storageModuleInfo.getManuId());
+            statusDevice.setStorageFwVersion(storageModuleInfo.getFwVersion());
+            statusDevice.setStorageLifeTime(storageModuleInfo.getLifeTime());
+            //存储模块信息 若有有数据变更，就记录到历史数据中
+            if(StringUtils.equals(statusDevice.getStorageManuName(),storageModuleInfo.getManuName())||
+                StringUtils.equals(statusDevice.getStorageManuId(),storageModuleInfo.getManuId())||
+                StringUtils.equals(statusDevice.getStorageFwVersion(),storageModuleInfo.getFwVersion())||
+                StringUtils.equals(statusDevice.getStorageLifeTime(),storageModuleInfo.getLifeTime())){
+                StorageInfoHistory storageInfoHistory = new StorageInfoHistory();
+                storageInfoHistory.setManuName(storageModuleInfo.getManuName());
+                storageInfoHistory.setManuId(storageModuleInfo.getManuId());
+                storageInfoHistory.setFwVersion(storageModuleInfo.getFwVersion());
+                storageInfoHistory.setLifeTime(storageModuleInfo.getLifeTime());
+                storageInfoHistory.setCreYear(DateUtils.getYear());
+                storageInfoHistory.setCreTime(Instant.now().getEpochSecond());
+                storageInfoHistoryDao.insert(storageInfoHistory);
+            }
         }
     }
 }
