@@ -1314,11 +1314,14 @@ public class LocalDBV3Service {
             statusDevice.setStorageFwVersion(storageModuleInfo.getFwVersion());
             statusDevice.setStorageLifeTime(storageModuleInfo.getLifeTime());
             //存储模块信息 若有有数据变更，就记录到历史数据中
-            if(StringUtils.equals(statusDevice.getStorageManuName(),storageModuleInfo.getManuName())||
-                StringUtils.equals(statusDevice.getStorageManuId(),storageModuleInfo.getManuId())||
-                StringUtils.equals(statusDevice.getStorageFwVersion(),storageModuleInfo.getFwVersion())||
-                StringUtils.equals(statusDevice.getStorageLifeTime(),storageModuleInfo.getLifeTime())){
+            if(!StringUtils.equals(statusDevice.getStorageManuName(),storageModuleInfo.getManuName())||
+                !StringUtils.equals(statusDevice.getStorageManuId(),storageModuleInfo.getManuId())||
+                !StringUtils.equals(statusDevice.getStorageFwVersion(),storageModuleInfo.getFwVersion())||
+                !StringUtils.equals(statusDevice.getStorageLifeTime(),storageModuleInfo.getLifeTime())){
                 StorageInfoHistory storageInfoHistory = new StorageInfoHistory();
+                storageInfoHistory.setDevSn(statusDevice.getDevSn());
+                storageInfoHistory.setOid(statusDevice.getOid());
+                storageInfoHistory.setDeviceModel(statusDevice.getDeviceModel());
                 storageInfoHistory.setManuName(storageModuleInfo.getManuName());
                 storageInfoHistory.setManuId(storageModuleInfo.getManuId());
                 storageInfoHistory.setFwVersion(storageModuleInfo.getFwVersion());

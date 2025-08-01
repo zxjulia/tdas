@@ -15,6 +15,15 @@ public class StorageInfoHistory implements Serializable {
   @Column(name = "strorage_info_history_id")
   private Long storageInfoHistoryId;
 
+  @Column(name = "oid")
+  private String oid;
+
+  @Column(name = "dev_sn")
+  private String devSn;
+
+  @Column(name = "device_model")
+  private String deviceModel;
+
   @Column(name = "cre_year")
   private Long creYear;
 
