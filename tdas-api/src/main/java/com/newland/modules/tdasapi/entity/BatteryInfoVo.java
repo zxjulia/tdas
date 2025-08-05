@@ -235,6 +235,107 @@ public class BatteryInfoVo {
      * 最后一次异常值
      */
     private Integer lastExceptionValue;
+    /**
+     * 电池更换模式
+     */
+    private Integer replaceMode;
+
+    /**
+     * 电池一键更换次数
+     */
+    private Integer oneKeyReplaceNum;
+
+    /**
+     * 满充亮屏最大放电电压
+     */
+    private Integer maxDischargeVol;
+
+    /**
+     * 低温容量小充电时间
+     */
+    private Integer lowTempChargingTime;
+
+    /**
+     * 高温容量小充电时间
+     */
+    private Integer highTempChargingTime;
+
+    /**
+     * 电池更换模式
+     */
+    private String lastFiveResistance;
+
+    /**
+     * 充电方式
+     */
+    private Integer chargingMethod;
+
+    /**
+     * 电池出厂时间
+     */
+    private Long batteryFatoryStartTime;
+
+    /**
+     * 压差大异常报警参数
+     */
+    private String voltErrParam;
+
+
+    /**
+     * 带内置EEPROM的电池出厂使用时间报警参数
+     */
+    private String productionAgeThreshold;
+
+    /**
+     * 带内置EEPROM的电池使用时间报警参数，时间格式：YY,YY
+     */
+    private String useAgeThreshold;
+
+    /**
+     * A10电池健康预留区域
+     */
+    private Integer healthReserve1;
+
+    /**
+     * A10电池健康预留区域
+     */
+    private Integer healthReserve2;
+
+    /**
+     * A10电池健康预留区域
+     */
+    private Integer healthReserve3;
+
+    /**
+     * 电池出厂时间，时间格式 yyyy-MM-dd
+     *
+     */
+    private String batteryFactoryStartTime;
+
+    /**
+     * 电池真实电压
+     *
+     */
+    private String voltageNow;
+
+
+    /**
+     * 电池驱动电量
+     */
+    private String batteryRealLevel;
+
+
+    /**
+     * 电池过压报警限制，单位mAh
+     */
+    private String overCurrLimit;
+
+
+    /**
+     * 固件版本号
+     */
+    private String otaVersion;
+
 
     /**
      * 更新时间

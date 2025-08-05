@@ -85,6 +85,11 @@ public class DateUtils {
 			String month = date.substring(0,6);
 			return Long.valueOf(month);
 		}
+	public static Long getYear(){
+		String date = zeroZoneDate();
+		String year = date.substring(0,4);
+		return Long.valueOf(year);
+	}
 	public static String formatDateTime(LocalDateTime dateTime, String pattern){
 		if(dateTime==null) {
 			dateTime = LocalDateTime.now();
