@@ -124,7 +124,7 @@
         <dependency>
             <groupId>com.newland.modules</groupId>
             <artifactId>ch-statistic-api</artifactId>
-            <version>2.5.00-SNAPSHOT</version>
+            <version>2.5.01-SNAPSHOT</version>
         </dependency>
         <!-- nacos cloud -->
         <dependency>

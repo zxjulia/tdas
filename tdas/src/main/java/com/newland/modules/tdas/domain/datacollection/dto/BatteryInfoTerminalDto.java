@@ -1,5 +1,7 @@
 package com.newland.modules.tdas.domain.datacollection.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.newland.modules.tdas.domain.datacollection.enums.AdapterDetectState;
 import lombok.Data;
 
 import javax.persistence.*;
@@ -339,6 +341,27 @@ public class BatteryInfoTerminalDto {
      * 电池满电续航时间，单位毫秒
      */
     private Long fullBatteryLifeTime;
+
+
+    /**
+     * 完成适配器检测的时间点的时间戳
+     */
+    private Long adapterDetectTimestamp;
+
+    /**
+     * "适配器状态
+     * 1:detecting: 检测中
+     * 2:normal: 功率正常
+     * 3:underload: 功率较低"
+     */
+    private String adapterDetectState;
+
+    /**
+     * 此次检测到的充电时长，单位分钟，当没有测出值时，字段值为'-1'。
+     */
+    private Long adapterDetectChargeTime;
+
+
 
 
 }

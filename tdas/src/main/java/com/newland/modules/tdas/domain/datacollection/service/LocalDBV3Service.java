@@ -35,6 +35,7 @@ import com.newland.modules.tdas.domain.datacollection.entity.*;
 import com.newland.modules.tdas.domain.datacollection.entity.annotation.DevStatusAnnotation;
 import com.newland.modules.tdas.domain.datacollection.entity.format.DevStatusFormatFactory;
 import com.newland.modules.tdas.domain.datacollection.entity.format.LatLngFmt;
+import com.newland.modules.tdas.domain.datacollection.enums.AdapterDetectState;
 import com.newland.modules.tdas.domain.datacollection.model.BatteryInfo;
 import com.newland.modules.tdas.domain.datacollection.model.ExceptionInfo;
 import com.newland.modules.tdas.domain.datacollection.model.StatusDevice;
@@ -1033,6 +1034,7 @@ public class LocalDBV3Service {
                     batteryInfo1.setInternalResistance(null);
                 }
                 BeanUtils.copyProperties(batteryInfo1, target);
+                target.setAdapterDetectState(AdapterDetectState.codeFromTerminalString(batteryInfo1.getAdapterDetectState()));
 
                 //根据电池健康度判断是否黄色或者红色预警
                 if (Const.BatteryHealth.BATTERY_HEALTH_DEAD.equals(batteryInfo1.getHealthStatus()) || Const.BatteryHealth.BATTERY_HEALTH_OVER_VOLTAGE.equals(batteryInfo1.getHealthStatus())) {

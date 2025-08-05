@@ -4,6 +4,7 @@ import com.newland.modules.tdas.domain.datacollection.entity.annotation.DevStatu
 import com.newland.modules.tdas.domain.datacollection.entity.format.IntegerFmt;
 import com.newland.modules.tdas.domain.datacollection.entity.format.LongFmt;
 import com.newland.modules.tdas.domain.datacollection.entity.format.SimpleStringFmt;
+import com.newland.modules.tdas.domain.datacollection.enums.AdapterDetectState;
 import lombok.Data;
 
 import javax.persistence.*;
@@ -434,4 +435,27 @@ public class BatteryInfo {
      */
     @Column(name = "full_battery_life_time")
     private Long fullBatteryLifeTime;
+
+    /**
+     * 完成适配器检测的时间点的时间戳
+     */
+    @Column(name = "adapter_detect_timestamp")
+    private Long adapterDetectTimestamp;
+
+    /**
+     * "适配器状态
+     * 1:detecting: 检测中
+     * 2:normal: 功率正常
+     * 3:underload: 功率较低"
+     */
+    @Column(name = "adapter_detect_state")
+    private Integer adapterDetectState;
+
+    /**
+     * 此次检测到的充电时长，单位分钟，当没有测出值时，字段值为'-1'。
+     */
+    @Column(name = "adapter_detect_charge_time")
+    private Long adapterDetectChargeTime;
+
+
 }
