@@ -1,5 +1,7 @@
 package com.newland.modules.tdas.domain.datacollection.enums;
 
+import org.apache.commons.lang3.StringUtils;
+
 import java.util.Arrays;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -48,12 +50,15 @@ public enum AdapterDetectState {
      * @return 对应的状态码
      * @throws IllegalArgumentException 如果传入无效的字符串
      */
-    public static int codeFromTerminalString(String terminalStr) {
-        AdapterDetectState state = TERMINAL_STRING_MAP.get(terminalStr.toLowerCase());
-        if (state == null) {
-            throw new IllegalArgumentException("无效的适配器终端字符串: " + terminalStr);
+    public static Integer codeFromTerminalString(String terminalStr) {
+        if(StringUtils.isNotBlank(terminalStr)) {
+            AdapterDetectState state = TERMINAL_STRING_MAP.get(terminalStr.toLowerCase());
+            if (state == null) {
+                throw new IllegalArgumentException("无效的适配器终端字符串: " + terminalStr);
+            }
+            return state.getCode();
         }
-        return state.getCode();
+        return null;
     }
 
     /**
