@@ -127,9 +127,11 @@ public class TdasDataUpload {
                 "\t\t\t\"timestamp\": \"20240130121431\",\n" +
                 "\t\t\t\"message\": null\n" +
                 "\t\t},\n" +
+                "{\"itemkey\":\"STORAGE_MODULE_INFO\",\"value\":\"{\\\"fwVersion\\\":\\\"0x0900000000000004\\\",\\\"lifeTime\\\":\\\"0x01 0x01\\\",\\\"manuId\\\":\\\"0x000015\\\",\\\"manuName\\\":\\\"FN62BB\\\"}\",\"timestamp\":\"20250812163529\",\"message\":null}," +
                 "\t\t{\n" +
                 "\t\t\t\"itemkey\": \"NETWORK_STATUS\",\n" +
                 "\t\t\t\"value\": \"NORMAL\",\n" +
+                "\t\t\t\"timestamp\": \"20240130121431\",\n" +
                 "\t\t\t\"timestamp\": \"20240130121431\",\n" +
                 "\t\t\t\"message\": null\n" +
                 "\t\t},\n" +

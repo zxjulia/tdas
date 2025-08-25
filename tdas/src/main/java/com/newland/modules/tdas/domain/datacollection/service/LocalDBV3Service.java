@@ -1310,11 +1310,6 @@ public class LocalDBV3Service {
     private void setStorageModuleInfo(Item storageModuleInfoItem,StatusDevice statusDevice){
         if(storageModuleInfoItem != null && StringUtils.isNotBlank(storageModuleInfoItem.getValue())){
             StorageModuleInfo storageModuleInfo =  new Gson().fromJson(storageModuleInfoItem.getValue(),StorageModuleInfo.class);
-
-            statusDevice.setStorageManuName(storageModuleInfo.getManuName());
-            statusDevice.setStorageManuId(storageModuleInfo.getManuId());
-            statusDevice.setStorageFwVersion(storageModuleInfo.getFwVersion());
-            statusDevice.setStorageLifeTime(storageModuleInfo.getLifeTime());
             //存储模块信息 若有有数据变更，就记录到历史数据中
             if(!StringUtils.equals(statusDevice.getStorageManuName(),storageModuleInfo.getManuName())||
                 !StringUtils.equals(statusDevice.getStorageManuId(),storageModuleInfo.getManuId())||
@@ -1332,6 +1327,11 @@ public class LocalDBV3Service {
                 storageInfoHistory.setCreTime(Instant.now().getEpochSecond());
                 storageInfoHistoryDao.insert(storageInfoHistory);
             }
+            statusDevice.setStorageManuName(storageModuleInfo.getManuName());
+            statusDevice.setStorageManuId(storageModuleInfo.getManuId());
+            statusDevice.setStorageFwVersion(storageModuleInfo.getFwVersion());
+            statusDevice.setStorageLifeTime(storageModuleInfo.getLifeTime());
+
         }
     }
 }
