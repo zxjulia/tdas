@@ -2,7 +2,9 @@ package com.newland.modules.tdas.domain.datacollection.model;
 
 import com.newland.modules.tdas.domain.datacollection.entity.annotation.DevStatusAnnotation;
 import com.newland.modules.tdas.domain.datacollection.entity.format.IntegerFmt;
+import com.newland.modules.tdas.domain.datacollection.entity.format.LongFmt;
 import com.newland.modules.tdas.domain.datacollection.entity.format.SimpleStringFmt;
+import com.newland.modules.tdas.domain.datacollection.enums.AdapterDetectState;
 import lombok.Data;
 
 import javax.persistence.*;
@@ -304,6 +306,116 @@ public class BatteryInfo {
      */
     @Column(name = "replace_mode")
     private Integer replaceMode;
+    /**
+     * 电池一键更换次数
+     */
+    @Column(name = "one_key_replace_num")
+    private Integer oneKeyReplaceNum;
+
+    /**
+     * 满充亮屏最大放电电压
+     */
+    @Column(name = "max_discharge_vol")
+    private Integer maxDischargeVol;
+
+    /**
+     * 低温容量小充电时间
+     */
+    @Column(name = "low_temp_charging_time")
+    private Integer lowTempChargingTime;
+
+    /**
+     * 高温容量小充电时间
+     */
+    @Column(name = "high_temp_charging_time")
+    private Integer highTempChargingTime;
+
+    /**
+     * 高低温内阻参数值
+     */
+    @Column(name = "last_five_resistance")
+    private String lastFiveResistance;
+
+    /**
+     * 充电方式
+     */
+    @Column(name = "charging_method")
+    private Integer chargingMethod;
+
+    /**
+     * 压差大异常报警参数
+     */
+    @Column(name = "volt_err_param")
+    private String voltErrParam;
+
+
+    /**
+     * 带内置EEPROM的电池出厂使用时间报警参数
+     */
+    @Column(name = "production_age_threshold")
+    private String productionAgeThreshold;
+
+    /**
+     * 带内置EEPROM的电池使用时间报警参数，时间格式：YY,YY
+     */
+    @Column(name = "use_age_threshold")
+    private String useAgeThreshold;
+
+    /**
+     * A10电池健康预留区域
+     */
+    @Column(name = "health_reserve1")
+    private Integer healthReserve1;
+
+    /**
+     * A10电池健康预留区域
+     */
+    @Column(name = "health_reserve2")
+    private Integer healthReserve2;
+
+    /**
+     * A10电池健康预留区域
+     */
+    @Column(name = "health_reserve3")
+    private Integer healthReserve3;
+
+    /**
+     * 电池出厂时间，时间格式 yyyy-MM-dd
+     *
+     */
+    @Column(name="battery_factory_start_time")
+    private String batteryFactoryStartTime;
+
+
+
+    /**
+     * 电池真实电压
+     *
+     */
+    @Column(name="voltage_now")
+    private String voltageNow;
+
+
+    /**
+     * 电池驱动电量
+     */
+    @Column(name="battery_real_level")
+    private String batteryRealLevel;
+
+
+    /**
+     * 电池过压报警限制，单位mAh
+     */
+    @Column(name="over_curr_limit")
+    private String overCurrLimit;
+
+
+
+    /**
+     * 固件版本号
+     */
+    @Column(name = "ota_version")
+    private String otaVersion;
 
 
     /**
@@ -317,6 +429,33 @@ public class BatteryInfo {
      */
     @Column(name = "`cre_time`")
     private Long creTime;
+
+    /**
+     * 电池满电续航时间，单位毫秒
+     */
+    @Column(name = "full_battery_life_time")
+    private Long fullBatteryLifeTime;
+
+    /**
+     * 完成适配器检测的时间点的时间戳
+     */
+    @Column(name = "adapter_detect_timestamp")
+    private Long adapterDetectTimestamp;
+
+    /**
+     * "适配器状态
+     * 1:detecting: 检测中
+     * 2:normal: 功率正常
+     * 3:underload: 功率较低"
+     */
+    @Column(name = "adapter_detect_state")
+    private Integer adapterDetectState;
+
+    /**
+     * 此次检测到的充电时长，单位分钟，当没有测出值时，字段值为'-1'。
+     */
+    @Column(name = "adapter_detect_charge_time")
+    private Long adapterDetectChargeTime;
 
 
 }

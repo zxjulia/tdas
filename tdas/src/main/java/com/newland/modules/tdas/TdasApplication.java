@@ -9,10 +9,13 @@ import com.newland.modules.terminal.verify.ISercurity;
 import com.newland.modules.terminal.verify.TOMSTerminalSecurityImpl;
 import com.newland.modules.terminal.verify.TerminalServiceAuthInterceptor;
 import com.newland.modules.tomspospapi.domain.operator.service.DeviceVerifyApiService;
+import com.newland.springcloud.rocketmq.starter.properties.AlarmConsumerProperties;
+import com.newland.springcloud.rocketmq.starter.properties.GeoConsumerProperties;
 import org.fty.web.base.distributed.DistributedLockHandler;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.context.annotation.Bean;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -29,10 +32,9 @@ import javax.annotation.Resource;
 @EnableFeignClients(basePackages = {
         "com.newland.modules.tdas.feign"
 })
-//@EnableConfigurationProperties({
-//        GeoConsumerProperties.class, AlarmConsumerProperties.class,
-//        TOMSPOSPConsumerProperties.class,
-//})
+@EnableConfigurationProperties({
+        GeoConsumerProperties.class, AlarmConsumerProperties.class
+})
 public class TdasApplication {
 
     @Value("${spring.application.name}")

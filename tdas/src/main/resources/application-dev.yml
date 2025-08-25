@@ -87,7 +87,7 @@ tdas-properties:
 
 rocketmq:
   producer:
-    endpoints: 192.168.35.72:9887
+    endpoints: 192.168.33.192:9887
     max-attempts: 1
     ssl-enabled: false
 

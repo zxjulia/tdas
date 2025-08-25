@@ -127,9 +127,11 @@ public class TdasDataUpload {
                 "\t\t\t\"timestamp\": \"20240130121431\",\n" +
                 "\t\t\t\"message\": null\n" +
                 "\t\t},\n" +
+                "{\"itemkey\":\"STORAGE_MODULE_INFO\",\"value\":\"{\\\"fwVersion\\\":\\\"0x0900000000000004\\\",\\\"lifeTime\\\":\\\"0x01 0x01\\\",\\\"manuId\\\":\\\"0x000015\\\",\\\"manuName\\\":\\\"FN62BB\\\"}\",\"timestamp\":\"20250812163529\",\"message\":null}," +
                 "\t\t{\n" +
                 "\t\t\t\"itemkey\": \"NETWORK_STATUS\",\n" +
                 "\t\t\t\"value\": \"NORMAL\",\n" +
+                "\t\t\t\"timestamp\": \"20240130121431\",\n" +
                 "\t\t\t\"timestamp\": \"20240130121431\",\n" +
                 "\t\t\t\"message\": null\n" +
                 "\t\t},\n" +
@@ -159,11 +161,12 @@ public class TdasDataUpload {
                 "\t\t},\n" +
                 "\t\t{\n" +
                 "\t\t\t\"itemkey\": \"BATTERY_INFO\",\n" +
-                "\t\t\t\"value\": \"{\\\"status\\\": 1,\\\"isCharging\\\": 1,\\\"batteryQuality\\\": 1,\\\"voltage\\\": 128,\\\"batterySn\\\": \\\"12344477\\\",\\\"isContinueOnline\\\": 0,\\\"isNeverSleep\\\": 0,\\\"cycleCount\\\": 1,\\\"startDate\\\": \\\"20231202\\\",\\\"useDays\\\": 100,\\\"temperature\\\": 18,\\\"internalResistance\\\": 1515870810,\\\"rechargingLevel\\\": 1,\\\"healthStatus\\\": 6,\\\"redYellowReason\\\": 100001,\\\"rechargingLevelParam\\\": \\\"90,100,xxx,100,110, xxx,110,120,xxx,90,100,xxx,100,110,xxx,110,120,xxx\\\",\\\"warningInternalResistanceParam\\\": \\\"0,18,900,18,80,500\\\",\\\"warningChargingTimeParam\\\": \\\"0,10,7620,7840,20,15,20,80,7420,7620,20,15\\\",\\\"yellowCycleCount\\\": 700,\\\"redCycleCount\\\": 1000,\\\"overVoltageLimit\\\": 10,\\\"securityLevel\\\": 0,\\\"printerDetectDelay\\\": 60,\\\"printerCoolDown\\\": 15,\\\"batteryChargingTimeLimit\\\": 72,\\\"yellowWarningOn\\\": 0,\\\"redWarningOn\\\": 0,\\\"protectionUpperLimit\\\": 50,\\\"protectionLowerLimit\\\": 1,\\\"isProtectionEnabled\\\": 1,\\\"replaceMode\\\": 0}\",\n" +
+                "\t\t\t\"value\": \"{\\\"batteryAvailable\\\":\\\"100\\\",\\\"batteryChargingTimeLimit\\\":72,\\\"batteryOperationCounts\\\":\\\"23\\\",\\\"batteryQuality\\\":\\\"0\\\",\\\"batteryStatus\\\":\\\"3\\\",\\\"batteryVerifiedState\\\":\\\"0\\\",\\\"healthStatus\\\":2,\\\"fullBatteryLifeTime\\\":1000,\\\"internalResistance\\\":1515870810,\\\"isCharging\\\":1,\\\"isContinueOnline\\\":0,\\\"isNeverSleep\\\":0,\\\"neverSleepScreenDimConfig\\\":300,\\\"oneKeyReplaceNum\\\":0,\\\"overVoltageLimit\\\":8700,\\\"printerCoolDown\\\":15,\\\"printerDetectDelay\\\":60,\\\"rechargingLevel\\\":3,\\\"rechargingLevelParam\\\":\\\"88,100,950,98,110,950,108,120,1600,88,100,950,98,110,950,108,120,1600\\\",\\\"redCycleCount\\\":1000,\\\"redWarningOn\\\":0,\\\"redYellowReason\\\":100000,\\\"replaceMode\\\":2,\\\"screenPowerSaveEnabled\\\":1,\\\"securityLevel\\\":1,\\\"status\\\":5,\\\"temperature\\\":30,\\\"useDays\\\":0,\\\"voltage\\\":8332,\\\"warningChargingTimeParam\\\":\\\"0,15,7620,8040,28,20,25,80,7420,7800,35,25,0,15,7700,8120,28,20,25,80,7600,8000,35,25\\\",\\\"warningInternalResistanceParam\\\":\\\"0,15,850,950,25,80,600,700,0,15,850,950,25,80,600,700\\\",\\\"yellowCycleCount\\\":700,\\\"yellowWarningOn\\\":0,\\\"adapterDetectState\\\":\\\"detecting\\\",\\\"adapterDetectTimestamp\\\":\\\"1750929240\\\",\\\"adapterDetectChargeTime\\\":\\\"-1\\\"}\",\n" +
                 "\t\t\t\"timestamp\": \"20240130121431\",\n" +
                 "\t\t\t\"message\": null\n" +
                 "\t\t}\n" +
                 "\t],\n" +
+
                 "\t\"org.app\": [\n" +
                 "\t\t{\n" +
                 "\t\t\t\"pckgName\": \"MAINCTL\",\n" +

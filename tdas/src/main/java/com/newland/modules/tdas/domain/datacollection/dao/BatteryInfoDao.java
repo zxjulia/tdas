@@ -8,6 +8,8 @@ import com.newland.modules.tdasapi.dto.BatteryInfoDto;
 import com.newland.modules.tdasapi.entity.BatteryInfoVo;
 import org.apache.ibatis.annotations.Param;
 import org.fty.web.base.dao.DefaultMapper;
+import org.springframework.stereotype.Repository;
+import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.util.List;
 
@@ -16,6 +18,7 @@ import java.util.List;
 *
 * @author mapper-generator
 */
+@Repository
 public interface BatteryInfoDao extends DefaultMapper<BatteryInfo> {
 
     public BatteryInfo findBatteryInfo(@Param("devSn") String devSn,

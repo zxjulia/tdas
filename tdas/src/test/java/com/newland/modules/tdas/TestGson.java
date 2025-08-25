@@ -4,7 +4,9 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.google.gson.Gson;
 import com.newland.modules.managementapi.domain.device.model.DeviceUpdateEntity;
 import com.newland.modules.tdas.domain.datacenter.dao.StatisticDevDailyDao;
+import com.newland.modules.tdas.domain.datacollection.dto.BatteryInfoTerminalDto;
 import com.newland.modules.tdas.domain.datacollection.entity.SimCardEntity;
+import com.newland.modules.tdas.domain.datacollection.model.BatteryInfo;
 import com.newland.modules.tdas.domain.datacollection.model.StatusDevice;
 import com.newland.modules.tdas.utils.DateUtils;
 import com.newland.modules.tdasapi.entity.ConvensionsVo;
@@ -12,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.checkerframework.checker.units.qual.A;
 import org.fty.web.base.encryption.rsa.RSAUtils;
+import org.fty.web.base.util.BeanUtils;
 import org.fty.web.base.util.ISOUtils;
 import org.fty.web.base.util.JacksonUtil;
 import org.junit.Test;
@@ -58,8 +61,18 @@ public class TestGson {
 //            convensionsVo.setDeviceUsageCount(0L);
 //            System.out.println(beginDate);
 //        }
-        DateUtils.dayslist("20231205","20240101");
+//        DateUtils.dayslist("20231205","20240101");
 
+        String batteryInfo = "{\"adapterDetectState\":\"detecting\"}";
+
+        BatteryInfoTerminalDto batteryInfoTerminalDto = new Gson().fromJson(batteryInfo,BatteryInfoTerminalDto.class);
+//        BatteryInfoTerminalDto batteryInfoTerminalDto = new BatteryInfoTerminalDto();
+//        batteryInfoTerminalDto.setAdapterDetectState("detecting");
+        System.out.println(batteryInfoTerminalDto.getAdapterDetectState());
+
+        BatteryInfo batteryInfo1 = new BatteryInfo();
+        BeanUtils.copyProperties(batteryInfoTerminalDto,batteryInfo1);
+        System.out.println(batteryInfo1.getAdapterDetectState());
     }
     //@Test
     //public void testSchedule(){
