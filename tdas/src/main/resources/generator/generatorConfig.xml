@@ -18,7 +18,7 @@
         <plugin type="tk.mybatis.mapper.generator.TemplateFilePlugin">
             <property name="baseMapper" value="DefaultMapper"/>
             <property name="targetProject" value="src/main/java"/>
-            <property name="targetPackage" value="com.newland.modules.tdas.domain.datacollection.dao"/>
+            <property name="targetPackage" value="com.newland.modules.tdas.domain.datacenter.dao"/>
             <property name="templatePath" value="generator/mapper.ftl"/>
             <property name="mapperSuffix" value="Dao"/>
             <property name="fileName" value="${tableClass.shortClassName}${mapperSuffix}.java"/>
@@ -27,23 +27,23 @@
         <!--生成mapper.xml-->
         <plugin type="tk.mybatis.mapper.generator.TemplateFilePlugin">
             <property name="targetProject" value="src/main/resources"/>
-            <property name="targetPackage" value="com/newland/modules/tdas/domain/datacollection/dao"/>
-            <property name="mapperPackage" value="com.newland.modules.tdas.domain.datacollection.dao"/>
+            <property name="targetPackage" value="com/newland/modules/tdas/domain/datacenter/dao"/>
+            <property name="mapperPackage" value="com.newland.modules.tdas.domain.datacenter.dao"/>
             <property name="templatePath" value="generator/mapperXml.ftl"/>
             <property name="mapperSuffix" value="Dao"/>
             <property name="fileName" value="${tableClass.shortClassName}${mapperSuffix}.xml"/>
         </plugin>
 
         <jdbcConnection driverClass="com.mysql.jdbc.Driver"
-                        connectionURL="jdbc:mysql://192.168.35.72:48007/datacenter-mars?userUnicode=true&amp;useSSL=false&amp;characterEncoding=UTF-8&amp;allowMultiQueries=true"
+                        connectionURL="jdbc:mysql://192.168.33.192:48007/datacenter-mars?userUnicode=true&amp;useSSL=false&amp;characterEncoding=UTF-8&amp;allowMultiQueries=true"
                         userId="root"
-                        password="newland">
+                        password="woxs3WEXFai">
         </jdbcConnection>
 
-        <javaModelGenerator targetPackage="com.newland.modules.tdas.domain.datacollection.model" targetProject="src/main/java"/>
+        <javaModelGenerator targetPackage="com.newland.modules.tdas.domain.datacenter.model" targetProject="src/main/java"/>
 
-        <table tableName="t_exception">
-            <generatedKey column="exception_id" sqlStatement="Mysql" identity="true"/>
+        <table tableName="t_statistic_app_month">
+            <generatedKey column="statistic_app_month_id" sqlStatement="Mysql" identity="true"/>
             <domainObjectRenamingRule searchString="^T" replaceString=""/>
         </table>
     </context>

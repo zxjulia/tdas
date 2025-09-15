@@ -122,7 +122,8 @@ public class StatisticDevServiceImpl implements StatisticDevService {
                 statisticDev.setCollectionDate(collectDate);
                 // 因为此同步功能中终端没有送大数信息，往统计表中插入数据时所有的统计项值的 first 字段都会是 0 ，导致计算错误
                 // 这里取上一条记录的统计项的 last 值,作为本次需要插入的记录的 first 值和 last 值。
-                StatisticDev lastRecord = statisticDevDao.findStatisticDevByDevSn(tableHash, oid, deviceInfoDto.getDevSn());
+                List<String> dayList = DateUtils.dayslist(collectDate, 2);
+                StatisticDev lastRecord = statisticDevDao.findStatisticDevByDevSn(tableHash, oid, deviceInfoDto.getDevSn(),dayList);
                 if(lastRecord != null) {
                     statisticDev.setContactCountFirst(lastRecord.getContactCountLast());
                     statisticDev.setContactCountLast(lastRecord.getContactCountLast());

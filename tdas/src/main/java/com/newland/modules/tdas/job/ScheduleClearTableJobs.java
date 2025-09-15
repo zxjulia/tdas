@@ -51,6 +51,9 @@ public class ScheduleClearTableJobs {
 	private StatisticDevDailyDao statisticDevDailyDao;
 	@Autowired
 	private StatisticDevMonthDao statisticDevMonthDao;
+
+  @Autowired
+  private StatisticAppMonthDao statisticAppMonthDao;
     @Autowired
     private DeviceOnlineHourDetailService deviceOnlineHourDetailService;
     @Autowired
@@ -170,6 +173,7 @@ public class ScheduleClearTableJobs {
         String lastYearMonth = DateUtils.format(lastYear, "yyyyMM");
         log.info("Clear t_statistic_dev_month, summary_month before " + lastYearMonth);
         statisticDevMonthDao.deleteByMonth(lastYearMonth);
+        statisticAppMonthDao.deleteByMonth(lastYearMonth);
     }
 
     /**
