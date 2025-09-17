@@ -3,8 +3,7 @@ package com.newland.modules.tdas.job;
 import com.newland.modules.tdas.domain.datacenter.dao.*;
 import com.newland.modules.tdas.domain.datacenter.service.DeviceOnlineHourDetailService;
 import com.newland.modules.tdas.domain.datacenter.service.StatisticOrganizationHourService;
-import com.newland.modules.tdas.domain.datacenter.model.StatisticDevDaily;
-import com.newland.modules.tdas.domain.datacenter.model.StatisticDevMonth;
+
 import com.newland.modules.tdas.properties.TdasProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tomcat.jni.Local;

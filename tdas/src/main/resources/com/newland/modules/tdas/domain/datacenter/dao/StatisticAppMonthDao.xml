@@ -16,7 +16,7 @@
         app_name,
         dev_sn,
         app_package_name,
-        substr(summary_date, 1, 6) summary_month,
+        substr(collection_date, 1, 6) summary_month,
         sum(app_usage_last - app_usage_first),
         sum(traffic_cellular_last-traffic_cellular_first),
         sum(traffic_wifi_last-traffic_wifi_first),
@@ -59,7 +59,7 @@
         t_statistic_app_month tsdm,
         t_statistic_app${tableHash} tsdd
         set
-        tsdm.traffic_cellular = tsdm.traffic_cellular + tsdd.traffic_cellular_last - tssd.traffic_cellular_first,
+        tsdm.traffic_cellular = tsdm.traffic_cellular + tsdd.traffic_cellular_last - tsdd.traffic_cellular_first,
         tsdm.traffic_wifi = tsdm.traffic_wifi + tsdd.traffic_wifi_last - tsdd.traffic_wifi_first,
         tsdm.traffic_lan = tsdm.traffic_lan + tsdd.traffic_lan_last - tsdd.traffic_lan_first,
         tsdm.install_count = tsdm.install_count + tsdd.install_count,
