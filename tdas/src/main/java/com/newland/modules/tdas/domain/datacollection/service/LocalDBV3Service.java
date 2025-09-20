@@ -49,6 +49,7 @@ import com.newland.modules.tdas.feign.terminal.RemoteDeviceApi;
 import com.newland.modules.tdas.feign.terminal.RemoteEstateDeviceApi;
 import com.newland.modules.tdas.properties.ExceptionWarn;
 import com.newland.modules.tdas.properties.TdasProperties;
+import com.newland.modules.tdas.utils.BatterySetUtils;
 import com.newland.modules.tdas.utils.DateUtils;
 import com.newland.modules.tdas.utils.JsonParse;
 import com.newland.modules.tdasapi.common.LocationSourceEnum;
@@ -79,6 +80,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 @Service("localDBV3Service")
 public class LocalDBV3Service {
@@ -1089,25 +1091,28 @@ public class LocalDBV3Service {
                     }
                     target.setBatteryInfoId(oldData.getBatteryInfoId());
                     target.setCreTime(oldData.getCreTime());
-                    //电池sn不匹配时同步数据
-                    if((StringUtils.isNotBlank(oldData.getBatterySn())&&!oldData.getBatterySn().equalsIgnoreCase(target.getBatterySn()))||(StringUtils.isBlank(oldData.getBatterySn())&&StringUtils.isNotBlank(target.getBatterySn()))){
-                        DeviceBatteryDto deviceBatteryDto = new DeviceBatteryDto();
-                        deviceBatteryDto.setBatterySnNew(target.getBatterySn());
-                        deviceBatteryDto.setBatterySnOld(oldData.getBatterySn());
-                        deviceBatteryDto.setDevTid(target.getDevTid());
-                        try {
-                            deviceBatteryApiService.saveBatteryHistory(dataObj.getOid(),dataObj.getSn(),deviceBatteryDto);
-                        }catch (Exception e){
-                            log.error(NestedExceptionUtils.buildMessage("Sync battery sn to management server fail", e));
-                        }
-                        //初始化电池状态
-                        initBatteryStatus(target);
-                    }
+
                     //如果设备不是加密电池，则不更新电池sn
                     if(oldData.getBatteryVerifiedState()==null || Const.VLDSTATE_VALID != oldData.getBatteryVerifiedState()){
                         target.setBatterySn(oldData.getBatterySn());
+                    }else{
+                        //电池sn不匹配时同步数据
+                        if((StringUtils.isNotBlank(oldData.getBatterySn())&&!oldData.getBatterySn().equalsIgnoreCase(target.getBatterySn()))||(StringUtils.isBlank(oldData.getBatterySn())&&StringUtils.isNotBlank(target.getBatterySn()))){
+                            DeviceBatteryDto deviceBatteryDto = new DeviceBatteryDto();
+                            deviceBatteryDto.setBatterySnNew(target.getBatterySn());
+                            deviceBatteryDto.setBatterySnOld(oldData.getBatterySn());
+                            deviceBatteryDto.setDevTid(target.getDevTid());
+                            try {
+                                deviceBatteryApiService.saveBatteryHistory(dataObj.getOid(),dataObj.getSn(),deviceBatteryDto);
+                            }catch (Exception e){
+                                log.error(NestedExceptionUtils.buildMessage("Sync battery sn to management server fail", e));
+                            }
+                            //初始化电池状态
+                            initBatteryStatus(target);
+                        }
                     }
                 }
+                BatterySetUtils.setValuesIfPresent(dataObj,target,oldData);
                 if(batteryInfoItem != null && (tdasProperties.getBatterySyncSwitch() != null &&Const.VLDSTATE_VALID == tdasProperties.getBatterySyncSwitch().intValue())) {
                     BatteryInfoDto batteryInfoDto = copyBattery(target);
                     try {
@@ -1128,6 +1133,7 @@ public class LocalDBV3Service {
 
         return batteryInfo1;
     }
+
 
     /**
      * 初始化电池状态

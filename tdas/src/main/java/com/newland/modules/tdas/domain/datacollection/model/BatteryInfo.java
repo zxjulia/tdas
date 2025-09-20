@@ -458,4 +458,46 @@ public class BatteryInfo {
     private Long adapterDetectChargeTime;
 
 
+    /**
+     * 电池错误白名单，在白名单里的错误类型只统计不上报RED/YELLOW
+     */
+    @Column(name = "health_white_list")
+    private String healthWhiteList;
+
+
+    /**
+     * 电池年龄检测功能开关
+     */
+    @Column(name = "age_err_enable")
+    private String ageErrEnable;
+
+
+    /**
+     * 内阻大检测功能开关
+     */
+    @Column(name = "resistance_err_enable")
+    private String resistanceErrEnable;
+
+    /**
+     * 电池衰减检测功能开关
+     */
+    @Column(name = "bat_attenuation_enable")
+    private String batAttenuationEnable;
+
+    /**
+     * 压差大检测功能开关
+     */
+    @Column(name = "volt_diff_err_enable")
+    private String voltDiffErrEnable;
+
+
+    /**
+     * 电池健康总开关，开关电池健康模块步骤较多为异步操作，可以间隔一秒后获取开关状态
+     */
+    @Column(name = "health_enable")
+    private String healthEnable;
+
+
+
+
 }

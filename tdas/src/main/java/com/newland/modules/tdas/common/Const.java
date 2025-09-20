@@ -248,5 +248,7 @@ public class Const {
     }
 
     public static int NULL_VALUE = 1515870810;
+
+    public static String UNKNOWN = "unknown";
 ;
 }
