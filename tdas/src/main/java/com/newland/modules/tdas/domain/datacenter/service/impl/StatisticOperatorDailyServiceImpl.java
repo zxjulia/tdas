@@ -145,7 +145,7 @@ public class StatisticOperatorDailyServiceImpl implements StatisticOperatorDaily
         List summaryDateList = DateUtils.dayslist(beginDate, endDate);
         List<OperatorModelTrendVo> operatorModelTrendVoList = statisticOperatorDailyDao.findByTrendDay(null, null, summaryDateList, operatorModelTrendDto);                //按天数补齐数据
         if (today.equalsIgnoreCase(endDate)) {
-            Long todayBeginTime = DateUtils.getTodayStartTime() / 1000;
+            Long todayBeginTime = DateUtils.getTodayStartTime();
             Long deviceOnlineCount = statusDeviceDao.summaryDeviceOnlineCount(null, todayBeginTime, Instant.now().getEpochSecond());
             OperatorModelTrendVo operatorModelTrendVo = new OperatorModelTrendVo();
             operatorModelTrendVo.setDeviceOnlineCount(deviceOnlineCount);

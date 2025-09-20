@@ -160,7 +160,7 @@ public class StatisticDevServiceImpl implements StatisticDevService {
                     statusDeviceDao.insert(statusDevice);
                 } else {
                     //若不是当天数据，则修改更新时间
-                    if (statusDevice.getUpdEpochsecond() < DateUtils.getTodayStartTime() / 1000) {
+                    if (statusDevice.getUpdEpochsecond() < DateUtils.getTodayStartTime()) {
                         statusDevice.setUpdEpochsecond(Instant.now().getEpochSecond());
                         byte onlineStatus = 1;
                         statusDevice.setOnlineStatus(onlineStatus);

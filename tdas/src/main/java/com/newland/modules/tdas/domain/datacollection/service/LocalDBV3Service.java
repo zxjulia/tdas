@@ -252,6 +252,7 @@ public class LocalDBV3Service {
             Long lastUploadTime = null;
             //存储终端状态
             StatusDevice statusDevice = saveStatusDevice(localData, deviceBindInfo, sn, batteryInfo,lastUploadTime);
+            lastUploadTime = statusDevice.getLastUpdateTime();
             //提取定位信息，发送 地理围栏 服务
             Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG");
 
@@ -330,42 +331,39 @@ public class LocalDBV3Service {
             newStatisticDev.setDevSn(sn);
             newStatisticDev.setOnlineStatus(1L);
             newStatisticDev.setCollectionDate(collectDate);
-            //如果计算出的开机累计时长大于当天已经过时长，则舍弃数据
+            //刷卡次数
+            long cardSwipeCounts = getLongValueFromDeviceItem(dataObj, "CARD_SWIP_COUNTS");
+            //挥卡次数
+            long cardContactlessCounts = getLongValueFromDeviceItem(dataObj, "CARD_CONTACTLESS_COUNTS");
+            //插卡次数
+            long cardContactCounts = getLongValueFromDeviceItem(dataObj, "CARD_CONTACT_COUNTS");
+            //打印次数
+            long printCounts = getLongValueFromDeviceItem(dataObj, "PRINT_COUNTS");
+            //打印米数
+            long printMitersCounts = getLongValueFromDeviceItem(dataObj, "PRINT_MITERS_COUNTS");
+            //设备运行时间
+            long deviceUpTimeHistory = getLongValueFromDeviceItem(dataObj, "DEVICE_UP_TIME_HISTORY");
 
-            newStatisticDev.setSwipCountLast(
-                    Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "CARD_SWIP_COUNTS"))
-                            .map(Item::getValue).map(Long::new).orElse(0L));
-            newStatisticDev.setContactlessCountLast(
-                    Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "CARD_CONTACTLESS_COUNTS"))
-                            .map(Item::getValue).map(Long::new).orElse(0L));
-            newStatisticDev.setContactCountLast(
-                    Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "CARD_CONTACT_COUNTS"))
-                            .map(Item::getValue).map(Long::new).orElse(0L));
-            newStatisticDev.setPrintCountLast(
-                    Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "PRINT_COUNTS"))
-                            .map(Item::getValue).map(Long::new).orElse(0L));
-            newStatisticDev.setPrintMetersCountLast(
-                    Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "PRINT_MITERS_COUNTS"))
-                            .map(Item::getValue).map(Long::new).orElse(0L));
 
-            newStatisticDev.setDeviceUpTimeHistory(
-                    Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "DEVICE_UP_TIME_HISTORY"))
-                            .map(Item::getValue).map(Long::new).orElse(0L));
-            newStatisticDev.setDeviceUpTimeToday(
-                    Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "DEVICE_UP_TIME_TODAY"))
-                            .map(Item::getValue).map(Long::new).orElse(0L));
+            newStatisticDev.setSwipCountLast(cardSwipeCounts);
+            newStatisticDev.setContactlessCountLast(cardContactlessCounts);
+            newStatisticDev.setContactCountLast(cardContactCounts);
+            newStatisticDev.setPrintCountLast(printCounts);
+            newStatisticDev.setPrintMetersCountLast(printMitersCounts);
 
-            if (statisticDev != null) {
+            newStatisticDev.setDeviceUpTimeHistory(deviceUpTimeHistory);
 
-                Long todayFirst = statisticDev.getDeviceUpTimeToday();
-                Long todayLast = Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "DEVICE_UP_TIME_HISTORY"))
-                        .map(Item::getValue).map(Long::new).orElse(0L);
-                Long todayEnd = Instant.now().getEpochSecond();
-                Long todayBegin = DateUtils.getTodayStartTime();
-                if (todayLast - todayFirst > todayEnd - todayBegin) {
-                    statisticDev = null;
-                }
-            }
+//            if (statisticDev != null) {
+//
+//                Long todayFirst = statisticDev.getDeviceUpTimeToday();
+//                Long todayLast = Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "DEVICE_UP_TIME_HISTORY"))
+//                        .map(Item::getValue).map(Long::new).orElse(Const.DEFAULT_NULL_NUMBER);
+//                Long todayEnd = Instant.now().getEpochSecond();
+//                Long todayBegin = DateUtils.getTodayStartTime();
+//                if (todayLast - todayFirst > todayEnd - todayBegin) {
+//                    statisticDev = null;
+//                }
+//            }
             newStatisticDev.setSwipCountFirst(statisticDev == null ? newStatisticDev.getSwipCountLast() : calNewFirstVal(statisticDev.getSwipCountLast(), newStatisticDev.getSwipCountLast()));
             newStatisticDev.setContactlessCountFirst(statisticDev == null ? newStatisticDev.getContactlessCountLast() : calNewFirstVal(statisticDev.getContactlessCountLast(), newStatisticDev.getContactlessCountLast()));
             newStatisticDev.setContactCountFirst(statisticDev == null ? newStatisticDev.getContactCountLast() : calNewFirstVal(statisticDev.getContactCountLast(), newStatisticDev.getContactCountLast()));
@@ -378,45 +376,47 @@ public class LocalDBV3Service {
         } else {
             statisticDev.setOrgId(deviceBindInfo.getOrgId());
             //刷卡次数
-            long cardSwipeCounts = Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "CARD_SWIP_COUNTS"))
-                    .map(Item::getValue).map(Long::new).orElse(0L);
+            long cardSwipeCounts = getLongValueFromDeviceItem(dataObj, "CARD_SWIP_COUNTS");
             //更新
             statisticDev.setSwipCountFirst(calFirstVal(statisticDev.getSwipCountFirst(), statisticDev.getSwipCountLast(), cardSwipeCounts));
             statisticDev.setSwipCountLast(calLastVal(statisticDev.getSwipCountLast(),cardSwipeCounts));
 
             //挥卡次数
-            long cardContactlessCounts = Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "CARD_CONTACTLESS_COUNTS"))
-                    .map(Item::getValue).map(Long::new).orElse(0L);
+            long cardContactlessCounts = getLongValueFromDeviceItem(dataObj, "CARD_CONTACTLESS_COUNTS");
             statisticDev.setContactlessCountFirst(calFirstVal(statisticDev.getContactlessCountFirst(), statisticDev.getContactlessCountLast(), cardContactlessCounts));
             statisticDev.setContactlessCountLast(calLastVal(statisticDev.getContactlessCountLast(),cardContactlessCounts));
 
             //插卡次数
-            long cardContactCounts = Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "CARD_CONTACT_COUNTS"))
-                    .map(Item::getValue).map(Long::new).orElse(0L);
+            long cardContactCounts = getLongValueFromDeviceItem(dataObj, "CARD_CONTACT_COUNTS");
             statisticDev.setContactCountFirst(calFirstVal(statisticDev.getContactCountFirst(), statisticDev.getContactCountLast(), cardContactCounts));
             statisticDev.setContactCountLast(calLastVal(statisticDev.getContactCountLast(),cardContactCounts));
 
             //打印次数
-            long printCounts = Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "PRINT_COUNTS"))
-                    .map(Item::getValue).map(Long::new).orElse(0L);
+            long printCounts = getLongValueFromDeviceItem(dataObj, "PRINT_COUNTS");
             statisticDev.setPrintCountFirst(calFirstVal(statisticDev.getPrintCountFirst(), statisticDev.getPrintCountLast(), printCounts));
             statisticDev.setPrintCountLast(calLastVal(statisticDev.getPrintCountLast(),printCounts));
 
             //打印米数
-            long printMitersCounts = Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "PRINT_MITERS_COUNTS"))
-                    .map(Item::getValue).map(Long::new).orElse(0L);
+            long printMitersCounts = getLongValueFromDeviceItem(dataObj, "PRINT_MITERS_COUNTS");
             statisticDev.setPrintMetersCountFirst(calFirstVal(statisticDev.getPrintMetersCountFirst(), statisticDev.getPrintMetersCountLast(), printMitersCounts));
             statisticDev.setPrintMetersCountLast(calLastVal(statisticDev.getPrintMetersCountLast(),printMitersCounts));
 
             //设备运行时间
-            long deviceUpTimeHistory = Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "DEVICE_UP_TIME_HISTORY"))
-                    .map(Item::getValue).map(Long::new).orElse(0L);
+            long deviceUpTimeHistory = getLongValueFromDeviceItem(dataObj, "DEVICE_UP_TIME_HISTORY");
             statisticDev.setDeviceUpTimeToday(calFirstVal(statisticDev.getDeviceUpTimeToday(), statisticDev.getDeviceUpTimeHistory(), deviceUpTimeHistory));
             statisticDev.setDeviceUpTimeHistory(calLastDeviceUpTime(statisticDev.getDeviceUpTimeHistory(),deviceUpTimeHistory,lastUploadTime));
             getSimInfo(dataObj, statisticDev);
             statisticDevDao.updateStatisticDev(tableHash, statisticDev);
         }
         return statisticDev;
+    }
+
+    // 提取工具方法
+    private long getLongValueFromDeviceItem(DataObj dataObj, String key) {
+        return Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, key))
+            .map(Item::getValue)
+            .map(Long::valueOf)
+            .orElse(Const.DEFAULT_NULL_NUMBER);
     }
 
     private void getSimInfo(DataObj dataObj, StatisticDev statisticDev){
@@ -474,6 +474,7 @@ public class LocalDBV3Service {
        } else {
            lastUploadTime = oldData.getUpdEpochsecond();
            BeanUtils.copyProperties(oldData, target);
+           target.setLastUpdateTime(oldData.getUpdEpochsecond());
            //兼容旧终端电池信息是放在外面的
            if(batteryInfo == null) {
                // 电池更换时间处理，如果当前上送的电池SN与数据库中存的不一致，则更新电池的更换时间
@@ -1006,6 +1007,10 @@ public class LocalDBV3Service {
         if(last.longValue() == Const.DEFAULT_NULL_NUMBER){
             return newlast;
         }
+        //若本次没有上送这个字段，则直接返回上次的值
+        if(newlast.longValue() == Const.DEFAULT_NULL_NUMBER){
+            return last;
+        }
         if (last > newlast) {
             return last;
         } else {
@@ -1060,8 +1065,12 @@ public class LocalDBV3Service {
      */
     Long calLastDeviceUpTime(Long last, Long newlast,Long lastUploadTime){
         Long currentTime = Instant.now().getEpochSecond();
-        if(lastUploadTime.longValue() == Const.DEFAULT_NULL_NUMBER){
+        if(last.longValue() == Const.DEFAULT_NULL_NUMBER){
             return newlast;
+        }
+        //若这个数值没有上送，则不更新
+        if(newlast.longValue() == Const.DEFAULT_NULL_NUMBER){
+            return last;
         }
         //如果出现两次上送时间间隔 小于 终端使用时长，则代表终端上送数据有问题，舍弃掉这回上送的数据，这个问题通常有可能是终端修改了时间导致的
         if(currentTime -lastUploadTime < newlast - last){
@@ -1074,6 +1083,10 @@ public class LocalDBV3Service {
     }
 
     Long calNewFirstVal(Long last, Long newlast) {
+        //若本次未上送该字段，则直接填空值
+        if(newlast.longValue() == Const.DEFAULT_NULL_NUMBER){
+            return newlast;
+        }
         if (last > newlast) {
             return newlast;
         } else {
@@ -1099,6 +1112,10 @@ public class LocalDBV3Service {
     }
 
     Long calNewFirstDeviceUpTime(Long last, Long newlast,Long lastUploadTime,StatisticDev statisticDev,int tableHash) {
+        //若本次未上送该字段，则填空值
+        if(newlast.longValue() == Const.DEFAULT_NULL_NUMBER){
+            return newlast;
+        }
         Long currentTime = Instant.now().getEpochSecond();
         if(currentTime -lastUploadTime < newlast - last){
             return newlast;
@@ -1110,7 +1127,7 @@ public class LocalDBV3Service {
             statisticDevDao.updateStatisticDev(tableHash, statisticDev);
             return yesterDayLast;
         } else {
-            return last;
+            return newlast;
         }
 
     }

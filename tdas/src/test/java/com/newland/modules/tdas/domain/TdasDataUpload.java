@@ -104,6 +104,12 @@ public class TdasDataUpload {
                 "\t\t\t\"message\": null\n" +
                 "\t\t},\n" +
                 "\t\t{\n" +
+                "\t\t\t\"itemkey\": \"DEVICE_UP_TIME_HISTORY\",\n" +
+                "\t\t\t\"value\": \"700\",\n" +
+                "\t\t\t\"timestamp\": \"20240130121431\",\n" +
+                "\t\t\t\"message\": null\n" +
+                "\t\t},\n" +
+                "\t\t{\n" +
                 "\t\t\t\"itemkey\": \"PRINTER_STATUS\",\n" +
                 "\t\t\t\"value\": 4,\n" +
                 "\t\t\t\"timestamp\": \"20240130121431\",\n" +
@@ -187,6 +193,18 @@ public class TdasDataUpload {
                 "\t\t\t\t\t\"value\": \"10205\",\n" +
                 "\t\t\t\t\t\"timestamp\": \"20240130121431\",\n" +
                 "\t\t\t\t\t\"message\": null\n" +
+                "\t\t\t\t},\n" +
+                "\t\t\t\t{\n" +
+                "\t\t\t\t\t\"itemkey\": \"APP_USAGE_COUNTS\",\n" +
+                "\t\t\t\t\t\"value\": \"5878\",\n" +
+                "\t\t\t\t\t\"timestamp\": \"20250919095801\",\n" +
+                "\t\t\t\t\t\"message\": null\n" +
+                "\t\t\t\t},\n" +
+                "\t\t\t\t{\n" +
+                "\t\t\t\t\t\"itemkey\": \"APP_WIFI_TRAFFIC\",\n" +
+                "\t\t\t\t\t\"value\": \"450060\",\n" +
+                "\t\t\t\t\t\"timestamp\": \"20250919095800\",\n" +
+                "\t\t\t\t\t\"message\": \"\"\n" +
                 "\t\t\t\t}\n" +
                 "\t\t\t]\n" +
                 "\t\t}\n" +
