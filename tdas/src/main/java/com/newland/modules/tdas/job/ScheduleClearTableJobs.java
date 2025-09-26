@@ -3,8 +3,7 @@ package com.newland.modules.tdas.job;
 import com.newland.modules.tdas.domain.datacenter.dao.*;
 import com.newland.modules.tdas.domain.datacenter.service.DeviceOnlineHourDetailService;
 import com.newland.modules.tdas.domain.datacenter.service.StatisticOrganizationHourService;
-import com.newland.modules.tdas.domain.datacenter.model.StatisticDevDaily;
-import com.newland.modules.tdas.domain.datacenter.model.StatisticDevMonth;
+
 import com.newland.modules.tdas.properties.TdasProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tomcat.jni.Local;
@@ -51,6 +50,9 @@ public class ScheduleClearTableJobs {
 	private StatisticDevDailyDao statisticDevDailyDao;
 	@Autowired
 	private StatisticDevMonthDao statisticDevMonthDao;
+
+  @Autowired
+  private StatisticAppMonthDao statisticAppMonthDao;
     @Autowired
     private DeviceOnlineHourDetailService deviceOnlineHourDetailService;
     @Autowired
@@ -170,6 +172,7 @@ public class ScheduleClearTableJobs {
         String lastYearMonth = DateUtils.format(lastYear, "yyyyMM");
         log.info("Clear t_statistic_dev_month, summary_month before " + lastYearMonth);
         statisticDevMonthDao.deleteByMonth(lastYearMonth);
+        statisticAppMonthDao.deleteByMonth(lastYearMonth);
     }
 
     /**
