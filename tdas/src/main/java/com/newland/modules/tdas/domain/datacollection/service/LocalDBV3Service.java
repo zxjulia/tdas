@@ -49,6 +49,7 @@ import com.newland.modules.tdas.feign.terminal.RemoteDeviceApi;
 import com.newland.modules.tdas.feign.terminal.RemoteEstateDeviceApi;
 import com.newland.modules.tdas.properties.ExceptionWarn;
 import com.newland.modules.tdas.properties.TdasProperties;
+import com.newland.modules.tdas.utils.BatterySetUtils;
 import com.newland.modules.tdas.utils.DateUtils;
 import com.newland.modules.tdas.utils.JsonParse;
 import com.newland.modules.tdasapi.common.LocationSourceEnum;
@@ -79,6 +80,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 @Service("localDBV3Service")
 public class LocalDBV3Service {
@@ -1246,6 +1248,8 @@ public class LocalDBV3Service {
                         }
                     }
                 }
+                log.info("Sync battery info to management server success");
+                BatterySetUtils.setValuesIfPresent(dataObj,target,oldData);
                 if(batteryInfoItem != null && (tdasProperties.getBatterySyncSwitch() != null &&Const.VLDSTATE_VALID == tdasProperties.getBatterySyncSwitch().intValue())) {
                     BatteryInfoDto batteryInfoDto = copyBattery(target);
                     try {
@@ -1266,6 +1270,7 @@ public class LocalDBV3Service {
 
         return batteryInfo1;
     }
+
 
     /**
      * 初始化电池状态
