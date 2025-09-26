@@ -42,7 +42,7 @@ public interface StatisticDevDao extends DefaultMapper<StatisticDev> {
 		 */
 		StatisticDev findStatisticDevByDevSn(@Param("tableHash")int tableHash,
 																				 @Param("oid")String oid,
-																				 @Param("devSn")String devSn);
+																				 @Param("devSn")String devSn,@Param("collectionDateList")List<String> collectionDateList);
 
 		/**
 		 * 保存终端状态值统计对象
