@@ -1112,6 +1112,7 @@ public class LocalDBV3Service {
                         }
                     }
                 }
+                log.info("Sync battery info to management server success");
                 BatterySetUtils.setValuesIfPresent(dataObj,target,oldData);
                 if(batteryInfoItem != null && (tdasProperties.getBatterySyncSwitch() != null &&Const.VLDSTATE_VALID == tdasProperties.getBatterySyncSwitch().intValue())) {
                     BatteryInfoDto batteryInfoDto = copyBattery(target);

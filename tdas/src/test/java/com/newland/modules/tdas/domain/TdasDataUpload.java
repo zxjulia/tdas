@@ -130,25 +130,25 @@ public class TdasDataUpload {
 
                 "\t\t{\n" +
                 "\t\t\t\"itemkey\": \"battery_api_sys|class|nl_bhd|white_list\",\n" +
-                "\t\t\t\"value\": \"1,2,3\",\n" +
+                "\t\t\t\"value\": \"0,1,2,3,4,5,6,7,8,9,10,11,12\",\n" +
                 "\t\t\t\"timestamp\": \"20240130121431\",\n" +
                 "\t\t\t\"message\": null\n" +
                 "\t\t},\n" +
                 "\t\t{\n" +
                 "\t\t\t\"itemkey\": \"battery_api_sys|class|nl_bhd|age_err|enable\",\n" +
-                "\t\t\t\"value\": \"unknown\",\n" +
+                "\t\t\t\"value\": \"0\",\n" +
                 "\t\t\t\"timestamp\": \"20240130121431\",\n" +
                 "\t\t\t\"message\": null\n" +
                 "\t\t},\n" +
-//                "\t\t{\n" +
-//                "\t\t\t\"itemkey\": \"battery_api_sys|class|nl_bhd|resistance_err|enable\",\n" +
-//                "\t\t\t\"value\": \"1\",\n" +
-//                "\t\t\t\"timestamp\": \"20240130121431\",\n" +
-//                "\t\t\t\"message\": null\n" +
-//                "\t\t},\n" +
+                "\t\t{\n" +
+                "\t\t\t\"itemkey\": \"battery_api_sys|class|nl_bhd|resistance_err|enable\",\n" +
+                "\t\t\t\"value\": \"0\",\n" +
+                "\t\t\t\"timestamp\": \"20240130121431\",\n" +
+                "\t\t\t\"message\": null\n" +
+                "\t\t},\n" +
                 "\t\t{\n" +
                 "\t\t\t\"itemkey\": \"battery_api_health_enable\",\n" +
-                "\t\t\t\"value\": \"1\",\n" +
+                "\t\t\t\"value\": \"0\",\n" +
                 "\t\t\t\"timestamp\": \"20240130121431\",\n" +
                 "\t\t\t\"message\": null\n" +
                 "\t\t},\n" +
