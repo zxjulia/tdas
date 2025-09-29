@@ -830,8 +830,8 @@ public class LocalDBV3Service {
                         statApp.setAppUsageFirst(calFirstVal(statApp.getAppUsageFirst(), statApp.getAppUsageLast(), newlast));
                         statApp.setAppUsageLast(calLastDeviceUpTime(statApp.getAppUsageLast(), newlast,lastUploadTime));
                     }
-                    statisticAppDao.updateStatisticApp(tableHash, statApp);
                 }
+                statisticAppDao.updateStatisticApp(tableHash, statApp);
             }
         };
 
@@ -1162,7 +1162,7 @@ public class LocalDBV3Service {
         BatteryInfo target = new BatteryInfo();
         //优先判断电池总开关是否关闭（0）
         Optional<String> healthEnable = BatterySetUtils.getStringValueFromDeviceItem(dataObj, "battery_api_health_enable");
-        if(healthEnable.isPresent() && Const.INVLDSTATE_VALID_STR.equals(healthEnable)){
+        if(healthEnable.isPresent() && Const.INVLDSTATE_VALID_STR.equals(healthEnable.get())){
             //先从库中取出数据，如果有
             BatteryInfo oldData = batteryInfoDao.findBatteryInfo(dataObj.getSn(), dataObj.getOid());
             if(oldData != null){
