@@ -62,7 +62,7 @@ public class BatterySetUtils {
     getStringValueFromDeviceItem(dataObj, key).ifPresent(setter);
   }
 
-  private static final Optional<String> getStringValueFromDeviceItem(DataObj dataObj, String key) {
+  public static final Optional<String> getStringValueFromDeviceItem(DataObj dataObj, String key) {
     Item item = DataObjUtil.fetchDeviceItem(dataObj, key);
     if (item == null || item.getValue() == null) {
       return Optional.empty();

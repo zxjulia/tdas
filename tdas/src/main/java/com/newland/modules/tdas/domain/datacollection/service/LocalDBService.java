@@ -540,9 +540,10 @@ public class LocalDBService {
                             }
                         }
                     }
-                    statApp.setTrafficCellularLast(trafficCellular + statApp.getTrafficCellularLast());
-                    statisticAppDao.updateStatisticApp(tableHash, statApp);
+
                 }
+                statApp.setTrafficCellularLast(trafficCellular + statApp.getTrafficCellularLast());
+                statisticAppDao.updateStatisticApp(tableHash, statApp);
             }
         };
 

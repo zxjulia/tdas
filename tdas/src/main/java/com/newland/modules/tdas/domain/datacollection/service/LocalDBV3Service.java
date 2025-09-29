@@ -830,8 +830,8 @@ public class LocalDBV3Service {
                         statApp.setAppUsageFirst(calFirstVal(statApp.getAppUsageFirst(), statApp.getAppUsageLast(), newlast));
                         statApp.setAppUsageLast(calLastDeviceUpTime(statApp.getAppUsageLast(), newlast,lastUploadTime));
                     }
-                    statisticAppDao.updateStatisticApp(tableHash, statApp);
                 }
+                statisticAppDao.updateStatisticApp(tableHash, statApp);
             }
         };
 
@@ -1156,117 +1156,127 @@ public class LocalDBV3Service {
         if (CollectionUtils.isEmpty(dataObj.getDevices())) {
             return null;
         }
-        BatteryInfo target = new BatteryInfo();
         // 电池更换时间处理，如果当前上送的电池SN与数据库中存的不一致，则更新电池的更换时间
         Item batteryInfoItem = DataObjUtil.fetchDeviceItem(dataObj, "BATTERY_INFO");
         BatteryInfoTerminalDto batteryInfo1 = null;
-        if(batteryInfoItem != null) {
+        BatteryInfo target = new BatteryInfo();
+        //优先判断电池总开关是否关闭（0）
+        Optional<String> healthEnable = BatterySetUtils.getStringValueFromDeviceItem(dataObj, "battery_api_health_enable");
+        if(healthEnable.isPresent() && Const.INVLDSTATE_VALID_STR.equals(healthEnable.get())){
             //先从库中取出数据，如果有
             BatteryInfo oldData = batteryInfoDao.findBatteryInfo(dataObj.getSn(), dataObj.getOid());
-            Long now  = Instant.now().getEpochSecond();
-            String batteryInfo = batteryInfoItem.getValue();
-            batteryInfo1 = new Gson().fromJson(batteryInfo,BatteryInfoTerminalDto.class);
-            if(batteryInfo1.getRedYellowReason()!= null && Const.RED_YELLOW_REASON_RANGE.RED_YELLOW_REASON_RANGE_BEGIN.compareTo(batteryInfo1.getRedYellowReason()) <=0 && Const.RED_YELLOW_REASON_RANGE.RED_YELLOW_REASON_RANGE_END.compareTo(batteryInfo1.getRedYellowReason())>=0) {
-                //若值为固件默认的空值，这设为null
-                if(batteryInfo1.getInternalResistance()!=null && batteryInfo1.getInternalResistance() == Const.NULL_VALUE){
-                    batteryInfo1.setInternalResistance(null);
-                }
-                BeanUtils.copyProperties(batteryInfo1, target);
-                target.setAdapterDetectState(AdapterDetectState.codeFromTerminalString(batteryInfo1.getAdapterDetectState()));
-
-                //根据电池健康度判断是否黄色或者红色预警
-                if (Const.BatteryHealth.BATTERY_HEALTH_DEAD.equals(batteryInfo1.getHealthStatus()) || Const.BatteryHealth.BATTERY_HEALTH_OVER_VOLTAGE.equals(batteryInfo1.getHealthStatus())) {
-                    target.setRedWarned(Const.VLDSTATE_VALID);
-                    target.setRedWarnedTime(now);
-                }
-                if (Const.BatteryHealth.BATTERY_HEALTH_UNSPECIFIEDFAILURE.equals(batteryInfo1.getHealthStatus()) || Const.BatteryHealth.POWER_SUPPLY_HEALTH_SAFETY_TIMER_EXPIRE.equals(batteryInfo1.getHealthStatus())) {
-                    target.setYellowWarned(Const.VLDSTATE_VALID);
-                    target.setYellowWarnedTime(now);
-                }
-
-                if(Const.RED_YELLOW_REASON_RANGE.RED_YELLOW_REASON_RANGE_BEGIN.compareTo(batteryInfo1.getRedYellowReason())<0){
-                    target.setLastExceptionValue(batteryInfo1.getRedYellowReason());
-                }
-                target.setOid(dataObj.getOid());
-                target.setDevSn(dataObj.getSn());
-                target.setDeviceModel(deviceBindInfo.getModelCode());
-                target.setOrgId(deviceBindInfo.getOrgId());
-                //target.setDevTid(deviceBindInfo.getDevTid());
-                if (oldData == null) {
-                    target.setCreTime(Instant.now().getEpochSecond());
-                    if(batteryInfo1.getInternalResistance() != null){
-                        target.setMaxResistance(batteryInfo1.getInternalResistance());
-                        target.setMaxResistanceTime(now);
+            if(oldData != null){
+                oldData.setHealthEnable(healthEnable.get());
+                batteryInfoDao.updateByPrimaryKey(oldData);
+            }
+        }else {
+            if (batteryInfoItem != null) {
+                //先从库中取出数据，如果有
+                BatteryInfo oldData = batteryInfoDao.findBatteryInfo(dataObj.getSn(), dataObj.getOid());
+                Long now = Instant.now().getEpochSecond();
+                String batteryInfo = batteryInfoItem.getValue();
+                batteryInfo1 = new Gson().fromJson(batteryInfo, BatteryInfoTerminalDto.class);
+                if (batteryInfo1.getRedYellowReason() != null && Const.RED_YELLOW_REASON_RANGE.RED_YELLOW_REASON_RANGE_BEGIN.compareTo(batteryInfo1.getRedYellowReason()) <= 0 && Const.RED_YELLOW_REASON_RANGE.RED_YELLOW_REASON_RANGE_END.compareTo(batteryInfo1.getRedYellowReason()) >= 0) {
+                    //若值为固件默认的空值，这设为null
+                    if (batteryInfo1.getInternalResistance() != null && batteryInfo1.getInternalResistance() == Const.NULL_VALUE) {
+                        batteryInfo1.setInternalResistance(null);
                     }
-                }else{
-                    if(batteryInfo1.getInternalResistance() != null && (oldData.getMaxResistance()==null || oldData.getMaxResistance().compareTo(batteryInfo1.getInternalResistance())< 0)){
-                        target.setMaxResistance(batteryInfo1.getInternalResistance());
-                        target.setMaxResistanceTime(now);
+                    BeanUtils.copyProperties(batteryInfo1, target);
+                    target.setAdapterDetectState(AdapterDetectState.codeFromTerminalString(batteryInfo1.getAdapterDetectState()));
+
+                    //根据电池健康度判断是否黄色或者红色预警
+                    if (Const.BatteryHealth.BATTERY_HEALTH_DEAD.equals(batteryInfo1.getHealthStatus()) || Const.BatteryHealth.BATTERY_HEALTH_OVER_VOLTAGE.equals(batteryInfo1.getHealthStatus())) {
+                        target.setRedWarned(Const.VLDSTATE_VALID);
+                        target.setRedWarnedTime(now);
                     }
-                    if(oldData.getMaxResistance() != null && target.getMaxResistance() == null){
-                        target.setMaxResistance(oldData.getMaxResistance());
-                        target.setMaxResistanceTime(oldData.getMaxResistanceTime());
+                    if (Const.BatteryHealth.BATTERY_HEALTH_UNSPECIFIEDFAILURE.equals(batteryInfo1.getHealthStatus()) || Const.BatteryHealth.POWER_SUPPLY_HEALTH_SAFETY_TIMER_EXPIRE.equals(batteryInfo1.getHealthStatus())) {
+                        target.setYellowWarned(Const.VLDSTATE_VALID);
+                        target.setYellowWarnedTime(now);
                     }
 
-                    if(oldData.getRedWarned() != null && target.getRedWarned() == null){
-                        target.setRedWarned(oldData.getRedWarned());
-                        target.setRedWarnedTime(oldData.getRedWarnedTime());
+                    if (Const.RED_YELLOW_REASON_RANGE.RED_YELLOW_REASON_RANGE_BEGIN.compareTo(batteryInfo1.getRedYellowReason()) < 0) {
+                        target.setLastExceptionValue(batteryInfo1.getRedYellowReason());
                     }
-                    if(oldData.getYellowWarned() != null&& target.getYellowWarned() == null){
-                        target.setYellowWarned(oldData.getYellowWarned());
-                        target.setYellowWarnedTime(oldData.getYellowWarnedTime());
-                    }
-                    if(oldData.getLastExceptionValue() != null && target.getLastExceptionValue() == null){
-                        target.setLastExceptionValue(oldData.getLastExceptionValue());
-                    }
-                    Item otaItem = DataObjUtil.fetchDeviceItem(dataObj, "OTA_VERSION_V1");
-                    if(otaItem != null){
-                        String otaString = otaItem.getValue();
-                        OtaDto otaDto = new Gson().fromJson(otaString,OtaDto.class);
-                        target.setOtaVersion(otaDto.getV());
-                    }
-                    target.setBatteryInfoId(oldData.getBatteryInfoId());
-                    target.setCreTime(oldData.getCreTime());
+                    target.setOid(dataObj.getOid());
+                    target.setDevSn(dataObj.getSn());
+                    target.setDeviceModel(deviceBindInfo.getModelCode());
+                    target.setOrgId(deviceBindInfo.getOrgId());
+                    //target.setDevTid(deviceBindInfo.getDevTid());
+                    if (oldData == null) {
+                        target.setCreTime(Instant.now().getEpochSecond());
+                        if (batteryInfo1.getInternalResistance() != null) {
+                            target.setMaxResistance(batteryInfo1.getInternalResistance());
+                            target.setMaxResistanceTime(now);
+                        }
+                    } else {
+                        if (batteryInfo1.getInternalResistance() != null && (oldData.getMaxResistance() == null || oldData.getMaxResistance().compareTo(batteryInfo1.getInternalResistance()) < 0)) {
+                            target.setMaxResistance(batteryInfo1.getInternalResistance());
+                            target.setMaxResistanceTime(now);
+                        }
+                        if (oldData.getMaxResistance() != null && target.getMaxResistance() == null) {
+                            target.setMaxResistance(oldData.getMaxResistance());
+                            target.setMaxResistanceTime(oldData.getMaxResistanceTime());
+                        }
 
-                    //如果设备不是加密电池，则不更新电池sn
-                    if(oldData.getBatteryVerifiedState()==null || Const.VLDSTATE_VALID != oldData.getBatteryVerifiedState()){
-                        target.setBatterySn(oldData.getBatterySn());
-                    }else{
-                        //电池sn不匹配时同步数据
-                        if((StringUtils.isNotBlank(oldData.getBatterySn())&&!oldData.getBatterySn().equalsIgnoreCase(target.getBatterySn()))||(StringUtils.isBlank(oldData.getBatterySn())&&StringUtils.isNotBlank(target.getBatterySn()))){
-                            DeviceBatteryDto deviceBatteryDto = new DeviceBatteryDto();
-                            deviceBatteryDto.setBatterySnNew(target.getBatterySn());
-                            deviceBatteryDto.setBatterySnOld(oldData.getBatterySn());
-                            deviceBatteryDto.setDevTid(target.getDevTid());
-                            try {
-                                deviceBatteryApiService.saveBatteryHistory(dataObj.getOid(),dataObj.getSn(),deviceBatteryDto);
-                            }catch (Exception e){
-                                log.error(NestedExceptionUtils.buildMessage("Sync battery sn to management server fail", e));
+                        if (oldData.getRedWarned() != null && target.getRedWarned() == null) {
+                            target.setRedWarned(oldData.getRedWarned());
+                            target.setRedWarnedTime(oldData.getRedWarnedTime());
+                        }
+                        if (oldData.getYellowWarned() != null && target.getYellowWarned() == null) {
+                            target.setYellowWarned(oldData.getYellowWarned());
+                            target.setYellowWarnedTime(oldData.getYellowWarnedTime());
+                        }
+                        if (oldData.getLastExceptionValue() != null && target.getLastExceptionValue() == null) {
+                            target.setLastExceptionValue(oldData.getLastExceptionValue());
+                        }
+                        Item otaItem = DataObjUtil.fetchDeviceItem(dataObj, "OTA_VERSION_V1");
+                        if (otaItem != null) {
+                            String otaString = otaItem.getValue();
+                            OtaDto otaDto = new Gson().fromJson(otaString, OtaDto.class);
+                            target.setOtaVersion(otaDto.getV());
+                        }
+                        target.setBatteryInfoId(oldData.getBatteryInfoId());
+                        target.setCreTime(oldData.getCreTime());
+
+                        //如果设备不是加密电池，则不更新电池sn
+                        if (oldData.getBatteryVerifiedState() == null || Const.VLDSTATE_VALID != oldData.getBatteryVerifiedState()) {
+                            target.setBatterySn(oldData.getBatterySn());
+                        } else {
+                            //电池sn不匹配时同步数据
+                            if ((StringUtils.isNotBlank(oldData.getBatterySn()) && !oldData.getBatterySn().equalsIgnoreCase(target.getBatterySn())) || (StringUtils.isBlank(oldData.getBatterySn()) && StringUtils.isNotBlank(target.getBatterySn()))) {
+                                DeviceBatteryDto deviceBatteryDto = new DeviceBatteryDto();
+                                deviceBatteryDto.setBatterySnNew(target.getBatterySn());
+                                deviceBatteryDto.setBatterySnOld(oldData.getBatterySn());
+                                deviceBatteryDto.setDevTid(target.getDevTid());
+                                try {
+                                    deviceBatteryApiService.saveBatteryHistory(dataObj.getOid(), dataObj.getSn(), deviceBatteryDto);
+                                } catch (Exception e) {
+                                    log.error(NestedExceptionUtils.buildMessage("Sync battery sn to management server fail", e));
+                                }
+                                //初始化电池状态
+                                initBatteryStatus(target);
                             }
-                            //初始化电池状态
-                            initBatteryStatus(target);
                         }
                     }
-                }
-                log.info("Sync battery info to management server success");
-                BatterySetUtils.setValuesIfPresent(dataObj,target,oldData);
-                if(batteryInfoItem != null && (tdasProperties.getBatterySyncSwitch() != null &&Const.VLDSTATE_VALID == tdasProperties.getBatterySyncSwitch().intValue())) {
-                    BatteryInfoDto batteryInfoDto = copyBattery(target);
-                    try {
-                        remoteBatteryInfoApi.recordBatteryInfo(deviceBindInfo.getDevSn(), batteryInfoDto);
-                    }catch (Exception e){
-                        log.error(NestedExceptionUtils.buildMessage("Sync data to ch-statistic server fail", e));
+                    log.info("Sync battery info to management server success");
+                    BatterySetUtils.setValuesIfPresent(dataObj, target, oldData);
+                    if (batteryInfoItem != null && (tdasProperties.getBatterySyncSwitch() != null && Const.VLDSTATE_VALID == tdasProperties.getBatterySyncSwitch().intValue())) {
+                        BatteryInfoDto batteryInfoDto = copyBattery(target);
+                        try {
+                            remoteBatteryInfoApi.recordBatteryInfo(deviceBindInfo.getDevSn(), batteryInfoDto);
+                        } catch (Exception e) {
+                            log.error(NestedExceptionUtils.buildMessage("Sync data to ch-statistic server fail", e));
+                        }
                     }
-                }
-                target.setUpdTime(now);
-                if (target.getBatteryInfoId() != null) {
-                    batteryInfoDao.updateByPrimaryKey(target);
-                } else {
-                    batteryInfoDao.insertSelective(target);
+                    target.setUpdTime(now);
+                    if (target.getBatteryInfoId() != null) {
+                        batteryInfoDao.updateByPrimaryKey(target);
+                    } else {
+                        batteryInfoDao.insertSelective(target);
+                    }
                 }
             }
         }
-
 
         return batteryInfo1;
     }
