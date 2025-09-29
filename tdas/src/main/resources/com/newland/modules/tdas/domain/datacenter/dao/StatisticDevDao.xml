@@ -81,6 +81,12 @@
         <where>
             dev_sn = #{devSn}
             and oid = #{oid}
+            <if test="collectionDateList != null and collectionDateList.size() > 0">
+                and collection_date in
+                <foreach collection="collectionDateList" item="id" index="index" open="(" close=")" separator=",">
+                    #{id}
+                </foreach>
+            </if>
         </where>
         order by collection_date desc
         limit 1

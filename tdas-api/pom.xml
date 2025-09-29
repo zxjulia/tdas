@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.newland.modules</groupId>
     <artifactId>tdas-api</artifactId>
-    <version>2.5.00-SNAPSHOT</version>
+    <version>2.5.02-SNAPSHOT</version>
 <!--    <version>2.1.16-migration-jdk17-SNAPSHOT</version>-->
 
     <properties>
