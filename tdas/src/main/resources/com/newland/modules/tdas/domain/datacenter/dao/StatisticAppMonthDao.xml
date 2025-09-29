@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.datacenter.dao.StatisticAppMonthDao">
+    <insert id="batchInsert">
+        INSERT INTO t_statistic_app_month
+        (oid, org_id, merchant_id, reseller_id, os, model_code, app_name, dev_sn, app_package_name, summary_month, app_usage,  traffic_cellular, traffic_wifi, traffic_lan, install_count, update_count, accumulate_date)
+        select
+        oid,
+        org_id,
+        reseller_id,
+        merchant_id,
+        os,
+        model_code,
+        app_name,
+        dev_sn,
+        app_package_name,
+        substr(collection_date, 1, 6) summary_month,
+        sum(app_usage_last - app_usage_first),
+        sum(traffic_cellular_last-traffic_cellular_first),
+        sum(traffic_wifi_last-traffic_wifi_first),
+        sum(traffic_lan_last-traffic_lan_first),
+        sum(install_count),
+        sum(update_count),
+        max(collection_date) accumulate_date
+        from
+        t_statistic_app${tableHash} tsdd
+        where
+        tsdd.collection_date = #{summaryDate}
+        and not exists (
+        select
+        1
+        from
+        t_statistic_app_month tsdm
+        where
+        tsdm.oid = tsdd.oid
+        and tsdm.org_id = tsdd .org_id
+        and tsdm.merchant_id = tsdd.merchant_id
+        and tsdm.reseller_id = tsdd.reseller_id
+        and tsdm.dev_sn = tsdd.dev_sn
+        and tsdm.app_package_name = tsdd.app_package_name
+        and tsdm.summary_month = substr(tsdd.collection_date, 1, 6)
+        )
+        group by
+        oid,
+        org_id,
+        reseller_id,
+        merchant_id,
+        summary_month,
+        os,
+        model_code,
+        dev_sn,
+        app_name,
+        app_package_name
+    </insert>
+    <update id="batchUpdate">
+        update
+        t_statistic_app_month tsdm,
+        t_statistic_app${tableHash} tsdd
+        set
+        tsdm.traffic_cellular = tsdm.traffic_cellular + tsdd.traffic_cellular_last - tsdd.traffic_cellular_first,
+        tsdm.traffic_wifi = tsdm.traffic_wifi + tsdd.traffic_wifi_last - tsdd.traffic_wifi_first,
+        tsdm.traffic_lan = tsdm.traffic_lan + tsdd.traffic_lan_last - tsdd.traffic_lan_first,
+        tsdm.install_count = tsdm.install_count + tsdd.install_count,
+        tsdm.update_count = tsdm.update_count + tsdd.update_count,
+        tsdm.accumulate_date = tsdd.collection_date
+        where
+        tsdm.oid = tsdd.oid
+        and tsdm.org_id = tsdd.org_id
+        and tsdm.merchant_id = tsdd.merchant_id
+        and tsdm.dev_sn = tsdd.dev_sn
+        and tsdm.summary_month = #{summaryMonth} and tsdd.collection_date = #{summaryDate}
+        and tsdm.accumulate_date &lt; tsdd.collection_date
+    </update>
+
+    <delete id="deleteByMonth">
+        delete from t_statistic_app_month where summary_month &lt; #{summaryMonth}
+    </delete>
+
+</mapper>

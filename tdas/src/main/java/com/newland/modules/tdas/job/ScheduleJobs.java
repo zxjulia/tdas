@@ -71,6 +71,9 @@ public class ScheduleJobs {
 
     @Autowired
     private StatisticDevMonthDao statisticDevMonthDao;
+
+    @Autowired
+    private StatisticAppMonthDao statisticAppMonthDao;
     @Autowired
     private StatisticOrganizationHourService statisticOrganizationHourService;
 
@@ -93,6 +96,10 @@ public class ScheduleJobs {
             //汇总设备月统计数据
             statisticDevMonthDao.batchInsert(collectionDate, collectionDate.substring(0, 6), tableHash);
             statisticDevMonthDao.batchUpdate(collectionDate, collectionDate.substring(0, 6), tableHash);
+
+            //汇总设备应用月统计数据
+            statisticAppMonthDao.batchInsert(collectionDate, collectionDate.substring(0, 6), tableHash);
+            statisticAppMonthDao.batchUpdate(collectionDate, collectionDate.substring(0, 6), tableHash);
             //汇总运营商统计数据
             statisticOperatorDailyDao.batchInsert(collectionDate, tableHash);
             //汇总运营商商户统计数据

@@ -104,6 +104,12 @@ public class TdasDataUpload {
                 "\t\t\t\"message\": null\n" +
                 "\t\t},\n" +
                 "\t\t{\n" +
+                "\t\t\t\"itemkey\": \"DEVICE_UP_TIME_HISTORY\",\n" +
+                "\t\t\t\"value\": \"700\",\n" +
+                "\t\t\t\"timestamp\": \"20240130121431\",\n" +
+                "\t\t\t\"message\": null\n" +
+                "\t\t},\n" +
+                "\t\t{\n" +
                 "\t\t\t\"itemkey\": \"PRINTER_STATUS\",\n" +
                 "\t\t\t\"value\": 4,\n" +
                 "\t\t\t\"timestamp\": \"20240130121431\",\n" +
@@ -127,6 +133,44 @@ public class TdasDataUpload {
                 "\t\t\t\"timestamp\": \"20240130121431\",\n" +
                 "\t\t\t\"message\": null\n" +
                 "\t\t},\n" +
+
+                "\t\t{\n" +
+                "\t\t\t\"itemkey\": \"battery_api_sys|class|nl_bhd|white_list\",\n" +
+                "\t\t\t\"value\": \"0,1,2,3,4,5,6,7,8,9,10,11,12\",\n" +
+                "\t\t\t\"timestamp\": \"20240130121431\",\n" +
+                "\t\t\t\"message\": null\n" +
+                "\t\t},\n" +
+                "\t\t{\n" +
+                "\t\t\t\"itemkey\": \"battery_api_sys|class|nl_bhd|age_err|enable\",\n" +
+                "\t\t\t\"value\": \"0\",\n" +
+                "\t\t\t\"timestamp\": \"20240130121431\",\n" +
+                "\t\t\t\"message\": null\n" +
+                "\t\t},\n" +
+                "\t\t{\n" +
+                "\t\t\t\"itemkey\": \"battery_api_sys|class|nl_bhd|resistance_err|enable\",\n" +
+                "\t\t\t\"value\": \"0\",\n" +
+                "\t\t\t\"timestamp\": \"20240130121431\",\n" +
+                "\t\t\t\"message\": null\n" +
+                "\t\t},\n" +
+                "\t\t{\n" +
+                "\t\t\t\"itemkey\": \"battery_api_health_enable\",\n" +
+                "\t\t\t\"value\": \"0\",\n" +
+                "\t\t\t\"timestamp\": \"20240130121431\",\n" +
+                "\t\t\t\"message\": null\n" +
+                "\t\t},\n" +
+                "\t\t{\n" +
+                "\t\t\t\"itemkey\": \"battery_api_sys|class|nl_bhd|bat_attenuation|enable\",\n" +
+                "\t\t\t\"value\": \"0\",\n" +
+                "\t\t\t\"timestamp\": \"20240130121431\",\n" +
+                "\t\t\t\"message\": null\n" +
+                "\t\t},\n" +
+                "\t\t{\n" +
+                "\t\t\t\"itemkey\": \"battery_api_sys|class|nl_bhd|volt_diff_err|enable\",\n" +
+                "\t\t\t\"value\": \"0\",\n" +
+                "\t\t\t\"timestamp\": \"20240130121431\",\n" +
+                "\t\t\t\"message\": null\n" +
+                "\t\t},\n" +
+
                 "{\"itemkey\":\"STORAGE_MODULE_INFO\",\"value\":\"{\\\"fwVersion\\\":\\\"0x0900000000000004\\\",\\\"lifeTime\\\":\\\"0x01 0x01\\\",\\\"manuId\\\":\\\"0x000015\\\",\\\"manuName\\\":\\\"FN62BB\\\"}\",\"timestamp\":\"20250812163529\",\"message\":null}," +
                 "\t\t{\n" +
                 "\t\t\t\"itemkey\": \"NETWORK_STATUS\",\n" +
@@ -187,6 +231,18 @@ public class TdasDataUpload {
                 "\t\t\t\t\t\"value\": \"10205\",\n" +
                 "\t\t\t\t\t\"timestamp\": \"20240130121431\",\n" +
                 "\t\t\t\t\t\"message\": null\n" +
+                "\t\t\t\t},\n" +
+                "\t\t\t\t{\n" +
+                "\t\t\t\t\t\"itemkey\": \"APP_USAGE_COUNTS\",\n" +
+                "\t\t\t\t\t\"value\": \"5878\",\n" +
+                "\t\t\t\t\t\"timestamp\": \"20250919095801\",\n" +
+                "\t\t\t\t\t\"message\": null\n" +
+                "\t\t\t\t},\n" +
+                "\t\t\t\t{\n" +
+                "\t\t\t\t\t\"itemkey\": \"APP_WIFI_TRAFFIC\",\n" +
+                "\t\t\t\t\t\"value\": \"450060\",\n" +
+                "\t\t\t\t\t\"timestamp\": \"20250919095800\",\n" +
+                "\t\t\t\t\t\"message\": \"\"\n" +
                 "\t\t\t\t}\n" +
                 "\t\t\t]\n" +
                 "\t\t}\n" +

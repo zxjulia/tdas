@@ -52,7 +52,11 @@ public class TestCode {
         //if(1 == val){
         //    System.out.println("test");
         //}
-        String hour = DateUtils.format(DateUtils.DEFAULT_FMT_HOUR);
-        System.out.println(hour);
+//        String hour = DateUtils.format(DateUtils.DEFAULT_FMT_HOUR);
+//        System.out.println(hour);
+        Optional<Integer> optional = null;
+        if(optional.isPresent()){
+            System.out.println("99"+optional.get());
+        }
     }
 }

@@ -49,6 +49,7 @@ import com.newland.modules.tdas.feign.terminal.RemoteDeviceApi;
 import com.newland.modules.tdas.feign.terminal.RemoteEstateDeviceApi;
 import com.newland.modules.tdas.properties.ExceptionWarn;
 import com.newland.modules.tdas.properties.TdasProperties;
+import com.newland.modules.tdas.utils.BatterySetUtils;
 import com.newland.modules.tdas.utils.DateUtils;
 import com.newland.modules.tdas.utils.JsonParse;
 import com.newland.modules.tdasapi.common.LocationSourceEnum;
@@ -79,6 +80,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 @Service("localDBV3Service")
 public class LocalDBV3Service {
@@ -248,8 +250,11 @@ public class LocalDBV3Service {
         try {
             //存储电池信息
             BatteryInfoTerminalDto batteryInfo = saveBatteryInfo(localData,deviceBindInfo);
+            //上一次上送时间
+            Long lastUploadTime = null;
             //存储终端状态
-            StatusDevice statusDevice = saveStatusDevice(localData, deviceBindInfo, sn, batteryInfo);
+            StatusDevice statusDevice = saveStatusDevice(localData, deviceBindInfo, sn, batteryInfo,lastUploadTime);
+            lastUploadTime = statusDevice.getLastUpdateTime();
             //提取定位信息，发送 地理围栏 服务
             Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG");
 
@@ -276,9 +281,9 @@ public class LocalDBV3Service {
             // 存储终端上送所在的小时信息
             deviceOnlineHourDetailService.saveOnlineHourDetail(deviceBindInfo, oid);
             //保存终端统计状态项目
-            StatisticDev statisticDev = saveStatisticDevice(localData, deviceBindInfo);
+            StatisticDev statisticDev = saveStatisticDevice(localData, deviceBindInfo,lastUploadTime);
             //保存应用统计数据
-            Long trafficCellular = saveStatisticApp(localData, deviceBindInfo, dataFrom);
+            Long trafficCellular = saveStatisticApp(localData, deviceBindInfo, dataFrom,lastUploadTime);
             //保存系统参数
             Item systemParameter = DataObjUtil.fetchDeviceItem(dataObj, "SYSTEM_PARAMETER");
             systemParameterService.saveSystemParameter(systemParameter, sn, oid, deviceBindInfo);
@@ -298,7 +303,7 @@ public class LocalDBV3Service {
      *
      * @param dataObj
      */
-    private StatisticDev saveStatisticDevice(DataObj dataObj, DeviceBindEntity deviceBindInfo) {
+    private StatisticDev saveStatisticDevice(DataObj dataObj, DeviceBindEntity deviceBindInfo,Long lastUploadTime) {
         String oid = dataObj.getOid();
         String sn = dataObj.getSn();
         if (StringUtils.isAnyBlank(oid, sn)) {
@@ -310,9 +315,9 @@ public class LocalDBV3Service {
         if (StringUtils.isBlank(collectDate)) {
             collectDate = DateUtils.zeroZoneDate();
         }
-//        String tableHash = Const.dayOddOrEvenFunc.apply(collectDate);
+        List<String> dayList = DateUtils.dayslist(collectDate, 2);
         int tableHash = DatabaseTableSplit.getTableIndex(oid);
-        StatisticDev statisticDev = statisticDevDao.findStatisticDevByDevSn(tableHash, oid, sn);
+        StatisticDev statisticDev = statisticDevDao.findStatisticDevByDevSn(tableHash, oid, sn,dayList);
         //
         if (statisticDev == null || !collectDate.equals(statisticDev.getCollectionDate())) {
             //写表
@@ -328,85 +333,92 @@ public class LocalDBV3Service {
             newStatisticDev.setDevSn(sn);
             newStatisticDev.setOnlineStatus(1L);
             newStatisticDev.setCollectionDate(collectDate);
-            //如果计算出的开机累计时长大于当天已经过时长，则舍弃数据
+            //刷卡次数
+            long cardSwipeCounts = getLongValueFromDeviceItem(dataObj, "CARD_SWIP_COUNTS");
+            //挥卡次数
+            long cardContactlessCounts = getLongValueFromDeviceItem(dataObj, "CARD_CONTACTLESS_COUNTS");
+            //插卡次数
+            long cardContactCounts = getLongValueFromDeviceItem(dataObj, "CARD_CONTACT_COUNTS");
+            //打印次数
+            long printCounts = getLongValueFromDeviceItem(dataObj, "PRINT_COUNTS");
+            //打印米数
+            long printMitersCounts = getLongValueFromDeviceItem(dataObj, "PRINT_MITERS_COUNTS");
+            //设备运行时间
+            long deviceUpTimeHistory = getLongValueFromDeviceItem(dataObj, "DEVICE_UP_TIME_HISTORY");
 
-            newStatisticDev.setSwipCountLast(
-                    Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "CARD_SWIP_COUNTS"))
-                            .map(Item::getValue).map(Long::new).orElse(0L));
-            newStatisticDev.setContactlessCountLast(
-                    Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "CARD_CONTACTLESS_COUNTS"))
-                            .map(Item::getValue).map(Long::new).orElse(0L));
-            newStatisticDev.setContactCountLast(
-                    Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "CARD_CONTACT_COUNTS"))
-                            .map(Item::getValue).map(Long::new).orElse(0L));
-            newStatisticDev.setPrintCountLast(
-                    Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "PRINT_COUNTS"))
-                            .map(Item::getValue).map(Long::new).orElse(0L));
-            newStatisticDev.setPrintMetersCountLast(
-                    Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "PRINT_MITERS_COUNTS"))
-                            .map(Item::getValue).map(Long::new).orElse(0L));
 
-            newStatisticDev.setDeviceUpTimeHistory(
-                    Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "DEVICE_UP_TIME_HISTORY"))
-                            .map(Item::getValue).map(Long::new).orElse(0L));
-            newStatisticDev.setDeviceUpTimeToday(
-                    Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "DEVICE_UP_TIME_TODAY"))
-                            .map(Item::getValue).map(Long::new).orElse(0L));
+            newStatisticDev.setSwipCountLast(cardSwipeCounts);
+            newStatisticDev.setContactlessCountLast(cardContactlessCounts);
+            newStatisticDev.setContactCountLast(cardContactCounts);
+            newStatisticDev.setPrintCountLast(printCounts);
+            newStatisticDev.setPrintMetersCountLast(printMitersCounts);
 
-            if (statisticDev != null) {
+            newStatisticDev.setDeviceUpTimeHistory(deviceUpTimeHistory);
 
-                Long todayFirst = statisticDev.getDeviceUpTimeToday();
-                Long todayLast = Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "DEVICE_UP_TIME_HISTORY"))
-                        .map(Item::getValue).map(Long::new).orElse(0L);
-                Long todayEnd = Instant.now().getEpochSecond();
-                Long todayBegin = DateUtils.getTodayStartTime();
-                if (todayLast - todayFirst > todayEnd - todayBegin) {
-                    statisticDev = null;
-                }
-            }
+//            if (statisticDev != null) {
+//
+//                Long todayFirst = statisticDev.getDeviceUpTimeToday();
+//                Long todayLast = Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "DEVICE_UP_TIME_HISTORY"))
+//                        .map(Item::getValue).map(Long::new).orElse(Const.DEFAULT_NULL_NUMBER);
+//                Long todayEnd = Instant.now().getEpochSecond();
+//                Long todayBegin = DateUtils.getTodayStartTime();
+//                if (todayLast - todayFirst > todayEnd - todayBegin) {
+//                    statisticDev = null;
+//                }
+//            }
             newStatisticDev.setSwipCountFirst(statisticDev == null ? newStatisticDev.getSwipCountLast() : calNewFirstVal(statisticDev.getSwipCountLast(), newStatisticDev.getSwipCountLast()));
             newStatisticDev.setContactlessCountFirst(statisticDev == null ? newStatisticDev.getContactlessCountLast() : calNewFirstVal(statisticDev.getContactlessCountLast(), newStatisticDev.getContactlessCountLast()));
             newStatisticDev.setContactCountFirst(statisticDev == null ? newStatisticDev.getContactCountLast() : calNewFirstVal(statisticDev.getContactCountLast(), newStatisticDev.getContactCountLast()));
             newStatisticDev.setPrintCountFirst(statisticDev == null ? newStatisticDev.getPrintCountLast() : calNewFirstVal(statisticDev.getPrintCountLast(), newStatisticDev.getPrintCountLast()));
             newStatisticDev.setPrintMetersCountFirst(statisticDev == null ? newStatisticDev.getPrintMetersCountLast() : calNewFirstVal(statisticDev.getPrintMetersCountLast(), newStatisticDev.getPrintMetersCountLast()));
-            newStatisticDev.setDeviceUpTimeToday(statisticDev == null ? newStatisticDev.getDeviceUpTimeHistory() : calNewFirstVal(statisticDev.getDeviceUpTimeHistory(), newStatisticDev.getDeviceUpTimeHistory()));
+            newStatisticDev.setDeviceUpTimeToday(statisticDev == null ? newStatisticDev.getDeviceUpTimeHistory() : calNewFirstDeviceUpTime(statisticDev.getDeviceUpTimeHistory(), newStatisticDev.getDeviceUpTimeHistory(), lastUploadTime,statisticDev,tableHash));
             getSimInfo(dataObj, newStatisticDev);
             statisticDevDao.saveStatisticDev(tableHash, newStatisticDev);
             statisticDev = newStatisticDev;
         } else {
             statisticDev.setOrgId(deviceBindInfo.getOrgId());
-            long cardSwipeCounts = Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "CARD_SWIP_COUNTS"))
-                    .map(Item::getValue).map(Long::new).orElse(0L);
+            //刷卡次数
+            long cardSwipeCounts = getLongValueFromDeviceItem(dataObj, "CARD_SWIP_COUNTS");
             //更新
             statisticDev.setSwipCountFirst(calFirstVal(statisticDev.getSwipCountFirst(), statisticDev.getSwipCountLast(), cardSwipeCounts));
-            statisticDev.setSwipCountLast(cardSwipeCounts);
-            long cardContactlessCounts = Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "CARD_CONTACTLESS_COUNTS"))
-                    .map(Item::getValue).map(Long::new).orElse(0L);
+            statisticDev.setSwipCountLast(calLastVal(statisticDev.getSwipCountLast(),cardSwipeCounts));
+
+            //挥卡次数
+            long cardContactlessCounts = getLongValueFromDeviceItem(dataObj, "CARD_CONTACTLESS_COUNTS");
             statisticDev.setContactlessCountFirst(calFirstVal(statisticDev.getContactlessCountFirst(), statisticDev.getContactlessCountLast(), cardContactlessCounts));
-            statisticDev.setContactlessCountLast(cardContactlessCounts);
-            long cardContactCounts = Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "CARD_CONTACT_COUNTS"))
-                    .map(Item::getValue).map(Long::new).orElse(0L);
+            statisticDev.setContactlessCountLast(calLastVal(statisticDev.getContactlessCountLast(),cardContactlessCounts));
+
+            //插卡次数
+            long cardContactCounts = getLongValueFromDeviceItem(dataObj, "CARD_CONTACT_COUNTS");
             statisticDev.setContactCountFirst(calFirstVal(statisticDev.getContactCountFirst(), statisticDev.getContactCountLast(), cardContactCounts));
-            statisticDev.setContactCountLast(cardContactCounts);
-            long printCounts = Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "PRINT_COUNTS"))
-                    .map(Item::getValue).map(Long::new).orElse(0L);
+            statisticDev.setContactCountLast(calLastVal(statisticDev.getContactCountLast(),cardContactCounts));
+
+            //打印次数
+            long printCounts = getLongValueFromDeviceItem(dataObj, "PRINT_COUNTS");
             statisticDev.setPrintCountFirst(calFirstVal(statisticDev.getPrintCountFirst(), statisticDev.getPrintCountLast(), printCounts));
-            statisticDev.setPrintCountLast(printCounts);
-            long printMitersCounts = Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "PRINT_MITERS_COUNTS"))
-                    .map(Item::getValue).map(Long::new).orElse(0L);
+            statisticDev.setPrintCountLast(calLastVal(statisticDev.getPrintCountLast(),printCounts));
+
+            //打印米数
+            long printMitersCounts = getLongValueFromDeviceItem(dataObj, "PRINT_MITERS_COUNTS");
             statisticDev.setPrintMetersCountFirst(calFirstVal(statisticDev.getPrintMetersCountFirst(), statisticDev.getPrintMetersCountLast(), printMitersCounts));
-            statisticDev.setPrintMetersCountLast(printMitersCounts);
-            long deviceUpTimeHistory = Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "DEVICE_UP_TIME_HISTORY"))
-                    .map(Item::getValue).map(Long::new).orElse(0L);
-            //statisticDev.setDeviceUpTimeToday(
-            //        Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, "DEVICE_UP_TIME_TODAY"))
-            //                .map(Item::getValue).map(Long::new).orElse(0L));
+            statisticDev.setPrintMetersCountLast(calLastVal(statisticDev.getPrintMetersCountLast(),printMitersCounts));
+
+            //设备运行时间
+            long deviceUpTimeHistory = getLongValueFromDeviceItem(dataObj, "DEVICE_UP_TIME_HISTORY");
             statisticDev.setDeviceUpTimeToday(calFirstVal(statisticDev.getDeviceUpTimeToday(), statisticDev.getDeviceUpTimeHistory(), deviceUpTimeHistory));
-            statisticDev.setDeviceUpTimeHistory(deviceUpTimeHistory);
+            statisticDev.setDeviceUpTimeHistory(calLastDeviceUpTime(statisticDev.getDeviceUpTimeHistory(),deviceUpTimeHistory,lastUploadTime));
             getSimInfo(dataObj, statisticDev);
             statisticDevDao.updateStatisticDev(tableHash, statisticDev);
         }
         return statisticDev;
+    }
+
+    // 提取工具方法
+    private long getLongValueFromDeviceItem(DataObj dataObj, String key) {
+        return Optional.ofNullable(DataObjUtil.fetchDeviceItem(dataObj, key))
+            .map(Item::getValue)
+            .map(Long::valueOf)
+            .orElse(Const.DEFAULT_NULL_NUMBER);
     }
 
     private void getSimInfo(DataObj dataObj, StatisticDev statisticDev){
@@ -448,7 +460,7 @@ public class LocalDBV3Service {
      *
      * @param dataObj
      */
-    private StatusDevice saveStatusDevice(DataObj dataObj, DeviceBindEntity deviceInfo, String devSn, BatteryInfoTerminalDto batteryInfo) {
+    private StatusDevice saveStatusDevice(DataObj dataObj, DeviceBindEntity deviceInfo, String devSn, BatteryInfoTerminalDto batteryInfo, Long lastUploadTime) {
         Long bindOperatorId = deviceInfo.getOperatorId();
         if (CollectionUtils.isEmpty(dataObj.getDevices())) {
             return null;
@@ -462,7 +474,9 @@ public class LocalDBV3Service {
            target.setOid(dataObj.getOid());
            target.setDevSn(dataObj.getSn());
        } else {
+           lastUploadTime = oldData.getUpdEpochsecond();
            BeanUtils.copyProperties(oldData, target);
+           target.setLastUpdateTime(oldData.getUpdEpochsecond());
            //兼容旧终端电池信息是放在外面的
            if(batteryInfo == null) {
                // 电池更换时间处理，如果当前上送的电池SN与数据库中存的不一致，则更新电池的更换时间
@@ -698,7 +712,7 @@ public class LocalDBV3Service {
      *
      * @param dataObj
      */
-    private Long saveStatisticApp(DataObj dataObj, DeviceBindEntity deviceBindInfo, String dataFrom) {
+    private Long saveStatisticApp(DataObj dataObj, DeviceBindEntity deviceBindInfo, String dataFrom,Long lastUploadTime) {
         if (CollectionUtils.isEmpty(dataObj.getApps())) {
             return 0L;
         }
@@ -773,7 +787,7 @@ public class LocalDBV3Service {
                         statisticApp.setTrafficWifiLast(lastValue);
                     } else if (statItem.getItemkey().equalsIgnoreCase("APP_USAGE_COUNTS")) {
                         Long lastValue = Long.valueOf(StringUtils.isNotBlank(statItem.getValue()) ? statItem.getValue() : "0");
-                        statisticApp.setAppUsageFirst(statApp == null ? lastValue : calNewFirstVal(statApp.getAppUsageLast(), lastValue));
+                        statisticApp.setAppUsageFirst(statApp == null ? lastValue : calNewFirstAppUsageTime(statApp.getAppUsageLast(), lastValue,lastUploadTime,statApp,tableHash));
                         statisticApp.setAppUsageLast(lastValue);
                     }
                 }
@@ -800,24 +814,24 @@ public class LocalDBV3Service {
                         statApp.setInstallCount(Long.valueOf(StringUtils.isNotBlank(statItem.getValue()) ? statItem.getValue() : "0"));
                     } else if (statItem.getItemkey().equalsIgnoreCase("APP_TRAFFIC")) {
                         newlast = Long.valueOf(StringUtils.isNotBlank(statItem.getValue()) ? statItem.getValue() : "0");
-                        statApp.setTrafficCellularFirst(calFirstVal(statApp.getTrafficCellularFirst(), statApp.getTrafficCellularLast(), newlast));
-                        statApp.setTrafficCellularLast(newlast);
+                        statApp.setTrafficCellularFirst(calFirstTraffic(statApp.getTrafficCellularFirst(), statApp.getTrafficCellularLast(), newlast));
+                        statApp.setTrafficCellularLast(calLastTraffic(statApp.getTrafficCellularLast(), newlast));
                     } else if (statItem.getItemkey().equalsIgnoreCase("TRAFFIC_LAN")) {
                         newlast = Long.valueOf(StringUtils.isNotBlank(statItem.getValue()) ? statItem.getValue() : "0");
-                        statApp.setTrafficLanFirst(calFirstVal(statApp.getTrafficLanFirst(), statApp.getTrafficLanLast(), newlast));
-                        statApp.setTrafficWifiLast(newlast);
+                        statApp.setTrafficLanFirst(calFirstTraffic(statApp.getTrafficLanFirst(), statApp.getTrafficLanLast(), newlast));
+                        statApp.setTrafficLanLast(calLastTraffic(statApp.getTrafficLanLast(), newlast));
 
                     } else if (statItem.getItemkey().equalsIgnoreCase("APP_WIFI_TRAFFIC")) {
                         newlast = Long.valueOf(StringUtils.isNotBlank(statItem.getValue()) ? statItem.getValue() : "0");
-                        statApp.setTrafficWifiFirst(calFirstVal(statApp.getTrafficWifiFirst(), statApp.getTrafficWifiLast(), newlast));
-                        statApp.setTrafficWifiLast(newlast);
+                        statApp.setTrafficWifiFirst(calFirstTraffic(statApp.getTrafficWifiFirst(), statApp.getTrafficWifiLast(), newlast));
+                        statApp.setTrafficWifiLast(calLastTraffic(statApp.getTrafficWifiLast(), newlast));
                     } else if (statItem.getItemkey().equalsIgnoreCase("APP_USAGE_COUNTS")) {
                         newlast = Long.valueOf(StringUtils.isNotBlank(statItem.getValue()) ? statItem.getValue() : "0");
                         statApp.setAppUsageFirst(calFirstVal(statApp.getAppUsageFirst(), statApp.getAppUsageLast(), newlast));
-                        statApp.setAppUsageLast(newlast);
+                        statApp.setAppUsageLast(calLastDeviceUpTime(statApp.getAppUsageLast(), newlast,lastUploadTime));
                     }
-                    statisticAppDao.updateStatisticApp(tableHash, statApp);
                 }
+                statisticAppDao.updateStatisticApp(tableHash, statApp);
             }
         };
 
@@ -977,25 +991,149 @@ public class LocalDBV3Service {
     }
 
     Long calFirstVal(Long first, Long last, Long newlast) {
+        //值为空，则取当前值
         if(first.longValue() == Const.DEFAULT_NULL_NUMBER || last.longValue() == Const.DEFAULT_NULL_NUMBER){
             return newlast;
         }
+
+        return first;
+    }
+
+    /**
+     * 同一天的数据，如果出现小的值，直接舍弃
+     * @param last
+     * @param newlast
+     * @return
+     */
+    Long calLastVal(Long last, Long newlast) {
+        if(last.longValue() == Const.DEFAULT_NULL_NUMBER){
+            return newlast;
+        }
+        //若本次没有上送这个字段，则直接返回上次的值
+        if(newlast.longValue() == Const.DEFAULT_NULL_NUMBER){
+            return last;
+        }
         if (last > newlast) {
-            return first - last;
+            return last;
         } else {
-            return first;
+            return newlast;
         }
 
     }
 
-    Long calNewFirstVal(Long last, Long newlast) {
+    Long calFirstTraffic(Long first, Long last, Long newlast) {
+        Long startOfMonth = DateUtils.getMonthStartTime();
+        Long currentTime = Instant.now().getEpochSecond();
+        //值为空，则取当前值
+        if(first.longValue() == Const.DEFAULT_NULL_NUMBER || last.longValue() == Const.DEFAULT_NULL_NUMBER){
+            return newlast;
+        }
+        //流量计算：每个月终端因为时区和服务端不同，会导致数据缺失，所以需要计算缺失的数据
+        if(Math.abs(currentTime - startOfMonth) < DateUtils.DAY_SECONDS && newlast < last){
+            return first - last;
+        }
+        return first;
+    }
+
+    /**
+     * 同一天的数据，如果出现小的值，直接舍弃
+     * @param last
+     * @param newlast
+     * @return
+     */
+    Long calLastTraffic(Long last, Long newlast) {
+        if(last.longValue() == Const.DEFAULT_NULL_NUMBER){
+            return newlast;
+        }
+        Long startOfMonth = DateUtils.getMonthStartTime();
+        Long currentTime = Instant.now().getEpochSecond();
+        //流量计算：每个月终端因为时区和服务端不同，会导致数据缺失，所以需要计算缺失的数据
+        if(Math.abs(currentTime - startOfMonth) < DateUtils.DAY_SECONDS && newlast < last){
+            return newlast;
+        }
         if (last > newlast) {
-            return 0L;
+            return last;
+        } else {
+            return newlast;
+        }
+
+    }
+
+    /**
+     * 同一天的数据，如果出现小的值，直接舍弃
+     * @param last
+     * @param newlast
+     * @return
+     */
+    Long calLastDeviceUpTime(Long last, Long newlast,Long lastUploadTime){
+        Long currentTime = Instant.now().getEpochSecond();
+        if(last.longValue() == Const.DEFAULT_NULL_NUMBER){
+            return newlast;
+        }
+        //若这个数值没有上送，则不更新
+        if(newlast.longValue() == Const.DEFAULT_NULL_NUMBER){
+            return last;
+        }
+        //如果出现两次上送时间间隔 小于 终端使用时长，则代表终端上送数据有问题，舍弃掉这回上送的数据，这个问题通常有可能是终端修改了时间导致的
+        if(currentTime -lastUploadTime < newlast - last){
+            return last;
+        }else if (last > newlast) {
+            return last;
+        } else {
+            return newlast;
+        }
+    }
+
+    Long calNewFirstVal(Long last, Long newlast) {
+        //若本次未上送该字段，则直接填空值
+        if(newlast.longValue() == Const.DEFAULT_NULL_NUMBER){
+            return newlast;
+        }
+        if (last > newlast) {
+            return newlast;
         } else {
             return last;
         }
 
     }
+
+    Long calNewFirstAppUsageTime(Long last, Long newlast,Long lastUploadTime,StatisticApp statisticApp,int tableHash){
+        Long currentTime = Instant.now().getEpochSecond();
+        if(currentTime -lastUploadTime < newlast - last){
+            return newlast;
+        } else if (newlast > last) {
+            //数据跨天了，按照时间比例分配设备使用时长
+            Long yesterDayEndTime = DateUtils.getTodayStartTime();
+            Long yesterDayLast = last + (newlast - last)*(yesterDayEndTime - lastUploadTime)/(currentTime - lastUploadTime);
+            statisticApp.setAppUsageLast(yesterDayLast);
+            statisticAppDao.updateStatisticApp(tableHash, statisticApp);
+            return yesterDayLast;
+        } else {
+            return last;
+        }
+    }
+
+    Long calNewFirstDeviceUpTime(Long last, Long newlast,Long lastUploadTime,StatisticDev statisticDev,int tableHash) {
+        //若本次未上送该字段，则填空值
+        if(newlast.longValue() == Const.DEFAULT_NULL_NUMBER){
+            return newlast;
+        }
+        Long currentTime = Instant.now().getEpochSecond();
+        if(currentTime -lastUploadTime < newlast - last){
+            return newlast;
+        } else if (newlast > last) {
+            //数据跨天了，按照时间比例分配设备使用时长
+            Long yesterDayEndTime = DateUtils.getTodayStartTime();
+            Long yesterDayLast = last + (newlast - last)*(yesterDayEndTime - lastUploadTime)/(currentTime - lastUploadTime);
+            statisticDev.setDeviceUpTimeHistory(yesterDayLast);
+            statisticDevDao.updateStatisticDev(tableHash, statisticDev);
+            return yesterDayLast;
+        } else {
+            return newlast;
+        }
+
+    }
+
 
     private void sendManagement(StatusDevice oldObj, StatusDevice newObj) throws AppBizException {
         if (log.isDebugEnabled()) {
@@ -1018,116 +1156,131 @@ public class LocalDBV3Service {
         if (CollectionUtils.isEmpty(dataObj.getDevices())) {
             return null;
         }
-        BatteryInfo target = new BatteryInfo();
         // 电池更换时间处理，如果当前上送的电池SN与数据库中存的不一致，则更新电池的更换时间
         Item batteryInfoItem = DataObjUtil.fetchDeviceItem(dataObj, "BATTERY_INFO");
         BatteryInfoTerminalDto batteryInfo1 = null;
-        if(batteryInfoItem != null) {
+        BatteryInfo target = new BatteryInfo();
+        //优先判断电池总开关是否关闭（0）
+        Optional<String> healthEnable = BatterySetUtils.getStringValueFromDeviceItem(dataObj, "battery_api_health_enable");
+        if(healthEnable.isPresent() && Const.INVLDSTATE_VALID_STR.equals(healthEnable.get())){
             //先从库中取出数据，如果有
             BatteryInfo oldData = batteryInfoDao.findBatteryInfo(dataObj.getSn(), dataObj.getOid());
-            Long now  = Instant.now().getEpochSecond();
-            String batteryInfo = batteryInfoItem.getValue();
-            batteryInfo1 = new Gson().fromJson(batteryInfo,BatteryInfoTerminalDto.class);
-            if(batteryInfo1.getRedYellowReason()!= null && Const.RED_YELLOW_REASON_RANGE.RED_YELLOW_REASON_RANGE_BEGIN.compareTo(batteryInfo1.getRedYellowReason()) <=0 && Const.RED_YELLOW_REASON_RANGE.RED_YELLOW_REASON_RANGE_END.compareTo(batteryInfo1.getRedYellowReason())>=0) {
-                //若值为固件默认的空值，这设为null
-                if(batteryInfo1.getInternalResistance()!=null && batteryInfo1.getInternalResistance() == Const.NULL_VALUE){
-                    batteryInfo1.setInternalResistance(null);
-                }
-                BeanUtils.copyProperties(batteryInfo1, target);
-                target.setAdapterDetectState(AdapterDetectState.codeFromTerminalString(batteryInfo1.getAdapterDetectState()));
-
-                //根据电池健康度判断是否黄色或者红色预警
-                if (Const.BatteryHealth.BATTERY_HEALTH_DEAD.equals(batteryInfo1.getHealthStatus()) || Const.BatteryHealth.BATTERY_HEALTH_OVER_VOLTAGE.equals(batteryInfo1.getHealthStatus())) {
-                    target.setRedWarned(Const.VLDSTATE_VALID);
-                    target.setRedWarnedTime(now);
-                }
-                if (Const.BatteryHealth.BATTERY_HEALTH_UNSPECIFIEDFAILURE.equals(batteryInfo1.getHealthStatus()) || Const.BatteryHealth.POWER_SUPPLY_HEALTH_SAFETY_TIMER_EXPIRE.equals(batteryInfo1.getHealthStatus())) {
-                    target.setYellowWarned(Const.VLDSTATE_VALID);
-                    target.setYellowWarnedTime(now);
-                }
-
-                if(Const.RED_YELLOW_REASON_RANGE.RED_YELLOW_REASON_RANGE_BEGIN.compareTo(batteryInfo1.getRedYellowReason())<0){
-                    target.setLastExceptionValue(batteryInfo1.getRedYellowReason());
-                }
-                target.setOid(dataObj.getOid());
-                target.setDevSn(dataObj.getSn());
-                target.setDeviceModel(deviceBindInfo.getModelCode());
-                target.setOrgId(deviceBindInfo.getOrgId());
-                //target.setDevTid(deviceBindInfo.getDevTid());
-                if (oldData == null) {
-                    target.setCreTime(Instant.now().getEpochSecond());
-                    if(batteryInfo1.getInternalResistance() != null){
-                        target.setMaxResistance(batteryInfo1.getInternalResistance());
-                        target.setMaxResistanceTime(now);
+            if(oldData != null){
+                oldData.setHealthEnable(healthEnable.get());
+                batteryInfoDao.updateByPrimaryKey(oldData);
+            }
+        }else {
+            if (batteryInfoItem != null) {
+                //先从库中取出数据，如果有
+                BatteryInfo oldData = batteryInfoDao.findBatteryInfo(dataObj.getSn(), dataObj.getOid());
+                Long now = Instant.now().getEpochSecond();
+                String batteryInfo = batteryInfoItem.getValue();
+                batteryInfo1 = new Gson().fromJson(batteryInfo, BatteryInfoTerminalDto.class);
+                if (batteryInfo1.getRedYellowReason() != null && Const.RED_YELLOW_REASON_RANGE.RED_YELLOW_REASON_RANGE_BEGIN.compareTo(batteryInfo1.getRedYellowReason()) <= 0 && Const.RED_YELLOW_REASON_RANGE.RED_YELLOW_REASON_RANGE_END.compareTo(batteryInfo1.getRedYellowReason()) >= 0) {
+                    //若值为固件默认的空值，这设为null
+                    if (batteryInfo1.getInternalResistance() != null && batteryInfo1.getInternalResistance() == Const.NULL_VALUE) {
+                        batteryInfo1.setInternalResistance(null);
                     }
-                }else{
-                    if(batteryInfo1.getInternalResistance() != null && (oldData.getMaxResistance()==null || oldData.getMaxResistance().compareTo(batteryInfo1.getInternalResistance())< 0)){
-                        target.setMaxResistance(batteryInfo1.getInternalResistance());
-                        target.setMaxResistanceTime(now);
+                    BeanUtils.copyProperties(batteryInfo1, target);
+                    target.setAdapterDetectState(AdapterDetectState.codeFromTerminalString(batteryInfo1.getAdapterDetectState()));
+
+                    //根据电池健康度判断是否黄色或者红色预警
+                    if (Const.BatteryHealth.BATTERY_HEALTH_DEAD.equals(batteryInfo1.getHealthStatus()) || Const.BatteryHealth.BATTERY_HEALTH_OVER_VOLTAGE.equals(batteryInfo1.getHealthStatus())) {
+                        target.setRedWarned(Const.VLDSTATE_VALID);
+                        target.setRedWarnedTime(now);
                     }
-                    if(oldData.getMaxResistance() != null && target.getMaxResistance() == null){
-                        target.setMaxResistance(oldData.getMaxResistance());
-                        target.setMaxResistanceTime(oldData.getMaxResistanceTime());
+                    if (Const.BatteryHealth.BATTERY_HEALTH_UNSPECIFIEDFAILURE.equals(batteryInfo1.getHealthStatus()) || Const.BatteryHealth.POWER_SUPPLY_HEALTH_SAFETY_TIMER_EXPIRE.equals(batteryInfo1.getHealthStatus())) {
+                        target.setYellowWarned(Const.VLDSTATE_VALID);
+                        target.setYellowWarnedTime(now);
                     }
 
-                    if(oldData.getRedWarned() != null && target.getRedWarned() == null){
-                        target.setRedWarned(oldData.getRedWarned());
-                        target.setRedWarnedTime(oldData.getRedWarnedTime());
+                    if (Const.RED_YELLOW_REASON_RANGE.RED_YELLOW_REASON_RANGE_BEGIN.compareTo(batteryInfo1.getRedYellowReason()) < 0) {
+                        target.setLastExceptionValue(batteryInfo1.getRedYellowReason());
                     }
-                    if(oldData.getYellowWarned() != null&& target.getYellowWarned() == null){
-                        target.setYellowWarned(oldData.getYellowWarned());
-                        target.setYellowWarnedTime(oldData.getYellowWarnedTime());
-                    }
-                    if(oldData.getLastExceptionValue() != null && target.getLastExceptionValue() == null){
-                        target.setLastExceptionValue(oldData.getLastExceptionValue());
-                    }
-                    Item otaItem = DataObjUtil.fetchDeviceItem(dataObj, "OTA_VERSION_V1");
-                    if(otaItem != null){
-                        String otaString = otaItem.getValue();
-                        OtaDto otaDto = new Gson().fromJson(otaString,OtaDto.class);
-                        target.setOtaVersion(otaDto.getV());
-                    }
-                    target.setBatteryInfoId(oldData.getBatteryInfoId());
-                    target.setCreTime(oldData.getCreTime());
-                    //电池sn不匹配时同步数据
-                    if((StringUtils.isNotBlank(oldData.getBatterySn())&&!oldData.getBatterySn().equalsIgnoreCase(target.getBatterySn()))||(StringUtils.isBlank(oldData.getBatterySn())&&StringUtils.isNotBlank(target.getBatterySn()))){
-                        DeviceBatteryDto deviceBatteryDto = new DeviceBatteryDto();
-                        deviceBatteryDto.setBatterySnNew(target.getBatterySn());
-                        deviceBatteryDto.setBatterySnOld(oldData.getBatterySn());
-                        deviceBatteryDto.setDevTid(target.getDevTid());
-                        try {
-                            deviceBatteryApiService.saveBatteryHistory(dataObj.getOid(),dataObj.getSn(),deviceBatteryDto);
-                        }catch (Exception e){
-                            log.error(NestedExceptionUtils.buildMessage("Sync battery sn to management server fail", e));
+                    target.setOid(dataObj.getOid());
+                    target.setDevSn(dataObj.getSn());
+                    target.setDeviceModel(deviceBindInfo.getModelCode());
+                    target.setOrgId(deviceBindInfo.getOrgId());
+                    //target.setDevTid(deviceBindInfo.getDevTid());
+                    if (oldData == null) {
+                        target.setCreTime(Instant.now().getEpochSecond());
+                        if (batteryInfo1.getInternalResistance() != null) {
+                            target.setMaxResistance(batteryInfo1.getInternalResistance());
+                            target.setMaxResistanceTime(now);
                         }
-                        //初始化电池状态
-                        initBatteryStatus(target);
+                    } else {
+                        if (batteryInfo1.getInternalResistance() != null && (oldData.getMaxResistance() == null || oldData.getMaxResistance().compareTo(batteryInfo1.getInternalResistance()) < 0)) {
+                            target.setMaxResistance(batteryInfo1.getInternalResistance());
+                            target.setMaxResistanceTime(now);
+                        }
+                        if (oldData.getMaxResistance() != null && target.getMaxResistance() == null) {
+                            target.setMaxResistance(oldData.getMaxResistance());
+                            target.setMaxResistanceTime(oldData.getMaxResistanceTime());
+                        }
+
+                        if (oldData.getRedWarned() != null && target.getRedWarned() == null) {
+                            target.setRedWarned(oldData.getRedWarned());
+                            target.setRedWarnedTime(oldData.getRedWarnedTime());
+                        }
+                        if (oldData.getYellowWarned() != null && target.getYellowWarned() == null) {
+                            target.setYellowWarned(oldData.getYellowWarned());
+                            target.setYellowWarnedTime(oldData.getYellowWarnedTime());
+                        }
+                        if (oldData.getLastExceptionValue() != null && target.getLastExceptionValue() == null) {
+                            target.setLastExceptionValue(oldData.getLastExceptionValue());
+                        }
+                        Item otaItem = DataObjUtil.fetchDeviceItem(dataObj, "OTA_VERSION_V1");
+                        if (otaItem != null) {
+                            String otaString = otaItem.getValue();
+                            OtaDto otaDto = new Gson().fromJson(otaString, OtaDto.class);
+                            target.setOtaVersion(otaDto.getV());
+                        }
+                        target.setBatteryInfoId(oldData.getBatteryInfoId());
+                        target.setCreTime(oldData.getCreTime());
+
+                        //如果设备不是加密电池，则不更新电池sn
+                        if (oldData.getBatteryVerifiedState() == null || Const.VLDSTATE_VALID != oldData.getBatteryVerifiedState()) {
+                            target.setBatterySn(oldData.getBatterySn());
+                        } else {
+                            //电池sn不匹配时同步数据
+                            if ((StringUtils.isNotBlank(oldData.getBatterySn()) && !oldData.getBatterySn().equalsIgnoreCase(target.getBatterySn())) || (StringUtils.isBlank(oldData.getBatterySn()) && StringUtils.isNotBlank(target.getBatterySn()))) {
+                                DeviceBatteryDto deviceBatteryDto = new DeviceBatteryDto();
+                                deviceBatteryDto.setBatterySnNew(target.getBatterySn());
+                                deviceBatteryDto.setBatterySnOld(oldData.getBatterySn());
+                                deviceBatteryDto.setDevTid(target.getDevTid());
+                                try {
+                                    deviceBatteryApiService.saveBatteryHistory(dataObj.getOid(), dataObj.getSn(), deviceBatteryDto);
+                                } catch (Exception e) {
+                                    log.error(NestedExceptionUtils.buildMessage("Sync battery sn to management server fail", e));
+                                }
+                                //初始化电池状态
+                                initBatteryStatus(target);
+                            }
+                        }
                     }
-                    //如果设备不是加密电池，则不更新电池sn
-                    if(oldData.getBatteryVerifiedState()==null || Const.VLDSTATE_VALID != oldData.getBatteryVerifiedState()){
-                        target.setBatterySn(oldData.getBatterySn());
+                    log.info("Sync battery info to management server success");
+                    BatterySetUtils.setValuesIfPresent(dataObj, target, oldData);
+                    if (batteryInfoItem != null && (tdasProperties.getBatterySyncSwitch() != null && Const.VLDSTATE_VALID == tdasProperties.getBatterySyncSwitch().intValue())) {
+                        BatteryInfoDto batteryInfoDto = copyBattery(target);
+                        try {
+                            remoteBatteryInfoApi.recordBatteryInfo(deviceBindInfo.getDevSn(), batteryInfoDto);
+                        } catch (Exception e) {
+                            log.error(NestedExceptionUtils.buildMessage("Sync data to ch-statistic server fail", e));
+                        }
                     }
-                }
-                if(batteryInfoItem != null && (tdasProperties.getBatterySyncSwitch() != null &&Const.VLDSTATE_VALID == tdasProperties.getBatterySyncSwitch().intValue())) {
-                    BatteryInfoDto batteryInfoDto = copyBattery(target);
-                    try {
-                        remoteBatteryInfoApi.recordBatteryInfo(deviceBindInfo.getDevSn(), batteryInfoDto);
-                    }catch (Exception e){
-                        log.error(NestedExceptionUtils.buildMessage("Sync data to ch-statistic server fail", e));
+                    target.setUpdTime(now);
+                    if (target.getBatteryInfoId() != null) {
+                        batteryInfoDao.updateByPrimaryKey(target);
+                    } else {
+                        batteryInfoDao.insertSelective(target);
                     }
-                }
-                target.setUpdTime(now);
-                if (target.getBatteryInfoId() != null) {
-                    batteryInfoDao.updateByPrimaryKey(target);
-                } else {
-                    batteryInfoDao.insertSelective(target);
                 }
             }
         }
 
-
         return batteryInfo1;
     }
+
 
     /**
      * 初始化电池状态

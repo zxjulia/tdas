@@ -426,5 +426,8 @@ public class StatusDevice {
 
     private boolean locationFromStation;
 
+    @Transient
+    private Long lastUpdateTime;
+
 
 }

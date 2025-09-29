@@ -101,6 +101,12 @@ public class Const {
      **/
     public static final int VLDSTATE_VALID = 1; // 有效状态
 
+
+    /**
+     * 有效状态
+     **/
+    public static final String INVLDSTATE_VALID_STR = "0"; // 有效状态
+
     //Byte转成M
     public final static int STORAGE_UNIT = 1000000;
 
@@ -248,5 +254,7 @@ public class Const {
     }
 
     public static int NULL_VALUE = 1515870810;
+
+    public static String UNKNOWN = "unknown";
 ;
 }

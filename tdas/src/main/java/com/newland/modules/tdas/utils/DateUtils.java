@@ -32,6 +32,8 @@ public class DateUtils {
 	    public static final String DEFAULT_FMT_HOUR = "yyyyMMddHH";
 		public static final DateTimeFormatter FMT_DAY_SHORT = DateTimeFormatter.ofPattern("yyyyMMdd");
 
+		public static final Long DAY_SECONDS = 86400L;
+
 		public static LocalDate converToLocalDate(String strDate){
 				return converToLocalDate(strDate, null);
 		}
@@ -129,7 +131,17 @@ public class DateUtils {
 		calendar.set(Calendar.HOUR_OF_DAY, 0);
 		calendar.set(Calendar.MINUTE, 0);
 		calendar.set(Calendar.SECOND, 0);
-		return calendar.getTime().getTime();
+		return calendar.getTime().getTime()/1000;
+	}
+
+	public static long getMonthStartTime() {
+		Calendar calendar = Calendar.getInstance();
+		calendar.setTime(new Date());
+		calendar.set(Calendar.DAY_OF_MONTH, 1);
+		calendar.set(Calendar.HOUR_OF_DAY, 0);
+		calendar.set(Calendar.MINUTE, 0);
+		calendar.set(Calendar.SECOND, 0);
+		return calendar.getTime().getTime()/1000;
 	}
 
 	public static List<String> getMonthList(String beginDate,String endDate){
