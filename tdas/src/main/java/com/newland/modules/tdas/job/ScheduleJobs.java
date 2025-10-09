@@ -97,13 +97,23 @@ public class ScheduleJobs {
             statisticDevMonthDao.batchInsert(collectionDate, collectionDate.substring(0, 6), tableHash);
             statisticDevMonthDao.batchUpdate(collectionDate, collectionDate.substring(0, 6), tableHash);
 
-            //汇总设备应用月统计数据
-            statisticAppMonthDao.batchInsert(collectionDate, collectionDate.substring(0, 6), tableHash);
-            statisticAppMonthDao.batchUpdate(collectionDate, collectionDate.substring(0, 6), tableHash);
             //汇总运营商统计数据
             statisticOperatorDailyDao.batchInsert(collectionDate, tableHash);
             //汇总运营商商户统计数据
             statisticOperatorMerchantDailyDao.batchInsert(collectionDate, tableHash);
+        }
+
+        for(int i=0; i<16;i++){
+            int tableHash = i;
+            try {
+                //汇总设备应用月统计数据
+                statisticAppMonthDao.batchInsert(collectionDate, collectionDate.substring(0, 6), tableHash);
+                statisticAppMonthDao.batchUpdate(collectionDate, collectionDate.substring(0, 6), tableHash);
+            }catch (Exception e){
+                log.info("汇总设备应用月统计数据失败,表:{},日期:{}", tableHash, collectionDate);
+                log.info(e.getMessage());
+            }
+
         }
 
         //查询所有运营商

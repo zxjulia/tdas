@@ -9,8 +9,8 @@
         select
         oid,
         org_id,
-        reseller_id,
         merchant_id,
+        reseller_id,
         os,
         model_code,
         app_name,
@@ -59,6 +59,7 @@
         t_statistic_app_month tsdm,
         t_statistic_app${tableHash} tsdd
         set
+        tsdm.app_usage = tsdm.app_usage + tsdd.app_usage_last - tsdd.app_usage_first,
         tsdm.traffic_cellular = tsdm.traffic_cellular + tsdd.traffic_cellular_last - tsdd.traffic_cellular_first,
         tsdm.traffic_wifi = tsdm.traffic_wifi + tsdd.traffic_wifi_last - tsdd.traffic_wifi_first,
         tsdm.traffic_lan = tsdm.traffic_lan + tsdd.traffic_lan_last - tsdd.traffic_lan_first,
@@ -69,7 +70,9 @@
         tsdm.oid = tsdd.oid
         and tsdm.org_id = tsdd.org_id
         and tsdm.merchant_id = tsdd.merchant_id
+        and tsdm.reseller_id = tsdd.reseller_id
         and tsdm.dev_sn = tsdd.dev_sn
+        and tsdm.app_package_name = tsdd.app_package_name
         and tsdm.summary_month = #{summaryMonth} and tsdd.collection_date = #{summaryDate}
         and tsdm.accumulate_date &lt; tsdd.collection_date
     </update>
