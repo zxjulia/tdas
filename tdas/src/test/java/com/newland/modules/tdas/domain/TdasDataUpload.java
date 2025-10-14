@@ -234,7 +234,7 @@ public class TdasDataUpload {
                 "\t\t\t\t},\n" +
                 "\t\t\t\t{\n" +
                 "\t\t\t\t\t\"itemkey\": \"APP_USAGE_COUNTS\",\n" +
-                "\t\t\t\t\t\"value\": \"5878\",\n" +
+                "\t\t\t\t\t\"value\": \"9878\",\n" +
                 "\t\t\t\t\t\"timestamp\": \"20250919095801\",\n" +
                 "\t\t\t\t\t\"message\": null\n" +
                 "\t\t\t\t},\n" +

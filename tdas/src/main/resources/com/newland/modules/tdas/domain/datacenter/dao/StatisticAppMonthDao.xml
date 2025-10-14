@@ -55,10 +55,18 @@
         app_package_name
     </insert>
     <update id="batchUpdate">
-        update
-        t_statistic_app_month tsdm,
-        t_statistic_app${tableHash} tsdd
-        set
+        UPDATE t_statistic_app_month tsdm
+        INNER JOIN t_statistic_app${tableHash} tsdd ON
+        tsdm.oid = tsdd.oid
+        AND tsdm.org_id = tsdd.org_id
+        AND tsdm.merchant_id = tsdd.merchant_id
+        AND tsdm.reseller_id = tsdd.reseller_id
+        AND tsdm.dev_sn = tsdd.dev_sn
+        AND tsdm.app_package_name = tsdd.app_package_name
+        AND tsdm.summary_month = #{summaryMonth}
+        AND tsdd.collection_date = #{summaryDate}
+        AND tsdm.accumulate_date &lt; tsdd.collection_date
+        SET
         tsdm.app_usage = tsdm.app_usage + tsdd.app_usage_last - tsdd.app_usage_first,
         tsdm.traffic_cellular = tsdm.traffic_cellular + tsdd.traffic_cellular_last - tsdd.traffic_cellular_first,
         tsdm.traffic_wifi = tsdm.traffic_wifi + tsdd.traffic_wifi_last - tsdd.traffic_wifi_first,
@@ -66,15 +74,6 @@
         tsdm.install_count = tsdm.install_count + tsdd.install_count,
         tsdm.update_count = tsdm.update_count + tsdd.update_count,
         tsdm.accumulate_date = tsdd.collection_date
-        where
-        tsdm.oid = tsdd.oid
-        and tsdm.org_id = tsdd.org_id
-        and tsdm.merchant_id = tsdd.merchant_id
-        and tsdm.reseller_id = tsdd.reseller_id
-        and tsdm.dev_sn = tsdd.dev_sn
-        and tsdm.app_package_name = tsdd.app_package_name
-        and tsdm.summary_month = #{summaryMonth} and tsdd.collection_date = #{summaryDate}
-        and tsdm.accumulate_date &lt; tsdd.collection_date
     </update>
 
     <delete id="deleteByMonth">

@@ -38,9 +38,9 @@ logger:
 schedule:
   runbatch:
     cron:
-      day-statistical: 0 39 01 * * ?
+      day-statistical: 0 42 16 * * ?
       clear-table-statistical: 0 47 2 * * ?
-      host-name: DESKTOP-D1B5J25
+      host-name: SKY-20240401MLU
       hour-statistical: 0 5 0/1 * * ?
       hour-clear-table-statistical: 0 10 0/1 * * ?
 device:

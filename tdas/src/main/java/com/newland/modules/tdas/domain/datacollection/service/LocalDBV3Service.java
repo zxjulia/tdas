@@ -1101,14 +1101,7 @@ public class LocalDBV3Service {
         Long currentTime = Instant.now().getEpochSecond();
         if(currentTime -lastUploadTime < newlast - last){
             return newlast;
-        } else if (newlast > last) {
-            //数据跨天了，按照时间比例分配设备使用时长
-            Long yesterDayEndTime = DateUtils.getTodayStartTime();
-            Long yesterDayLast = last + (newlast - last)*(yesterDayEndTime - lastUploadTime)/(currentTime - lastUploadTime);
-            statisticApp.setAppUsageLast(yesterDayLast);
-            statisticAppDao.updateStatisticApp(tableHash, statisticApp);
-            return yesterDayLast;
-        } else {
+        }  else {
             return last;
         }
     }
@@ -1121,17 +1114,9 @@ public class LocalDBV3Service {
         Long currentTime = Instant.now().getEpochSecond();
         if(currentTime -lastUploadTime < newlast - last){
             return newlast;
-        } else if (newlast > last) {
-            //数据跨天了，按照时间比例分配设备使用时长
-            Long yesterDayEndTime = DateUtils.getTodayStartTime();
-            Long yesterDayLast = last + (newlast - last)*(yesterDayEndTime - lastUploadTime)/(currentTime - lastUploadTime);
-            statisticDev.setDeviceUpTimeHistory(yesterDayLast);
-            statisticDevDao.updateStatisticDev(tableHash, statisticDev);
-            return yesterDayLast;
-        } else {
-            return newlast;
+        }  else {
+            return last;
         }
-
     }
 
 
