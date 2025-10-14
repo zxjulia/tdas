@@ -407,7 +407,7 @@ public class BatteryInfo {
      * 电池过压报警限制，单位mAh
      */
     @Column(name="over_curr_limit")
-    private String overCurrLimit;
+    private Integer overCurrLimit;
 
 
 

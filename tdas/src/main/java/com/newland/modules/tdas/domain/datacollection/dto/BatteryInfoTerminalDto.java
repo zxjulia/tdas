@@ -296,7 +296,7 @@ public class BatteryInfoTerminalDto {
     /**
      * 电池过压报警限制，单位mAh
      */
-    private String overCurrLimit;
+    private Integer overCurrLimit;
 
 
 
