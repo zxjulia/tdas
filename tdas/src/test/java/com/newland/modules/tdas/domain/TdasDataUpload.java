@@ -216,6 +216,12 @@ public class TdasDataUpload {
                 "\t\t\t\"pckgName\": \"MAINCTL\",\n" +
                 "\t\t\t\"statItems\": [\n" +
                 "\t\t\t\t{\n" +
+                "\t\t\t\t\t\"itemkey\": \"APP_USAGE_COUNTS\",\n" +
+                "\t\t\t\t\t\"value\": \"9580\",\n" +
+                "\t\t\t\t\t\"timestamp\": \"20250919095801\",\n" +
+                "\t\t\t\t\t\"message\": null\n" +
+                "\t\t\t\t},\n" +
+                "\t\t\t\t{\n" +
                 "\t\t\t\t\t\"itemkey\": \"APP_VERSION_NAME\",\n" +
                 "\t\t\t\t\t\"value\": \"1.1.5\",\n" +
                 "\t\t\t\t\t\"timestamp\": \"20240130121431\",\n" +
@@ -234,7 +240,7 @@ public class TdasDataUpload {
                 "\t\t\t\t},\n" +
                 "\t\t\t\t{\n" +
                 "\t\t\t\t\t\"itemkey\": \"APP_USAGE_COUNTS\",\n" +
-                "\t\t\t\t\t\"value\": \"9878\",\n" +
+                "\t\t\t\t\t\"value\": \"9978\",\n" +
                 "\t\t\t\t\t\"timestamp\": \"20250919095801\",\n" +
                 "\t\t\t\t\t\"message\": null\n" +
                 "\t\t\t\t},\n" +

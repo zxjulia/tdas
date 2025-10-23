@@ -282,7 +282,10 @@ public class BatteryInfo {
     @Column(name = "battery_health")
     private Integer batteryHealth;
 
-
+    /**
+     * 电池生产日期
+     */
+    @Column(name = "battery_production_date")
     private String batteryProductionDate;
 
 

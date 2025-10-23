@@ -401,7 +401,7 @@ public class LocalDBV3Service {
             newStatisticDev.setContactCountFirst(statisticDev == null ? newStatisticDev.getContactCountLast() : calNewFirstVal(statisticDev.getContactCountLast(), newStatisticDev.getContactCountLast()));
             newStatisticDev.setPrintCountFirst(statisticDev == null ? newStatisticDev.getPrintCountLast() : calNewFirstVal(statisticDev.getPrintCountLast(), newStatisticDev.getPrintCountLast()));
             newStatisticDev.setPrintMetersCountFirst(statisticDev == null ? newStatisticDev.getPrintMetersCountLast() : calNewFirstVal(statisticDev.getPrintMetersCountLast(), newStatisticDev.getPrintMetersCountLast()));
-            newStatisticDev.setDeviceUpTimeToday(statisticDev == null ? newStatisticDev.getDeviceUpTimeHistory() : calNewFirstDeviceUpTime(statisticDev.getDeviceUpTimeHistory(), newStatisticDev.getDeviceUpTimeHistory(), lastUploadTime,statisticDev,tableHash));
+            newStatisticDev.setDeviceUpTimeToday(statisticDev == null ? newStatisticDev.getDeviceUpTimeHistory() : calNewFirstDeviceUpTime(statisticDev.getDeviceUpTimeHistory(), newStatisticDev.getDeviceUpTimeHistory(), lastUploadTime));
             getSimInfo(dataObj, newStatisticDev);
             statisticDevDao.saveStatisticDev(tableHash, newStatisticDev);
             statisticDev = newStatisticDev;
@@ -807,6 +807,26 @@ public class LocalDBV3Service {
                 }
 
             }
+            //初始化，以防止终端未上送字段
+            if(statApp != null){
+                statisticApp.setAppUsageFirst(statApp.getAppUsageLast());
+                statisticApp.setAppUsageLast(statApp.getAppUsageLast());
+                statisticApp.setTrafficCellularFirst(statApp.getTrafficCellularLast());
+                statisticApp.setTrafficCellularLast(statApp.getTrafficCellularLast());
+                statisticApp.setTrafficWifiFirst(statApp.getTrafficWifiLast());
+                statisticApp.setTrafficWifiLast(statApp.getTrafficWifiLast());
+                statisticApp.setTrafficLanFirst(statApp.getTrafficLanLast());
+                statisticApp.setTrafficLanLast(statApp.getTrafficLanLast());
+            }else{
+                statisticApp.setAppUsageFirst(Const.DEFAULT_NULL_NUMBER);
+                statisticApp.setAppUsageLast(Const.DEFAULT_NULL_NUMBER);
+                statisticApp.setTrafficCellularFirst(Const.DEFAULT_NULL_NUMBER);
+                statisticApp.setTrafficCellularLast(Const.DEFAULT_NULL_NUMBER);
+                statisticApp.setTrafficWifiFirst(Const.DEFAULT_NULL_NUMBER);
+                statisticApp.setTrafficWifiLast(Const.DEFAULT_NULL_NUMBER);
+                statisticApp.setTrafficLanFirst(Const.DEFAULT_NULL_NUMBER);
+                statisticApp.setTrafficLanLast(Const.DEFAULT_NULL_NUMBER);
+            }
             if (!CollectionUtils.isEmpty(appItem.getStatItems())) {
                 for (Item statItem : appItem.getStatItems()) {
                     if (statItem.getItemkey().equalsIgnoreCase("APP_VERSION_NAME")) {
@@ -833,7 +853,7 @@ public class LocalDBV3Service {
                         statisticApp.setTrafficWifiLast(lastValue);
                     } else if (statItem.getItemkey().equalsIgnoreCase("APP_USAGE_COUNTS")) {
                         Long lastValue = Long.valueOf(StringUtils.isNotBlank(statItem.getValue()) ? statItem.getValue() : "0");
-                        statisticApp.setAppUsageFirst(statApp == null ? lastValue : calNewFirstAppUsageTime(statApp.getAppUsageLast(), lastValue,lastUploadTime,statApp,tableHash));
+                        statisticApp.setAppUsageFirst(statApp == null ? lastValue : calNewFirstAppUsageTime(statApp.getAppUsageLast(), lastValue,lastUploadTime));
                         statisticApp.setAppUsageLast(lastValue);
                     }
                 }
@@ -1107,6 +1127,8 @@ public class LocalDBV3Service {
 
     }
 
+
+
     /**
      * 同一天的数据，如果出现小的值，直接舍弃
      * @param last
@@ -1145,16 +1167,19 @@ public class LocalDBV3Service {
 
     }
 
-    Long calNewFirstAppUsageTime(Long last, Long newlast,Long lastUploadTime,StatisticApp statisticApp,int tableHash){
+    Long calNewFirstAppUsageTime(Long last, Long newlast,Long lastUploadTime){
         Long currentTime = Instant.now().getEpochSecond();
         if(currentTime -lastUploadTime < newlast - last){
             return newlast;
         }  else {
+            if(last > newlast){
+                return newlast;
+            }
             return last;
         }
     }
 
-    Long calNewFirstDeviceUpTime(Long last, Long newlast,Long lastUploadTime,StatisticDev statisticDev,int tableHash) {
+    Long calNewFirstDeviceUpTime(Long last, Long newlast,Long lastUploadTime) {
         //若本次未上送该字段，则填空值
         if(newlast.longValue() == Const.DEFAULT_NULL_NUMBER){
             return newlast;
@@ -1163,6 +1188,9 @@ public class LocalDBV3Service {
         if(currentTime -lastUploadTime < newlast - last){
             return newlast;
         }  else {
+            if(last > newlast){
+                return newlast;
+            }
             return last;
         }
     }
