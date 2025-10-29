@@ -241,7 +241,6 @@ public class LocalDBV3Service {
         DeviceBindEntity deviceBindInfo = null;
         try {
             deviceBindInfo = remoteEstateDeviceApi.getDeviceBindInfo(sn, oid);
-            //deviceBindInfo.setMerchantId(1L);
         } catch (Exception e) {
             log.error(NestedExceptionUtils.buildMessage("Does NOT find binding of device", e));
         }
@@ -264,48 +263,42 @@ public class LocalDBV3Service {
             //存储终端状态
             StatusDevice statusDevice = saveStatusDevice(localData, deviceBindInfo, sn, batteryInfo,deviceOnlineCfgVo ,lastUploadTime);
             lastUploadTime = statusDevice.getLastUpdateTime();
+            //提取定位信息，发送 地理围栏 服务
+            sendGeoLocation(dataObj, statusDevice, deviceBindInfo, deviceOnlineCfgVo);
 
-            boolean latLngEnabled = getEnabled(deviceOnlineCfgVo,"LAT_LNG");
-            if(latLngEnabled) {
-                //提取定位信息，发送 地理围栏 服务
-                Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG");
-
-                //todo 为了调试，暂时去掉部分条件，测试完成要恢复
-//            if(statusDevice!=null){
-//                statusDevice.setLocationFromStation(true);
-//            }
-                // 为了调试，暂时去掉部分条件，测试完成要恢复
-                if (statusDevice != null && (statusDevice.isLocationFromStation() || latLng != null)) {
-                    LatLngEntity entity = null;
-                    if ((StringUtils.isNotBlank(statusDevice.getLatLng()))) {
-                        entity = new LatLngEntity();
-                        String[] location = statusDevice.getLatLng().split(",");
-                        entity.setLat(location[0]);
-                        if (location.length > 1) {
-                            entity.setLng(location[1]);
-                        }
-                        entity.setLocationId(statusDevice.getLocationId());
-                        sendGeoLocation(entity, sn, oid, deviceBindInfo, statusDevice.getLocationSource());
-                    } else {
-                        log.debug("The geographic location information is empty, giving up pushing to the geofence service!");
-                    }
-                }
-            }
             // 存储终端上送所在的小时信息
             deviceOnlineHourDetailService.saveOnlineHourDetail(deviceBindInfo, oid);
             //保存终端统计状态项目
-            StatisticDev statisticDev = saveStatisticDevice(localData, deviceBindInfo,lastUploadTime);
+            StatisticDev statisticDev = saveStatisticDevice(localData, deviceBindInfo,lastUploadTime,deviceOnlineCfgVo);
             //保存应用统计数据
             Long trafficCellular = saveStatisticApp(localData, deviceBindInfo, dataFrom,lastUploadTime);
             //保存系统参数
-            Item systemParameter = DataObjUtil.fetchDeviceItem(dataObj, "SYSTEM_PARAMETER");
-            systemParameterService.saveSystemParameter(systemParameter, sn, oid, deviceBindInfo);
+            systemParameterService.saveSystemParameter(dataObj, sn, oid, deviceBindInfo);
             //发送数据给预警平台
             sendStatisticReport(localData, statisticDev, statusDevice, deviceBindInfo, trafficCellular,batteryInfo,deviceOnlineCfgVo);
         }finally {
             distributedLockHandler.freeLock(Const.DISTRIBUTED_LOCK_HEAD + dataObj.getOid()+dataObj.getSn());
         }
 
+    }
+
+    private void sendGeoLocation(DataObj dataObj,StatusDevice statusDevice, DeviceBindEntity deviceBindInfo, DeviceOnlineCfgVo deviceOnlineCfgVo){
+        Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG",deviceOnlineCfgVo);
+        if (statusDevice != null && (statusDevice.isLocationFromStation() || latLng != null)) {
+            LatLngEntity entity = null;
+            if ((StringUtils.isNotBlank(statusDevice.getLatLng()))) {
+                entity = new LatLngEntity();
+                String[] location = statusDevice.getLatLng().split(",");
+                entity.setLat(location[0]);
+                if (location.length > 1) {
+                    entity.setLng(location[1]);
+                }
+                entity.setLocationId(statusDevice.getLocationId());
+                sendGeoLocation(entity, statusDevice.getDevSn(), statusDevice.getOid(), deviceBindInfo, statusDevice.getLocationSource());
+            } else {
+                log.debug("The geographic location information is empty, giving up pushing to the geofence service!");
+            }
+        }
     }
 
 
@@ -333,7 +326,7 @@ public class LocalDBV3Service {
      *
      * @param dataObj
      */
-    private StatisticDev saveStatisticDevice(DataObj dataObj, DeviceBindEntity deviceBindInfo,Long lastUploadTime) {
+    private StatisticDev saveStatisticDevice(DataObj dataObj, DeviceBindEntity deviceBindInfo,Long lastUploadTime,DeviceOnlineCfgVo deviceOnlineCfgVo) {
         String oid = dataObj.getOid();
         String sn = dataObj.getSn();
         if (StringUtils.isAnyBlank(oid, sn)) {
@@ -402,7 +395,7 @@ public class LocalDBV3Service {
             newStatisticDev.setPrintCountFirst(statisticDev == null ? newStatisticDev.getPrintCountLast() : calNewFirstVal(statisticDev.getPrintCountLast(), newStatisticDev.getPrintCountLast()));
             newStatisticDev.setPrintMetersCountFirst(statisticDev == null ? newStatisticDev.getPrintMetersCountLast() : calNewFirstVal(statisticDev.getPrintMetersCountLast(), newStatisticDev.getPrintMetersCountLast()));
             newStatisticDev.setDeviceUpTimeToday(statisticDev == null ? newStatisticDev.getDeviceUpTimeHistory() : calNewFirstDeviceUpTime(statisticDev.getDeviceUpTimeHistory(), newStatisticDev.getDeviceUpTimeHistory(), lastUploadTime));
-            getSimInfo(dataObj, newStatisticDev);
+            getSimInfo(dataObj, newStatisticDev,deviceOnlineCfgVo);
             statisticDevDao.saveStatisticDev(tableHash, newStatisticDev);
             statisticDev = newStatisticDev;
         } else {
@@ -437,7 +430,7 @@ public class LocalDBV3Service {
             long deviceUpTimeHistory = getLongValueFromDeviceItem(dataObj, "DEVICE_UP_TIME_HISTORY");
             statisticDev.setDeviceUpTimeToday(calFirstVal(statisticDev.getDeviceUpTimeToday(), statisticDev.getDeviceUpTimeHistory(), deviceUpTimeHistory));
             statisticDev.setDeviceUpTimeHistory(calLastDeviceUpTime(statisticDev.getDeviceUpTimeHistory(),deviceUpTimeHistory,lastUploadTime));
-            getSimInfo(dataObj, statisticDev);
+            getSimInfo(dataObj, statisticDev,deviceOnlineCfgVo);
             statisticDevDao.updateStatisticDev(tableHash, statisticDev);
         }
         return statisticDev;
@@ -451,9 +444,9 @@ public class LocalDBV3Service {
             .orElse(Const.DEFAULT_NULL_NUMBER);
     }
 
-    private void getSimInfo(DataObj dataObj, StatisticDev statisticDev){
+    private void getSimInfo(DataObj dataObj, StatisticDev statisticDev,DeviceOnlineCfgVo deviceOnlineCfgVo){
 
-        Item simCard = DataObjUtil.fetchDeviceItem(dataObj, "SIM_CARD");
+        Item simCard = DataObjUtil.fetchDeviceItem(dataObj, "SIM_CARD",deviceOnlineCfgVo);
         if (simCard != null && StringUtils.isNotBlank(simCard.getValue())) {
             List<SimCardEntity> simCardList = JacksonUtil.str2Obj(simCard.getValue(), new TypeReference<List<SimCardEntity>>() {});
             Integer simStrength = Integer.MIN_VALUE;
@@ -562,23 +555,20 @@ public class LocalDBV3Service {
         for (Field field : StatusDevice.class.getDeclaredFields()) {
            DevStatusAnnotation annotation = field.getAnnotation(DevStatusAnnotation.class);
            if (annotation != null) {
-               boolean enabled = getEnabled(deviceOnlineCfgVo, annotation.uploadItem());
-               if(enabled) {
-                   Item item = DataObjUtil.fetchDeviceItem(dataObj, annotation.uploadItem());
-                   if (item != null) {
-                       insertException(item, target.getOid(), deviceInfo.getModelCode(), devSn);
-                       //对值做格式化处理，并设置到对应的属性中
-                       Object val = Optional.ofNullable(DevStatusFormatFactory.getFormat(annotation.formatter()))
-                           .map(format -> format.format(item.getValue(), annotation.maxLen()))
-                           .orElse(item.getValue());
-                       //
-                       field.setAccessible(true);
-                       try {
-                           field.set(target, val);
+               Item item = DataObjUtil.fetchDeviceItem(dataObj, annotation.uploadItem(),deviceOnlineCfgVo);
+               if (item != null) {
+                   insertException(item, target.getOid(), deviceInfo.getModelCode(), devSn);
+                   //对值做格式化处理，并设置到对应的属性中
+                   Object val = Optional.ofNullable(DevStatusFormatFactory.getFormat(annotation.formatter()))
+                       .map(format -> format.format(item.getValue(), annotation.maxLen()))
+                       .orElse(item.getValue());
+                   //
+                   field.setAccessible(true);
+                   try {
+                       field.set(target, val);
 
-                       } catch (IllegalAccessException e) {
-                           log.error(NestedExceptionUtils.buildMessage("Error when reflect setting", e));
-                       }
+                   } catch (IllegalAccessException e) {
+                       log.error(NestedExceptionUtils.buildMessage("Error when reflect setting", e));
                    }
                }
            }
@@ -599,28 +589,25 @@ public class LocalDBV3Service {
             target.setBatteryProductionDate(batteryInfo.getBatteryProductionDate());
         }
 
-        boolean latLngEnabled = getEnabled(deviceOnlineCfgVo, "LAT_LNG");
+        boolean latLngEnabled = getEnabled(deviceOnlineCfgVo, CollectItemEnum.LAT_LNG.getDesc());
         if(latLngEnabled){
-            Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG");
+            Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG",deviceOnlineCfgVo);
             boolean locationIsNull = latLng == null;
             // 处理终端的经纬度信息
-            processGeoLocation(locationIsNull, target, dataObj, bindOperatorId, devSn);
+            processGeoLocation(locationIsNull, target, dataObj, bindOperatorId, devSn,deviceOnlineCfgVo);
         }
 
-        boolean simCardEnabled = getEnabled(deviceOnlineCfgVo, "SIM_CARD");
-        if(simCardEnabled){
-            //将sim卡数据转化拼接
-            Item simCard = DataObjUtil.fetchDeviceItem(dataObj, "SIM_CARD");
-            setSimInfomation(simCard,target);
-        }
-        boolean wifiConnectedEnabled = getEnabled(deviceOnlineCfgVo, "WIFI_CONNECTED");
-        if(wifiConnectedEnabled){
-            Item wifiConnected = DataObjUtil.fetchDeviceItem(dataObj, "WIFI_CONNECTED");
-            setWifiInfo(wifiConnected,target);
-        }
+
+        //将sim卡数据转化拼接
+
+        setSimInfomation(dataObj,target,deviceOnlineCfgVo);
+
+        //设置wifi信息
+
+        setWifiInfo(dataObj,target,deviceOnlineCfgVo);
 
         //获取存储信息
-        Item storageModuleInfoItem = DataObjUtil.fetchDeviceItem(dataObj, "STORAGE_MODULE_INFO");
+        Item storageModuleInfoItem = DataObjUtil.fetchDeviceItem(dataObj, "STORAGE_MODULE_INFO",deviceOnlineCfgVo);
         setStorageModuleInfo(storageModuleInfoItem,target);
 
         if (StringUtils.isNotBlank(target.getPrinterStatus()) && ("normal".equalsIgnoreCase(target.getPrinterStatus()))) {
@@ -634,12 +621,12 @@ public class LocalDBV3Service {
        // 确定地理位置信息来源
        target.setLocationSource(getLocationSource(target.getLocationId()));
        //wifi信号可能有特殊字符，进行特殊处理
-       Item ssidItem = DataObjUtil.fetchDeviceItem(dataObj, "SSID");
+       Item ssidItem = DataObjUtil.fetchDeviceItem(dataObj, "SSID",deviceOnlineCfgVo);
        if(ssidItem!=null && StringUtils.isNotBlank(target.getSsid())) {
            String ssid = target.getSsid();
            int length = ssid.getBytes().length;
            if(length > 16) {
-               ssid = ssid.substring(0, 28-length) + "..";
+               ssid = ssid.substring(0, 14) + "..";
            }
            target.setSsid(HexUtils.toHexString(ssid.getBytes()));
        }
@@ -660,14 +647,10 @@ public class LocalDBV3Service {
            //若为空则返回-
            if(StringUtils.isNotBlank(oldData.getDefaultApn())) {
                target.setOldDefaultApn(oldData.getDefaultApn());
-           }else{
-               target.setOldDefaultApn("-");
            }
            String oldSimCardSn = Const.concatSimInfo(oldData.getSimCardSn(),oldData.getSimCardSn2());
            if(StringUtils.isNotBlank(oldSimCardSn)) {
                target.setOldSimCardSn(oldSimCardSn);
-           }else{
-               target.setOldSimCardSn("-");
            }
        }
        return target;
@@ -702,12 +685,14 @@ public class LocalDBV3Service {
      * @param operatorId
      * @param devSn
      */
-    private void processGeoLocation(boolean sendLocationIsNull, StatusDevice statusDevice, DataObj dataObj, Long operatorId, String devSn) {
+    private void processGeoLocation(boolean sendLocationIsNull, StatusDevice statusDevice, DataObj dataObj, Long operatorId, String devSn,DeviceOnlineCfgVo deviceOnlineCfgVo) {
         log.debug("Process geo location, device origin location:" + statusDevice.getLatLng());
         if (sendLocationIsNull) {
             log.debug("The geographic location information provided by the device is empty, and the geographic location information of the base station is taken.");
-            Item baseStation = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.BASE_STATION.getKey());
-            Item wifiScan = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.WIFI_SCAN.getKey());
+
+            Item baseStation = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.BASE_STATION.getKey(),deviceOnlineCfgVo);
+            Item wifiScan = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.WIFI_SCAN.getKey(),deviceOnlineCfgVo);
+
             if (baseStation != null || wifiScan != null) {
                 DeviceGeoLocationRequest request = new DeviceGeoLocationRequest();
                 request.setDevSn(devSn);
@@ -973,11 +958,9 @@ public class LocalDBV3Service {
         }
         deviceData.put(Const.PreWarnAdditionalField.DEFAULT_APN, statusDevice.getDefaultApn());
 
-        boolean simCardEnabled = getEnabled(deviceOnlineCfgVo,"SIM_CARD_SN")&&getEnabled(deviceOnlineCfgVo,"SIM_CARD");
+        boolean simCardEnabled = getEnabled(deviceOnlineCfgVo,CollectItemEnum.SIM_CARD.getDesc())&&getEnabled(deviceOnlineCfgVo,CollectItemEnum.SIM_CARD_SN.getDesc());
         if(simCardEnabled) {
-            if (StringUtils.isNotBlank(statusDevice.getOldSimCardSn())) {
-                deviceData.put(Const.PreWarnAdditionalField.OLD_SIM_CARD_SN, statusDevice.getOldSimCardSn());
-            }
+            deviceData.put(Const.PreWarnAdditionalField.OLD_SIM_CARD_SN, statusDevice.getOldSimCardSn());
             deviceData.put(Const.PreWarnAdditionalField.NEW_SIM_CARD_SN, Const.concatSimInfo(statusDevice.getSimCardSn(), statusDevice.getSimCardSn2()));
         }
         reportData.put(AlarmModelEnum.HARDWARE.toString(), deviceData);
@@ -1413,7 +1396,8 @@ public class LocalDBV3Service {
      * @param simCard 包含SIM卡信息的Item对象，其value字段应为JSON格式的SimCardEntity列表字符串
      * @param target  目标设备状态对象，用于存储解析后的SIM卡信息
      */
-    private void setSimInfomation(Item simCard,StatusDevice target){
+    private void setSimInfomation(DataObj dataObj,StatusDevice target,DeviceOnlineCfgVo deviceOnlineCfgVo){
+        Item simCard = DataObjUtil.fetchDeviceItem(dataObj, "SIM_CARD",deviceOnlineCfgVo);
         if (simCard == null || StringUtils.isBlank(simCard.getValue())) {
             clearSimInfo(target);
             return;
@@ -1437,8 +1421,8 @@ public class LocalDBV3Service {
         SimCardEntity simCardEntity1 = simCardList.size() > 0 ? simCardList.get(0) : null;
         SimCardEntity simCardEntity2 = simCardList.size() > 1 ? simCardList.get(1) : null;
 
-        setSingleSimInfo(simCardEntity1, target, false);
-        setSingleSimInfo(simCardEntity2, target,true);
+        setSingleSimInfo(simCardEntity1, target, false,deviceOnlineCfgVo);
+        setSingleSimInfo(simCardEntity2, target,true,deviceOnlineCfgVo);
     }
 
     /**
@@ -1467,7 +1451,7 @@ public class LocalDBV3Service {
      * @param target 目标设备状态对象
      * @param isSecond 是否是第二个SIM卡
      */
-    private void setSingleSimInfo(SimCardEntity entity, StatusDevice target, boolean isSecond) {
+    private void setSingleSimInfo(SimCardEntity entity, StatusDevice target, boolean isSecond,DeviceOnlineCfgVo deviceOnlineCfgVo) {
         if (entity == null) {
             if (!isSecond) {
                 target.setSimCardSn(null);
@@ -1488,14 +1472,18 @@ public class LocalDBV3Service {
         }
 
         if (!isSecond) {
-            target.setSimCardSn(entity.getSn());
+            if(getEnabled(deviceOnlineCfgVo,CollectItemEnum.SIM_CARD_SN.getDesc())) {
+                target.setSimCardSn(entity.getSn());
+            }
             target.setImei(entity.getImei());
             target.setSimSlotStatus(entity.getSlotStatus());
             target.setSimOperatorId(entity.getOperatorId());
             target.setSimSignalStrength(entity.getSignalStrength() != null ? String.valueOf(entity.getSignalStrength()) : null);
             target.setSimNum(entity.getNum());
         } else {
-            target.setSimCardSn2(entity.getSn());
+            if(getEnabled(deviceOnlineCfgVo,CollectItemEnum.SIM_CARD_SN.getDesc())) {
+                target.setSimCardSn2(entity.getSn());
+            }
             target.setImei2(entity.getImei());
             target.setSimSlotStatus2(entity.getSlotStatus());
             target.setSimOperatorId2(entity.getOperatorId());
@@ -1504,7 +1492,8 @@ public class LocalDBV3Service {
         }
     }
 
-    private void setWifiInfo(Item wifiConnected,StatusDevice statusDevice){
+    private void setWifiInfo(DataObj dataObj,StatusDevice statusDevice,DeviceOnlineCfgVo deviceOnlineCfgVo){
+        Item wifiConnected = DataObjUtil.fetchDeviceItem(dataObj, "WIFI_CONNECTED",deviceOnlineCfgVo);
         if(wifiConnected != null && StringUtils.isNotBlank(wifiConnected.getValue())){
             WifiConnectedDto wifiConnectedDto =  new Gson().fromJson(wifiConnected.getValue(),WifiConnectedDto.class);
             statusDevice.setWifiConnectedIp(wifiConnectedDto.getIp());

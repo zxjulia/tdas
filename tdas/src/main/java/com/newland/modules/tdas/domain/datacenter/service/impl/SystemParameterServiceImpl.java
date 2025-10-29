@@ -5,9 +5,12 @@ import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.google.gson.Gson;
 import com.newland.modules.estatequeryapi.domain.device.model.DeviceBindEntity;
+import com.newland.modules.estatequeryapi.domain.operator.vo.DeviceOnlineCfgVo;
 import com.newland.modules.tdas.domain.datacenter.dao.SystemParameterDao;
 import com.newland.modules.tdas.domain.datacenter.model.SystemParameter;
 import com.newland.modules.tdas.domain.datacenter.service.SystemParameterService;
+import com.newland.modules.tdas.domain.datacollection.entity.DataObj;
+import com.newland.modules.tdas.domain.datacollection.entity.DataObjUtil;
 import com.newland.modules.tdas.domain.datacollection.entity.Item;
 import com.newland.modules.tdasapi.entity.SystemParameterVo;
 import lombok.extern.slf4j.Slf4j;
@@ -31,13 +34,13 @@ public class SystemParameterServiceImpl implements SystemParameterService {
 
     /**
      * 保存系统参数 (终端只上送指令下发的数据,而非全量系统参数)
-     * @param systemParameter
      * @param sn
      * @param oid
      * @param deviceBindInfo
      */
     @Override
-    public void saveSystemParameter(Item systemParameter, String sn, String oid, DeviceBindEntity deviceBindInfo) {
+    public void saveSystemParameter(DataObj dataObj, String sn, String oid, DeviceBindEntity deviceBindInfo) {
+        Item systemParameter = DataObjUtil.fetchDeviceItem(dataObj, "SYSTEM_PARAMETER");
         if(Objects.isNull(systemParameter)) {
             return;
         }
