@@ -256,5 +256,10 @@ public class Const {
     public static int NULL_VALUE = 1515870810;
 
     public static String UNKNOWN = "unknown";
+
+    public static final String DB_NAME = "datacenter-mars";
+
+    // 分区名称前缀
+    public static final String PARTITION_NAME_PREFIX = "p";
 ;
 }

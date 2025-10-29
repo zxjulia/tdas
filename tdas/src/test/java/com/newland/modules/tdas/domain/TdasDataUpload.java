@@ -154,7 +154,7 @@ public class TdasDataUpload {
                 "\t\t},\n" +
                 "\t\t{\n" +
                 "\t\t\t\"itemkey\": \"battery_api_health_enable\",\n" +
-                "\t\t\t\"value\": \"0\",\n" +
+                "\t\t\t\"value\": \"1\",\n" +
                 "\t\t\t\"timestamp\": \"20240130121431\",\n" +
                 "\t\t\t\"message\": null\n" +
                 "\t\t},\n" +
@@ -205,7 +205,7 @@ public class TdasDataUpload {
                 "\t\t},\n" +
                 "\t\t{\n" +
                 "\t\t\t\"itemkey\": \"BATTERY_INFO\",\n" +
-                "\t\t\t\"value\": \"{\\\"batteryAvailable\\\":\\\"100\\\",\\\"batteryChargingTimeLimit\\\":72,\\\"batteryOperationCounts\\\":\\\"23\\\",\\\"batteryQuality\\\":\\\"0\\\",\\\"batteryStatus\\\":\\\"3\\\",\\\"batteryVerifiedState\\\":\\\"0\\\",\\\"healthStatus\\\":2,\\\"fullBatteryLifeTime\\\":1000,\\\"internalResistance\\\":1515870810,\\\"isCharging\\\":1,\\\"isContinueOnline\\\":0,\\\"isNeverSleep\\\":0,\\\"neverSleepScreenDimConfig\\\":300,\\\"oneKeyReplaceNum\\\":0,\\\"overVoltageLimit\\\":8700,\\\"printerCoolDown\\\":15,\\\"printerDetectDelay\\\":60,\\\"rechargingLevel\\\":3,\\\"rechargingLevelParam\\\":\\\"88,100,950,98,110,950,108,120,1600,88,100,950,98,110,950,108,120,1600\\\",\\\"redCycleCount\\\":1000,\\\"redWarningOn\\\":0,\\\"redYellowReason\\\":100000,\\\"replaceMode\\\":2,\\\"screenPowerSaveEnabled\\\":1,\\\"securityLevel\\\":1,\\\"status\\\":5,\\\"temperature\\\":30,\\\"useDays\\\":0,\\\"voltage\\\":8332,\\\"warningChargingTimeParam\\\":\\\"0,15,7620,8040,28,20,25,80,7420,7800,35,25,0,15,7700,8120,28,20,25,80,7600,8000,35,25\\\",\\\"warningInternalResistanceParam\\\":\\\"0,15,850,950,25,80,600,700,0,15,850,950,25,80,600,700\\\",\\\"yellowCycleCount\\\":700,\\\"yellowWarningOn\\\":0,\\\"adapterDetectState\\\":\\\"detecting\\\",\\\"adapterDetectTimestamp\\\":\\\"1750929240\\\",\\\"adapterDetectChargeTime\\\":\\\"-1\\\"}\",\n" +
+                "\t\t\t\"value\": \"{\\\"batteryAvailable\\\":\\\"100\\\",\\\"batteryChargingTimeLimit\\\":72,\\\"batteryOperationCounts\\\":\\\"23\\\",\\\"batteryQuality\\\":\\\"0\\\",\\\"batteryStatus\\\":\\\"3\\\",\\\"batteryVerifiedState\\\":\\\"0\\\",\\\"healthStatus\\\":2,\\\"fullBatteryLifeTime\\\":1000,\\\"internalResistance\\\":1515870810,\\\"isCharging\\\":1,\\\"isContinueOnline\\\":0,\\\"isNeverSleep\\\":0,\\\"neverSleepScreenDimConfig\\\":300,\\\"oneKeyReplaceNum\\\":0,\\\"overVoltageLimit\\\":8700,\\\"printerCoolDown\\\":15,\\\"printerDetectDelay\\\":60,\\\"rechargingLevel\\\":3,\\\"rechargingLevelParam\\\":\\\"88,100,950,98,110,950,108,120,1600,88,100,950,98,110,950,108,120,1600\\\",\\\"redCycleCount\\\":1000,\\\"redWarningOn\\\":0,\\\"redYellowReason\\\":100000,\\\"replaceMode\\\":2,\\\"screenPowerSaveEnabled\\\":1,\\\"securityLevel\\\":1,\\\"status\\\":5,\\\"temperature\\\":30,\\\"overCurrLimit\\\":1111,\\\"useDays\\\":0,\\\"voltage\\\":8332,\\\"warningChargingTimeParam\\\":\\\"0,15,7620,8040,28,20,25,80,7420,7800,35,25,0,15,7700,8120,28,20,25,80,7600,8000,35,25\\\",\\\"warningInternalResistanceParam\\\":\\\"0,15,850,950,25,80,600,700,0,15,850,950,25,80,600,700\\\",\\\"yellowCycleCount\\\":700,\\\"yellowWarningOn\\\":0,\\\"adapterDetectState\\\":\\\"detecting\\\",\\\"adapterDetectTimestamp\\\":\\\"1750929240\\\",\\\"adapterDetectChargeTime\\\":\\\"-1\\\"}\",\n" +
                 "\t\t\t\"timestamp\": \"20240130121431\",\n" +
                 "\t\t\t\"message\": null\n" +
                 "\t\t}\n" +
@@ -215,6 +215,12 @@ public class TdasDataUpload {
                 "\t\t{\n" +
                 "\t\t\t\"pckgName\": \"MAINCTL\",\n" +
                 "\t\t\t\"statItems\": [\n" +
+                "\t\t\t\t{\n" +
+                "\t\t\t\t\t\"itemkey\": \"APP_USAGE_COUNTS\",\n" +
+                "\t\t\t\t\t\"value\": \"9580\",\n" +
+                "\t\t\t\t\t\"timestamp\": \"20250919095801\",\n" +
+                "\t\t\t\t\t\"message\": null\n" +
+                "\t\t\t\t},\n" +
                 "\t\t\t\t{\n" +
                 "\t\t\t\t\t\"itemkey\": \"APP_VERSION_NAME\",\n" +
                 "\t\t\t\t\t\"value\": \"1.1.5\",\n" +
@@ -234,7 +240,7 @@ public class TdasDataUpload {
                 "\t\t\t\t},\n" +
                 "\t\t\t\t{\n" +
                 "\t\t\t\t\t\"itemkey\": \"APP_USAGE_COUNTS\",\n" +
-                "\t\t\t\t\t\"value\": \"9878\",\n" +
+                "\t\t\t\t\t\"value\": \"9978\",\n" +
                 "\t\t\t\t\t\"timestamp\": \"20250919095801\",\n" +
                 "\t\t\t\t\t\"message\": null\n" +
                 "\t\t\t\t},\n" +

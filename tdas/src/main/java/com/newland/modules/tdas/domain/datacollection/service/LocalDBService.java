@@ -48,7 +48,6 @@ import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -201,8 +200,7 @@ public class LocalDBService {
             //保存应用统计数据
             saveStatisticApp(localData, deviceBindInfo, dataFrom);
             //保存系统参数
-            Item systemParameter = DataObjUtil.fetchDeviceItem(dataObj, "SYSTEM_PARAMETER");
-            systemParameterService.saveSystemParameter(systemParameter, sn, oid, deviceBindInfo);
+            systemParameterService.saveSystemParameter(dataObj, sn, oid, deviceBindInfo);
 
             //发送数据给预警平台
             sendStatisticReport(localData, statisticDev, statusDevice, deviceBindInfo);
