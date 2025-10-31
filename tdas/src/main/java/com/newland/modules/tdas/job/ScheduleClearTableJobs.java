@@ -1,5 +1,6 @@
 package com.newland.modules.tdas.job;
 
+import com.newland.modules.tdas.common.Const;
 import com.newland.modules.tdas.domain.datacenter.dao.*;
 import com.newland.modules.tdas.domain.datacenter.service.DeviceOnlineHourDetailService;
 import com.newland.modules.tdas.domain.datacenter.service.StatisticOrganizationHourService;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Component;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -172,7 +174,41 @@ public class ScheduleClearTableJobs {
         String lastYearMonth = DateUtils.format(lastYear, "yyyyMM");
         log.info("Clear t_statistic_dev_month, summary_month before " + lastYearMonth);
         statisticDevMonthDao.deleteByMonth(lastYearMonth);
-        statisticAppMonthDao.deleteByMonth(lastYearMonth);
+        createStatisticAppMonthPartition();
+    }
+
+    private void createStatisticAppMonthPartition(){
+        log.info("Check t_statistic_app_month partition of " + Const.DB_NAME);
+        // 当前库中 t_battery_info_detail 的所有分区
+        List<String> partitionList = statisticAppMonthDao.getAllPartition(Const.DB_NAME);
+        long now = Instant.now().getEpochSecond();
+        // 需要删除的分区名称, 需要删除当前月份往前推13个月的对应的分区名称，
+        int monthDelta = - tdasProperties.getDataRetentionTime().getStatisticDevMonth();
+        LocalDateTime lastYear = DateUtils.monthsDelta(monthDelta);
+        String lastYearMonth = DateUtils.format(lastYear, "yyyyMM");
+        String yearAgoPartition = Const.PARTITION_NAME_PREFIX + lastYearMonth;
+        if(partitionList.contains(yearAgoPartition)) {
+            log.info("Delete t_statistic_app_month partition: " + yearAgoPartition);
+            statisticAppMonthDao.deletePartition(yearAgoPartition);
+        }
+        // 需要创建的分区名称,当前月的分区名称和下一个月的分区的名称
+        LocalDateTime nextMonth = DateUtils.monthsDelta(2);
+        String nextMonthStr =  DateUtils.format(nextMonth, "yyyyMM");
+        String nextMonthPartition = Const.PARTITION_NAME_PREFIX + nextMonthStr;
+        Long nextMonthNum = Long.valueOf(nextMonthStr);
+        if(!partitionList.contains(nextMonthPartition)) {
+            log.info("Create t_statistic_app_month partition: " + nextMonthPartition);
+            statisticAppMonthDao.createPartition(nextMonthPartition, nextMonthNum);
+        }
+        LocalDateTime curentMonthTime = DateUtils.monthsDelta(1);
+        String currentMonth = DateUtils.format(curentMonthTime,"yyyyMM");
+        String currentMonthPartition = Const.PARTITION_NAME_PREFIX + currentMonth;
+
+        Long currentMonthNum = Long.valueOf(currentMonth);
+        if(!partitionList.contains(currentMonthPartition)) {
+            log.info("Create t_statistic_app_month partition: " + currentMonthPartition);
+            statisticAppMonthDao.createPartition(currentMonthPartition, currentMonthNum);
+        }
     }
 
     /**
