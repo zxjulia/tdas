@@ -570,6 +570,19 @@ public class LocalDBV3Service {
                    } catch (IllegalAccessException e) {
                        log.error(NestedExceptionUtils.buildMessage("Error when reflect setting", e));
                    }
+               }else{
+                   if(!DataObjUtil.getEnabled(deviceOnlineCfgVo,Const.PRE_DATA_COLL + annotation.uploadItem().toUpperCase())) {
+                       //对值做格式化处理，并设置到对应的属性中
+                       Object val = Optional.ofNullable(DevStatusFormatFactory.getFormat(annotation.formatter()))
+                           .map(format -> format.format(null, annotation.maxLen()))
+                           .orElse(null);
+                       field.setAccessible(true);
+                       try {
+                           field.set(target, val);
+                       } catch (IllegalAccessException e) {
+                           log.error(NestedExceptionUtils.buildMessage("Error when reflect setting", e));
+                       }
+                   }
                }
            }
         }
@@ -589,13 +602,11 @@ public class LocalDBV3Service {
             target.setBatteryProductionDate(batteryInfo.getBatteryProductionDate());
         }
 
-        boolean latLngEnabled = getEnabled(deviceOnlineCfgVo, CollectItemEnum.LAT_LNG.getDesc());
-        if(latLngEnabled){
-            Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG",deviceOnlineCfgVo);
-            boolean locationIsNull = latLng == null;
-            // 处理终端的经纬度信息
-            processGeoLocation(locationIsNull, target, dataObj, bindOperatorId, devSn,deviceOnlineCfgVo);
-        }
+
+        Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG",deviceOnlineCfgVo);
+        boolean locationIsNull = latLng == null;
+        // 处理终端的经纬度信息
+        processGeoLocation(locationIsNull, target, dataObj, bindOperatorId, devSn,deviceOnlineCfgVo);
 
 
         //将sim卡数据转化拼接
@@ -687,7 +698,7 @@ public class LocalDBV3Service {
      */
     private void processGeoLocation(boolean sendLocationIsNull, StatusDevice statusDevice, DataObj dataObj, Long operatorId, String devSn,DeviceOnlineCfgVo deviceOnlineCfgVo) {
         log.debug("Process geo location, device origin location:" + statusDevice.getLatLng());
-        if (sendLocationIsNull) {
+        if (sendLocationIsNull&&DataObjUtil.getEnabled(deviceOnlineCfgVo, Const.PRE_DATA_COLL+CollectItemEnum.AIDED_POSITIONING.getDesc())) {
             log.debug("The geographic location information provided by the device is empty, and the geographic location information of the base station is taken.");
 
             Item baseStation = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.BASE_STATION.getKey(),deviceOnlineCfgVo);
@@ -1498,6 +1509,13 @@ public class LocalDBV3Service {
             WifiConnectedDto wifiConnectedDto =  new Gson().fromJson(wifiConnected.getValue(),WifiConnectedDto.class);
             statusDevice.setWifiConnectedIp(wifiConnectedDto.getIp());
             statusDevice.setWifiConnectedMac(wifiConnectedDto.getMac());
+            //wifi名称有可能出现特殊字符，需要转换成16进制
+            String ssid = wifiConnectedDto.getSsid();
+            int length = ssid.getBytes().length;
+            if(length > 16) {
+                ssid = ssid.substring(0, 14) + "..";
+            }
+            statusDevice.setSsid(HexUtils.toHexString(ssid.getBytes()));
         }
     }
 
