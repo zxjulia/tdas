@@ -27,7 +27,7 @@ public class DataObjUtil {
      * @return
      */
     public static Item fetchDeviceItem(final DataObj dataObj, String itemName, DeviceOnlineCfgVo deviceOnlineCfgVo){
-        if(getEnabled(deviceOnlineCfgVo,"DATA_COLL_"+itemName.toUpperCase())) {
+        if(getEnabled(deviceOnlineCfgVo,Const.PRE_DATA_COLL+itemName.toUpperCase())) {
             return dataObj.getDevices().stream()
                 .filter(item -> item.getItemkey().equalsIgnoreCase(itemName))
                 .findFirst().orElse(null);
@@ -35,7 +35,7 @@ public class DataObjUtil {
         return null;
     }
 
-    private static boolean  getEnabled(DeviceOnlineCfgVo deviceOnlineCfgVo,String key){
+    public static boolean  getEnabled(DeviceOnlineCfgVo deviceOnlineCfgVo,String key){
         if(deviceOnlineCfgVo != null){
             String dataCollect = deviceOnlineCfgVo.getDataCollect();
             TLVPackage tlvPackage = new SimpleTLVPackage();
