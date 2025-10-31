@@ -261,5 +261,7 @@ public class Const {
 
     // 分区名称前缀
     public static final String PARTITION_NAME_PREFIX = "p";
+
+    public static final String PRE_DATA_COLL = "DATA_COLL_";
 ;
 }
