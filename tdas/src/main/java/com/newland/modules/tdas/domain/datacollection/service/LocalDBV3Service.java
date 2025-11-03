@@ -574,8 +574,8 @@ public class LocalDBV3Service {
                    if(!DataObjUtil.getEnabled(deviceOnlineCfgVo,Const.PRE_DATA_COLL + annotation.uploadItem().toUpperCase())) {
                        //对值做格式化处理，并设置到对应的属性中
                        Object val = Optional.ofNullable(DevStatusFormatFactory.getFormat(annotation.formatter()))
-                           .map(format -> format.format(null, annotation.maxLen()))
-                           .orElse(null);
+                           .map(format -> format.format("", annotation.maxLen()))
+                           .orElse("");
                        field.setAccessible(true);
                        try {
                            field.set(target, val);
