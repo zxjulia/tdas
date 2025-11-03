@@ -42,8 +42,8 @@
 
         <javaModelGenerator targetPackage="com.newland.modules.tdas.domain.datacenter.model" targetProject="src/main/java"/>
 
-        <table tableName="t_statistic_app_month">
-            <generatedKey column="statistic_app_month_id" sqlStatement="Mysql" identity="true"/>
+        <table tableName="t_device_network_stats">
+            <generatedKey column="device_network_stats_id" sqlStatement="Mysql" identity="true"/>
             <domainObjectRenamingRule searchString="^T" replaceString=""/>
         </table>
     </context>

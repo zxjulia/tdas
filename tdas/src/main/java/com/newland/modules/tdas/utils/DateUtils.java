@@ -216,7 +216,6 @@ public class DateUtils {
 			convensionsVo.setSummaryDate(beginDate);
 			convensionsVo.setDeviceUpTime(0L);
 			convensionsVo.setDeviceUsageCount(0L);
-			System.out.println(beginDate);
 			summaryDateList.add(beginDate);
 		}
 		return summaryDateList;
@@ -232,7 +231,6 @@ public class DateUtils {
 			convensionsVo.setSummaryDate(beginDate);
 			convensionsVo.setDeviceUpTime(0L);
 			convensionsVo.setDeviceUsageCount(0L);
-			System.out.println(beginDate);
 			summaryDateList.add(beginDate);
 			beginDateTime = DateUtils.daysDelta(beginDateTime,1);
 		}

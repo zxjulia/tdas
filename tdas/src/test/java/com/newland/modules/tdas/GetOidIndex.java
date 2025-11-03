@@ -4,7 +4,7 @@ import org.fty.web.base.dao.DatabaseTableSplit;
 
 public class GetOidIndex {
     public static void main(String[] args) {
-        int index = DatabaseTableSplit.getTableIndex("4AEDA59BB4DDCD15F0A4257259855165A906C159EFD50FA805E9FC17F2244B26");
+        int index = DatabaseTableSplit.getTableIndex("BDFA78C6C9430931990856D4F8A915EB675C128565BA91EA9B1D65BA2FABD900");
         System.out.println(index);
     }
 }
