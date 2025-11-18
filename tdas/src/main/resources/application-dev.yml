@@ -84,7 +84,8 @@ tdas-properties:
     - code: illegal_battery_sn
       value: 100019
 
-
+toms-system-config:
+  battery : 0
 rocketmq:
   producer:
     endpoints: 192.168.33.192:9887

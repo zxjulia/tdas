@@ -34,6 +34,7 @@ import com.newland.modules.tdas.domain.datacollection.dao.StatusDeviceDao;
 import com.newland.modules.tdas.domain.datacollection.dao.StorageInfoHistoryDao;
 import com.newland.modules.tdas.domain.datacollection.dto.BatteryInfoTerminalDto;
 import com.newland.modules.tdas.domain.datacollection.dto.OtaDto;
+import com.newland.modules.tdas.domain.datacollection.dto.SecurityTamperDto;
 import com.newland.modules.tdas.domain.datacollection.dto.WifiConnectedDto;
 import com.newland.modules.tdas.domain.datacollection.entity.*;
 import com.newland.modules.tdas.domain.datacollection.entity.annotation.DevStatusAnnotation;
@@ -54,6 +55,7 @@ import com.newland.modules.tdas.feign.terminal.RemoteDeviceApi;
 import com.newland.modules.tdas.feign.terminal.RemoteEstateDeviceApi;
 import com.newland.modules.tdas.properties.ExceptionWarn;
 import com.newland.modules.tdas.properties.TdasProperties;
+import com.newland.modules.tdas.properties.TomsSystemConfiguration;
 import com.newland.modules.tdas.utils.BatterySetUtils;
 import com.newland.modules.tdas.utils.DateUtils;
 import com.newland.modules.tdas.utils.JsonParse;
@@ -156,6 +158,9 @@ public class LocalDBV3Service {
     @Autowired
     private OperatorConfigApi operatorConfigApi;
 
+    @Autowired
+    private TomsSystemConfiguration tomsSystemConfiguration;
+
     /**
      * 发送定位信息
      *
@@ -256,8 +261,11 @@ public class LocalDBV3Service {
         }
         try {
             DeviceOnlineCfgVo deviceOnlineCfgVo = operatorConfigApi.getEO14117Config(deviceBindInfo.getOperatorId(), sn);
-            //存储电池信息
-            BatteryInfoTerminalDto batteryInfo = saveBatteryInfo(localData,deviceBindInfo);
+            BatteryInfoTerminalDto batteryInfo = null;
+            if(tomsSystemConfiguration.getBattery() == Const.VLDSTATE_VALID) {
+                //存储电池信息
+                batteryInfo = saveBatteryInfo(localData, deviceBindInfo);
+            }
             //上一次上送时间
             Long lastUploadTime = null;
             //存储终端状态
@@ -552,55 +560,11 @@ public class LocalDBV3Service {
         * 反射 DevStatus的属性，带有注解 DevStatusAnnotation 的字段，需要去上传的属性里寻找数据填充
         *
         */
-        for (Field field : StatusDevice.class.getDeclaredFields()) {
-           DevStatusAnnotation annotation = field.getAnnotation(DevStatusAnnotation.class);
-           if (annotation != null) {
-               Item item = DataObjUtil.fetchDeviceItem(dataObj, annotation.uploadItem(),deviceOnlineCfgVo);
-               if (item != null) {
-                   insertException(item, target.getOid(), deviceInfo.getModelCode(), devSn);
-                   //对值做格式化处理，并设置到对应的属性中
-                   Object val = Optional.ofNullable(DevStatusFormatFactory.getFormat(annotation.formatter()))
-                       .map(format -> format.format(item.getValue(), annotation.maxLen()))
-                       .orElse(item.getValue());
-                   //
-                   field.setAccessible(true);
-                   try {
-                       field.set(target, val);
+       setStatusDevice(dataObj,  deviceInfo,target,deviceOnlineCfgVo, devSn);
 
-                   } catch (IllegalAccessException e) {
-                       log.error(NestedExceptionUtils.buildMessage("Error when reflect setting", e));
-                   }
-               }else{
-                   if(!DataObjUtil.getEnabled(deviceOnlineCfgVo,Const.PRE_DATA_COLL + annotation.uploadItem().toUpperCase())) {
-                       //对值做格式化处理，并设置到对应的属性中
-                       Object val = Optional.ofNullable(DevStatusFormatFactory.getFormat(annotation.formatter()))
-                           .map(format -> format.format("", annotation.maxLen()))
-                           .orElse("");
-                       field.setAccessible(true);
-                       try {
-                           field.set(target, val);
-                       } catch (IllegalAccessException e) {
-                           log.error(NestedExceptionUtils.buildMessage("Error when reflect setting", e));
-                       }
-                   }
-               }
-           }
-        }
         //更新电池信息
-        if(batteryInfo != null){
-            target.setBatteryHealth(batteryInfo.getBatteryHealth());
-            //如果不是设备不是加密电池，则不更新电池sn
-            if(batteryInfo.getBatteryVerifiedState()!= null&&Const.VLDSTATE_VALID == batteryInfo.getBatteryVerifiedState()){
-                target.setBatterySn(batteryInfo.getBatterySn());
-            }
-            target.setBatteryAvailable(batteryInfo.getBatteryAvailable());
-            target.setBatteryCycles(batteryInfo.getCycleCount());
-            target.setBatteryVerifiedState(batteryInfo.getBatteryVerifiedState());
-            target.setBatteryOperationCounts(batteryInfo.getBatteryOperationCounts());
-            target.setChargeStatus(batteryInfo.getIsCharging());
-            target.setBatteryQuality(batteryInfo.getBatteryQuality());
-            target.setBatteryProductionDate(batteryInfo.getBatteryProductionDate());
-        }
+        setBatteryInfo(target,batteryInfo);
+
 
 
         Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG",deviceOnlineCfgVo);
@@ -608,13 +572,10 @@ public class LocalDBV3Service {
         // 处理终端的经纬度信息
         processGeoLocation(locationIsNull, target, dataObj, bindOperatorId, devSn,deviceOnlineCfgVo);
 
-
         //将sim卡数据转化拼接
-
         setSimInfomation(dataObj,target,deviceOnlineCfgVo);
 
         //设置wifi信息
-
         setWifiInfo(dataObj,target,deviceOnlineCfgVo);
 
         //获取存储信息
@@ -628,6 +589,9 @@ public class LocalDBV3Service {
             target.setDeviceModel(deviceInfo.getModelCode());
         }
         target.setOrgId(deviceInfo.getOrgId());
+
+        //安全模块状态信息
+        setSecurityTamper(target,dataObj);
 
        // 确定地理位置信息来源
        target.setLocationSource(getLocationSource(target.getLocationId()));
@@ -666,6 +630,68 @@ public class LocalDBV3Service {
        }
        return target;
     }
+
+    /**
+     *  更新电池信息
+     */
+    private void setBatteryInfo(StatusDevice target,BatteryInfoTerminalDto batteryInfo ){
+        if(batteryInfo != null){
+            target.setBatteryHealth(batteryInfo.getBatteryHealth());
+            //如果不是设备不是加密电池，则不更新电池sn
+            if(batteryInfo.getBatteryVerifiedState()!= null&&Const.VLDSTATE_VALID == batteryInfo.getBatteryVerifiedState()){
+                target.setBatterySn(batteryInfo.getBatterySn());
+            }
+            target.setBatteryAvailable(batteryInfo.getBatteryAvailable());
+            target.setBatteryCycles(batteryInfo.getCycleCount());
+            target.setBatteryVerifiedState(batteryInfo.getBatteryVerifiedState());
+            target.setBatteryOperationCounts(batteryInfo.getBatteryOperationCounts());
+            target.setChargeStatus(batteryInfo.getIsCharging());
+            target.setBatteryQuality(batteryInfo.getBatteryQuality());
+            target.setBatteryProductionDate(batteryInfo.getBatteryProductionDate());
+        }
+    }
+
+    /**
+     * 反射 DevStatus的属性，带有注解 DevStatusAnnotation 的字段，需要去上传的属性里寻找数据填充
+     *
+     */
+    private void setStatusDevice(DataObj dataObj, DeviceBindEntity deviceInfo,StatusDevice target,DeviceOnlineCfgVo deviceOnlineCfgVo,String devSn){
+        for (Field field : StatusDevice.class.getDeclaredFields()) {
+            DevStatusAnnotation annotation = field.getAnnotation(DevStatusAnnotation.class);
+            if (annotation != null) {
+                Item item = DataObjUtil.fetchDeviceItem(dataObj, annotation.uploadItem(),deviceOnlineCfgVo);
+                if (item != null) {
+                    insertException(item, target.getOid(), deviceInfo.getModelCode(), devSn);
+                    //对值做格式化处理，并设置到对应的属性中
+                    Object val = Optional.ofNullable(DevStatusFormatFactory.getFormat(annotation.formatter()))
+                        .map(format -> format.format(item.getValue(), annotation.maxLen()))
+                        .orElse(item.getValue());
+                    //
+                    field.setAccessible(true);
+                    try {
+                        field.set(target, val);
+
+                    } catch (IllegalAccessException e) {
+                        log.error(NestedExceptionUtils.buildMessage("Error when reflect setting", e));
+                    }
+                }else{
+                    if(!DataObjUtil.getEnabled(deviceOnlineCfgVo,Const.PRE_DATA_COLL + annotation.uploadItem().toUpperCase())) {
+                        //对值做格式化处理，并设置到对应的属性中
+                        Object val = Optional.ofNullable(DevStatusFormatFactory.getFormat(annotation.formatter()))
+                            .map(format -> format.format("", annotation.maxLen()))
+                            .orElse("");
+                        field.setAccessible(true);
+                        try {
+                            field.set(target, val);
+                        } catch (IllegalAccessException e) {
+                            log.error(NestedExceptionUtils.buildMessage("Error when reflect setting", e));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /**
      * 根据 locationId 获取地理位置信息来源
      * @param locationId
@@ -684,6 +710,21 @@ public class LocalDBV3Service {
             }
         }
         return null;
+    }
+
+    /**
+     * 安全触发状态
+     * @param target
+     * @param dataObj
+     */
+    private void setSecurityTamper(StatusDevice target,DataObj dataObj){
+        Item securityTamper = DataObjUtil.fetchDeviceItem(dataObj, "SECURITY_TAMPER");
+        if(securityTamper != null) {
+            SecurityTamperDto securityTamperDto = new Gson().fromJson(securityTamper.getValue(), SecurityTamperDto.class);
+            target.setSecurityTamperStatus(securityTamperDto.getStatus());
+            target.setSecurityTamperReason(String.join(",", securityTamperDto.getReason()));
+        }
+
     }
 
     /**
@@ -1404,7 +1445,6 @@ public class LocalDBV3Service {
      * 并从中提取第一个和第二个SIM卡的信息（如果存在），设置到target对象中。
      * 如果simCard为空或其值为空，则将target中所有相关的SIM卡字段设置为null。
      *
-     * @param simCard 包含SIM卡信息的Item对象，其value字段应为JSON格式的SimCardEntity列表字符串
      * @param target  目标设备状态对象，用于存储解析后的SIM卡信息
      */
     private void setSimInfomation(DataObj dataObj,StatusDevice target,DeviceOnlineCfgVo deviceOnlineCfgVo){

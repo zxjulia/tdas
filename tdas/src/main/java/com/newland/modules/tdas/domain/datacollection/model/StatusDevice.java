@@ -422,6 +422,31 @@ public class StatusDevice {
     @Column(name="storage_life_time")
     private String storageLifeTime;
 
+    /**
+     * 开发者模式
+     *  0：正常模式（生产机）
+     *  1：开发者模式（测试机）
+     */
+    @Column(name="developer_mode")
+    @DevStatusAnnotation(uploadItem = "developer_mode", desc = "开发者模式",
+        formatter = IntegerFmt.class, maxLen = 8)
+    private Integer developerMode;
+
+    /**
+     * 安全触发状态
+     */
+    @Column(name="security_tamper_status")
+    @DevStatusAnnotation(uploadItem = "security_tamper_status", desc = "安全触发状态",
+        formatter = IntegerFmt.class, maxLen = 8)
+    private Integer securityTamperStatus;
+
+    /**
+     * 安全触发原因
+     */
+    @Column(name="security_tamper_reason")
+    @DevStatusAnnotation(uploadItem = "security_tamper_reason", desc = "安全触发原因",
+        formatter = SimpleStringFmt.class, maxLen = 64)
+    private String securityTamperReason;
 
 
     private boolean locationFromStation;
