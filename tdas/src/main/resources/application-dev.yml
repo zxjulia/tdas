@@ -85,7 +85,7 @@ tdas-properties:
       value: 100019
 
 toms-system-config:
-  battery : 0
+  battery : 1
 rocketmq:
   producer:
     endpoints: 192.168.33.192:9887

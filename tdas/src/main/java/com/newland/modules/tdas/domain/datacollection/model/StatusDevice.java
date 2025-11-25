@@ -448,6 +448,18 @@ public class StatusDevice {
         formatter = SimpleStringFmt.class, maxLen = 64)
     private String securityTamperReason;
 
+    /**
+     * 最后一次有效的GPS时间
+     */
+    @Column(name="last_valid_gps_time")
+    private Long lastValidGpsTime;
+
+    /**
+     * GPS状态 1:正常 0:异常
+     */
+    @Column(name="gps_status")
+    private Integer gpsStatus;
+
 
     private boolean locationFromStation;
 

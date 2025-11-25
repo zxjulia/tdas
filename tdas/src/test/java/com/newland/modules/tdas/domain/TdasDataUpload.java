@@ -10,6 +10,7 @@ import com.newland.modules.tdas.domain.datacollection.entity.format.DevStatusFor
 import com.newland.modules.tdas.domain.datacollection.model.StatusDevice;
 import com.newland.modules.tdas.domain.datacollection.service.LocalDBService;
 import com.newland.modules.tdas.domain.datacollection.service.LocalDBV3Service;
+import com.newland.modules.tdas.utils.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.fty.web.base.util.JacksonUtil;
 import org.junit.Test;
@@ -20,6 +21,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.test.context.junit4.SpringRunner;
 
+import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.lang.reflect.Field;
 import java.net.URLDecoder;
@@ -45,10 +47,10 @@ public class TdasDataUpload {
      * V3
      */
     @Test
-    public void V3Upload(){
+    public void V3Upload() throws IOException {
 
         String oid = "4AEDA59BB4DDCD15F0A4257259855165A906C159EFD50FA805E9FC17F2244B26";
-        String sn = "N7NL01414434";
+        String sn = "NA8A00234470";
 
         String content = "{\n" +
             "\t\"oid\": \"4AEDA59BB4DDCD15F0A4257259855165A906C159EFD50FA805E9FC17F2244B26\",\n" +
@@ -291,6 +293,7 @@ public class TdasDataUpload {
             "\t],\n" +
             "\t\"org.custom\": []\n" +
             "}";
+        content = FileUtils.getJsonString("src/test/java/com/newland/modules/tdas/domain/package.json");
         localDBV3Service.saveRecord(oid, sn, content, "V2");
 
     }
