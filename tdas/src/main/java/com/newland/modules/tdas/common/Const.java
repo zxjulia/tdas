@@ -101,6 +101,11 @@ public class Const {
      **/
     public static final int VLDSTATE_VALID = 1; // 有效状态
 
+    /**
+     * 无效状态
+     **/
+    public static final int VLDSTATE_INVALID = 0;
+
 
     /**
      * 有效状态

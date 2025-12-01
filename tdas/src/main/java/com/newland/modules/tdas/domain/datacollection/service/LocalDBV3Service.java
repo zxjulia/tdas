@@ -6,6 +6,7 @@ import com.newland.modules.alarmapi.dto.alarm.DataReportWrapper;
 import com.newland.modules.alarmapi.dto.alarm.ReportDataDto;
 import com.newland.modules.alarmapi.dto.alarm.strategy.TargetTagsDto;
 import com.newland.modules.alarmapi.enums.AlarmModelEnum;
+import com.newland.modules.batteryadminapi.dto.BatteryChangeDto;
 import com.newland.modules.domain.battery.dto.BatteryInfoDto;
 import com.newland.modules.estatequeryapi.domain.device.model.DeviceBindEntity;
 import com.newland.modules.estatequeryapi.domain.operator.vo.DeviceOnlineCfgVo;
@@ -34,6 +35,7 @@ import com.newland.modules.tdas.domain.datacollection.dao.StatusDeviceDao;
 import com.newland.modules.tdas.domain.datacollection.dao.StorageInfoHistoryDao;
 import com.newland.modules.tdas.domain.datacollection.dto.BatteryInfoTerminalDto;
 import com.newland.modules.tdas.domain.datacollection.dto.OtaDto;
+import com.newland.modules.tdas.domain.datacollection.dto.SecurityTamperDto;
 import com.newland.modules.tdas.domain.datacollection.dto.WifiConnectedDto;
 import com.newland.modules.tdas.domain.datacollection.entity.*;
 import com.newland.modules.tdas.domain.datacollection.entity.annotation.DevStatusAnnotation;
@@ -44,6 +46,7 @@ import com.newland.modules.tdas.domain.datacollection.model.BatteryInfo;
 import com.newland.modules.tdas.domain.datacollection.model.ExceptionInfo;
 import com.newland.modules.tdas.domain.datacollection.model.StatusDevice;
 import com.newland.modules.tdas.domain.datacollection.model.StorageInfoHistory;
+import com.newland.modules.tdas.feign.battery.BatteryAdminApi;
 import com.newland.modules.tdas.feign.estate.OperatorConfigApi;
 import com.newland.modules.tdas.feign.geo.RemoteGeoApi;
 import com.newland.modules.tdas.feign.statistic.RemoteBatteryInfoApi;
@@ -54,6 +57,7 @@ import com.newland.modules.tdas.feign.terminal.RemoteDeviceApi;
 import com.newland.modules.tdas.feign.terminal.RemoteEstateDeviceApi;
 import com.newland.modules.tdas.properties.ExceptionWarn;
 import com.newland.modules.tdas.properties.TdasProperties;
+import com.newland.modules.tdas.properties.TomsSystemConfiguration;
 import com.newland.modules.tdas.utils.BatterySetUtils;
 import com.newland.modules.tdas.utils.DateUtils;
 import com.newland.modules.tdas.utils.JsonParse;
@@ -86,6 +90,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
+import java.util.stream.Collectors;
 
 @Service("localDBV3Service")
 public class LocalDBV3Service {
@@ -155,6 +160,12 @@ public class LocalDBV3Service {
 
     @Autowired
     private OperatorConfigApi operatorConfigApi;
+
+    @Autowired
+    private TomsSystemConfiguration tomsSystemConfiguration;
+
+    @Autowired
+    private BatteryAdminApi batteryAdminApi;
 
     /**
      * 发送定位信息
@@ -249,6 +260,19 @@ public class LocalDBV3Service {
             return;
         }
         DataObj localData = filterData(dataObj);
+        DeviceOnlineCfgVo deviceOnlineCfgVo = operatorConfigApi.getEO14117Config(deviceBindInfo.getOperatorId(), sn);
+
+        StatusDevice statusDevice = saveData(oid, sn,  dataFrom,dataObj,localData,deviceBindInfo);
+
+        //提取定位信息，发送 地理围栏 服务
+        sendGeoLocation(dataObj, statusDevice, deviceBindInfo, deviceOnlineCfgVo);
+
+
+
+    }
+
+    @Transactional
+    public StatusDevice saveData(String oid, String sn, String dataFrom, DataObj dataObj, DataObj localData, DeviceBindEntity deviceBindInfo){
 
         Boolean lock = distributedLockHandler.tryLock(Const.DISTRIBUTED_LOCK_HEAD + dataObj.getOid()+dataObj.getSn(), Const.DISTRIBUTED_LOCK_TIME, Const.DISTRIBUTED_LOCK_TIME);
         if(!lock){
@@ -256,15 +280,16 @@ public class LocalDBV3Service {
         }
         try {
             DeviceOnlineCfgVo deviceOnlineCfgVo = operatorConfigApi.getEO14117Config(deviceBindInfo.getOperatorId(), sn);
-            //存储电池信息
-            BatteryInfoTerminalDto batteryInfo = saveBatteryInfo(localData,deviceBindInfo);
+            BatteryInfoTerminalDto batteryInfo = null;
+            if(tomsSystemConfiguration.getBattery() == Const.VLDSTATE_VALID) {
+                //存储电池信息
+                batteryInfo = saveBatteryInfo(localData, deviceBindInfo);
+            }
             //上一次上送时间
             Long lastUploadTime = null;
             //存储终端状态
             StatusDevice statusDevice = saveStatusDevice(localData, deviceBindInfo, sn, batteryInfo,deviceOnlineCfgVo ,lastUploadTime);
             lastUploadTime = statusDevice.getLastUpdateTime();
-            //提取定位信息，发送 地理围栏 服务
-            sendGeoLocation(dataObj, statusDevice, deviceBindInfo, deviceOnlineCfgVo);
 
             // 存储终端上送所在的小时信息
             deviceOnlineHourDetailService.saveOnlineHourDetail(deviceBindInfo, oid);
@@ -276,13 +301,13 @@ public class LocalDBV3Service {
             systemParameterService.saveSystemParameter(dataObj, sn, oid, deviceBindInfo);
             //发送数据给预警平台
             sendStatisticReport(localData, statisticDev, statusDevice, deviceBindInfo, trafficCellular,batteryInfo,deviceOnlineCfgVo);
+            return statusDevice;
         }finally {
             distributedLockHandler.freeLock(Const.DISTRIBUTED_LOCK_HEAD + dataObj.getOid()+dataObj.getSn());
         }
-
     }
 
-    private void sendGeoLocation(DataObj dataObj,StatusDevice statusDevice, DeviceBindEntity deviceBindInfo, DeviceOnlineCfgVo deviceOnlineCfgVo){
+    public void sendGeoLocation(DataObj dataObj,StatusDevice statusDevice, DeviceBindEntity deviceBindInfo, DeviceOnlineCfgVo deviceOnlineCfgVo){
         Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG",deviceOnlineCfgVo);
         if (statusDevice != null && (statusDevice.isLocationFromStation() || latLng != null)) {
             LatLngEntity entity = null;
@@ -552,69 +577,21 @@ public class LocalDBV3Service {
         * 反射 DevStatus的属性，带有注解 DevStatusAnnotation 的字段，需要去上传的属性里寻找数据填充
         *
         */
-        for (Field field : StatusDevice.class.getDeclaredFields()) {
-           DevStatusAnnotation annotation = field.getAnnotation(DevStatusAnnotation.class);
-           if (annotation != null) {
-               Item item = DataObjUtil.fetchDeviceItem(dataObj, annotation.uploadItem(),deviceOnlineCfgVo);
-               if (item != null) {
-                   insertException(item, target.getOid(), deviceInfo.getModelCode(), devSn);
-                   //对值做格式化处理，并设置到对应的属性中
-                   Object val = Optional.ofNullable(DevStatusFormatFactory.getFormat(annotation.formatter()))
-                       .map(format -> format.format(item.getValue(), annotation.maxLen()))
-                       .orElse(item.getValue());
-                   //
-                   field.setAccessible(true);
-                   try {
-                       field.set(target, val);
+       setStatusDevice(dataObj,  deviceInfo,target,deviceOnlineCfgVo, devSn);
 
-                   } catch (IllegalAccessException e) {
-                       log.error(NestedExceptionUtils.buildMessage("Error when reflect setting", e));
-                   }
-               }else{
-                   if(!DataObjUtil.getEnabled(deviceOnlineCfgVo,Const.PRE_DATA_COLL + annotation.uploadItem().toUpperCase())) {
-                       //对值做格式化处理，并设置到对应的属性中
-                       Object val = Optional.ofNullable(DevStatusFormatFactory.getFormat(annotation.formatter()))
-                           .map(format -> format.format("", annotation.maxLen()))
-                           .orElse("");
-                       field.setAccessible(true);
-                       try {
-                           field.set(target, val);
-                       } catch (IllegalAccessException e) {
-                           log.error(NestedExceptionUtils.buildMessage("Error when reflect setting", e));
-                       }
-                   }
-               }
-           }
-        }
         //更新电池信息
-        if(batteryInfo != null){
-            target.setBatteryHealth(batteryInfo.getBatteryHealth());
-            //如果不是设备不是加密电池，则不更新电池sn
-            if(batteryInfo.getBatteryVerifiedState()!= null&&Const.VLDSTATE_VALID == batteryInfo.getBatteryVerifiedState()){
-                target.setBatterySn(batteryInfo.getBatterySn());
-            }
-            target.setBatteryAvailable(batteryInfo.getBatteryAvailable());
-            target.setBatteryCycles(batteryInfo.getCycleCount());
-            target.setBatteryVerifiedState(batteryInfo.getBatteryVerifiedState());
-            target.setBatteryOperationCounts(batteryInfo.getBatteryOperationCounts());
-            target.setChargeStatus(batteryInfo.getIsCharging());
-            target.setBatteryQuality(batteryInfo.getBatteryQuality());
-            target.setBatteryProductionDate(batteryInfo.getBatteryProductionDate());
-        }
+        setBatteryInfo(target,batteryInfo);
 
 
-        Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG",deviceOnlineCfgVo);
-        boolean locationIsNull = latLng == null;
+
+
         // 处理终端的经纬度信息
-        processGeoLocation(locationIsNull, target, dataObj, bindOperatorId, devSn,deviceOnlineCfgVo);
-
+        processGeoLocation(target, dataObj, bindOperatorId, devSn,deviceOnlineCfgVo);
 
         //将sim卡数据转化拼接
-
         setSimInfomation(dataObj,target,deviceOnlineCfgVo);
 
         //设置wifi信息
-
         setWifiInfo(dataObj,target,deviceOnlineCfgVo);
 
         //获取存储信息
@@ -628,6 +605,9 @@ public class LocalDBV3Service {
             target.setDeviceModel(deviceInfo.getModelCode());
         }
         target.setOrgId(deviceInfo.getOrgId());
+
+        //安全模块状态信息
+        setSecurityTamper(target,dataObj);
 
        // 确定地理位置信息来源
        target.setLocationSource(getLocationSource(target.getLocationId()));
@@ -666,6 +646,68 @@ public class LocalDBV3Service {
        }
        return target;
     }
+
+    /**
+     *  更新电池信息
+     */
+    private void setBatteryInfo(StatusDevice target,BatteryInfoTerminalDto batteryInfo ){
+        if(batteryInfo != null){
+            target.setBatteryHealth(batteryInfo.getBatteryHealth());
+            //如果不是设备不是加密电池，则不更新电池sn
+            if(batteryInfo.getBatteryVerifiedState()!= null&&Const.VLDSTATE_VALID == batteryInfo.getBatteryVerifiedState()){
+                target.setBatterySn(batteryInfo.getBatterySn());
+            }
+            target.setBatteryAvailable(batteryInfo.getBatteryAvailable());
+            target.setBatteryCycles(batteryInfo.getCycleCount());
+            target.setBatteryVerifiedState(batteryInfo.getBatteryVerifiedState());
+            target.setBatteryOperationCounts(batteryInfo.getBatteryOperationCounts());
+            target.setChargeStatus(batteryInfo.getIsCharging());
+            target.setBatteryQuality(batteryInfo.getBatteryQuality());
+            target.setBatteryProductionDate(batteryInfo.getBatteryProductionDate());
+        }
+    }
+
+    /**
+     * 反射 DevStatus的属性，带有注解 DevStatusAnnotation 的字段，需要去上传的属性里寻找数据填充
+     *
+     */
+    private void setStatusDevice(DataObj dataObj, DeviceBindEntity deviceInfo,StatusDevice target,DeviceOnlineCfgVo deviceOnlineCfgVo,String devSn){
+        for (Field field : StatusDevice.class.getDeclaredFields()) {
+            DevStatusAnnotation annotation = field.getAnnotation(DevStatusAnnotation.class);
+            if (annotation != null) {
+                Item item = DataObjUtil.fetchDeviceItem(dataObj, annotation.uploadItem(),deviceOnlineCfgVo);
+                if (item != null) {
+                    insertException(item, target.getOid(), deviceInfo.getModelCode(), devSn);
+                    //对值做格式化处理，并设置到对应的属性中
+                    Object val = Optional.ofNullable(DevStatusFormatFactory.getFormat(annotation.formatter()))
+                        .map(format -> format.format(item.getValue(), annotation.maxLen()))
+                        .orElse(item.getValue());
+                    //
+                    field.setAccessible(true);
+                    try {
+                        field.set(target, val);
+
+                    } catch (IllegalAccessException e) {
+                        log.error(NestedExceptionUtils.buildMessage("Error when reflect setting", e));
+                    }
+                }else{
+                    if(!DataObjUtil.getEnabled(deviceOnlineCfgVo,Const.PRE_DATA_COLL + annotation.uploadItem().toUpperCase())) {
+                        //对值做格式化处理，并设置到对应的属性中
+                        Object val = Optional.ofNullable(DevStatusFormatFactory.getFormat(annotation.formatter()))
+                            .map(format -> format.format("", annotation.maxLen()))
+                            .orElse("");
+                        field.setAccessible(true);
+                        try {
+                            field.set(target, val);
+                        } catch (IllegalAccessException e) {
+                            log.error(NestedExceptionUtils.buildMessage("Error when reflect setting", e));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /**
      * 根据 locationId 获取地理位置信息来源
      * @param locationId
@@ -687,6 +729,25 @@ public class LocalDBV3Service {
     }
 
     /**
+     * 安全触发状态
+     * @param target
+     * @param dataObj
+     */
+    private void setSecurityTamper(StatusDevice target,DataObj dataObj){
+        Item securityTamper = DataObjUtil.fetchDeviceItem(dataObj, "SECURITY_TAMPER");
+        if(securityTamper != null) {
+            SecurityTamperDto securityTamperDto = new Gson().fromJson(securityTamper.getValue(), SecurityTamperDto.class);
+            target.setSecurityTamperStatus(securityTamperDto.getStatus());
+            String reason = "";
+            if(!CollectionUtils.isEmpty(securityTamperDto.getReason())){
+                reason = String.join(",", securityTamperDto.getReason());
+            }
+            target.setSecurityTamperReason(reason);
+        }
+
+    }
+
+    /**
      * TOMS 2.1.9 新增内容
      * 终端上送的经纬度信息如果是空的，就需要根据终端上送的基站信息和 WiFi 信息获取到终端经纬度信息
      * 如果终端上送的经纬度信息不是空的， 直接以上送的经纬度信息为准
@@ -696,14 +757,20 @@ public class LocalDBV3Service {
      * @param operatorId
      * @param devSn
      */
-    private void processGeoLocation(boolean sendLocationIsNull, StatusDevice statusDevice, DataObj dataObj, Long operatorId, String devSn,DeviceOnlineCfgVo deviceOnlineCfgVo) {
+    private void processGeoLocation( StatusDevice statusDevice, DataObj dataObj, Long operatorId, String devSn,DeviceOnlineCfgVo deviceOnlineCfgVo) {
+        Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG",deviceOnlineCfgVo);
+        boolean sendLocationIsNull = latLng == null;
+        if(latLng != null && StringUtils.isNotBlank(latLng.getValue())){
+            statusDevice.setLastValidGpsTime(Instant.now().getEpochSecond());
+            statusDevice.setGpsStatus(Const.VLDSTATE_VALID);
+        }else{
+            statusDevice.setGpsStatus(Const.VLDSTATE_INVALID);
+        }
         log.debug("Process geo location, device origin location:" + statusDevice.getLatLng());
         if (sendLocationIsNull&&DataObjUtil.getEnabled(deviceOnlineCfgVo, Const.PRE_DATA_COLL+CollectItemEnum.AIDED_POSITIONING.getDesc())) {
             log.debug("The geographic location information provided by the device is empty, and the geographic location information of the base station is taken.");
-
             Item baseStation = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.BASE_STATION.getKey(),deviceOnlineCfgVo);
             Item wifiScan = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.WIFI_SCAN.getKey(),deviceOnlineCfgVo);
-
             if (baseStation != null || wifiScan != null) {
                 DeviceGeoLocationRequest request = new DeviceGeoLocationRequest();
                 request.setDevSn(devSn);
@@ -742,7 +809,10 @@ public class LocalDBV3Service {
                     log.debug("Get location by base station and wifi, response: " + response.toString());
                     statusDevice.setLocationFromStation(true);
                     statusDevice.setLatLng(latLngFmt.format(response.getLat(), response.getLng()));
+                    statusDevice.setLastValidGpsTime(Instant.now().getEpochSecond());
+                    statusDevice.setGpsStatus(Const.VLDSTATE_VALID);
                 } else {
+
                     log.warn("Get location by base station and wifi, response is null");
                 }
             }
@@ -1298,19 +1368,7 @@ public class LocalDBV3Service {
                             target.setBatterySn(oldData.getBatterySn());
                         } else {
                             //电池sn不匹配时同步数据
-                            if ((StringUtils.isNotBlank(oldData.getBatterySn()) && !oldData.getBatterySn().equalsIgnoreCase(target.getBatterySn())) || (StringUtils.isBlank(oldData.getBatterySn()) && StringUtils.isNotBlank(target.getBatterySn()))) {
-                                DeviceBatteryDto deviceBatteryDto = new DeviceBatteryDto();
-                                deviceBatteryDto.setBatterySnNew(target.getBatterySn());
-                                deviceBatteryDto.setBatterySnOld(oldData.getBatterySn());
-                                deviceBatteryDto.setDevTid(target.getDevTid());
-                                try {
-                                    deviceBatteryApiService.saveBatteryHistory(dataObj.getOid(), dataObj.getSn(), deviceBatteryDto);
-                                } catch (Exception e) {
-                                    log.error(NestedExceptionUtils.buildMessage("Sync battery sn to management server fail", e));
-                                }
-                                //初始化电池状态
-                                initBatteryStatus(target);
-                            }
+                            syncDataOnSnMismatch(dataObj, oldData, target);
                         }
                     }
                     log.info("Sync battery info to management server success");
@@ -1336,12 +1394,47 @@ public class LocalDBV3Service {
         return batteryInfo1;
     }
 
+    /**
+     *  电池sn不匹配时同步数据
+     * @param dataObj
+     * @param oldData
+     * @param target
+     */
+    private void syncDataOnSnMismatch(DataObj dataObj, BatteryInfo oldData,BatteryInfo target){
+        if ((StringUtils.isNotBlank(oldData.getBatterySn()) && !oldData.getBatterySn().equalsIgnoreCase(target.getBatterySn())) || (StringUtils.isBlank(oldData.getBatterySn()) && StringUtils.isNotBlank(target.getBatterySn()))) {
+            DeviceBatteryDto deviceBatteryDto = new DeviceBatteryDto();
+            deviceBatteryDto.setBatterySnNew(target.getBatterySn());
+            deviceBatteryDto.setBatterySnOld(oldData.getBatterySn());
+            deviceBatteryDto.setDevTid(target.getDevTid());
+            try {
+                deviceBatteryApiService.saveBatteryHistory(dataObj.getOid(), dataObj.getSn(), deviceBatteryDto);
+            } catch (Exception e) {
+                log.error(NestedExceptionUtils.buildMessage("Sync battery sn to management server fail", e));
+            }
+            BatteryChangeDto batteryChangeDto = new BatteryChangeDto();
+            try {
+                batteryChangeDto.setOid(dataObj.getOid());
+                batteryChangeDto.setDevSn(dataObj.getSn());
+                batteryChangeDto.setNewBatterySn(target.getBatterySn());
+                batteryChangeDto.setOldBatterySn(oldData.getBatterySn());
+                batteryChangeDto.setChangeFlag(1);
+                batteryChangeDto.setChangeType(3);
+                batteryChangeDto.setUserName("Default");
+                batteryAdminApi.changeBattery(dataObj.getSn(),batteryChangeDto);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            //初始化电池状态
+            initBatteryStatus(target);
+        }
+    }
 
     /**
      * 初始化电池状态
      * @param batteryInfo
      */
     private void initBatteryStatus(BatteryInfo batteryInfo){
+
         batteryInfo.setRedWarnedTime(null);
         batteryInfo.setRedWarned(null);
         batteryInfo.setYellowWarned(null);
@@ -1404,7 +1497,6 @@ public class LocalDBV3Service {
      * 并从中提取第一个和第二个SIM卡的信息（如果存在），设置到target对象中。
      * 如果simCard为空或其值为空，则将target中所有相关的SIM卡字段设置为null。
      *
-     * @param simCard 包含SIM卡信息的Item对象，其value字段应为JSON格式的SimCardEntity列表字符串
      * @param target  目标设备状态对象，用于存储解析后的SIM卡信息
      */
     private void setSimInfomation(DataObj dataObj,StatusDevice target,DeviceOnlineCfgVo deviceOnlineCfgVo){

@@ -38,7 +38,7 @@ logger:
 schedule:
   runbatch:
     cron:
-      day-statistical: 0 42 16 * * ?
+      day-statistical: 0 52 11 * * ?
       clear-table-statistical: 0 47 2 * * ?
       host-name: SKY-20240401MLU
       hour-statistical: 0 5 0/1 * * ?
@@ -84,7 +84,8 @@ tdas-properties:
     - code: illegal_battery_sn
       value: 100019
 
-
+toms-system-config:
+  battery : 1
 rocketmq:
   producer:
     endpoints: 192.168.33.192:9887

@@ -85,4 +85,20 @@
             </foreach>
         </where>
     </select>
+    <update id="updateLatlng" >
+        update t_status_device
+        set lat_lng =
+        <if test="latLng != null and latLng != ''">
+            #{latLng}
+        </if>
+        <if test="latLng == null or latLng == ''">
+            null
+        </if>
+       ,last_valid_gps_time = #{lastValidGpsTime}
+
+        <if test="gpsStatus != null">
+            ,gps_status = #{gpsStatus}
+        </if>
+        where oid = #{oid} and dev_sn = #{devSn}
+    </update>
 </mapper>

@@ -17,6 +17,7 @@ import com.newland.modules.tdas.domain.datacollection.dao.StatusDeviceDao;
 import com.newland.modules.tdas.domain.datacollection.entity.LatLngEntity;
 import com.newland.modules.tdas.domain.datacollection.entity.StatusDeviceVo;
 import com.newland.modules.tdas.domain.datacollection.entity.annotation.DevStatusAnnotation;
+import com.newland.modules.tdas.domain.datacollection.entity.format.LatLngFmt;
 import com.newland.modules.tdas.domain.datacollection.model.StatusDevice;
 import com.newland.modules.tdas.domain.datacollection.service.LocalDBV3Service;
 import com.newland.modules.tdas.domain.datacollection.service.StatusDeviceService;
@@ -27,9 +28,7 @@ import com.newland.modules.tdas.feign.terminal.RemoteEstateDeviceApi;
 import com.newland.modules.tdas.properties.TdasProperties;
 import com.newland.modules.tdas.utils.DateUtils;
 import com.newland.modules.tdasapi.common.LocationSourceEnum;
-import com.newland.modules.tdasapi.dto.DeviceLocationModifyDto;
-import com.newland.modules.tdasapi.dto.StatusDeviceDto;
-import com.newland.modules.tdasapi.dto.StatusDeviceQuery;
+import com.newland.modules.tdasapi.dto.*;
 import com.newland.modules.tdasapi.entity.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -39,6 +38,8 @@ import org.fty.web.base.dao.Pageable;
 import org.fty.web.base.exception.AppBizException;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.configurationprocessor.json.JSONException;
+import org.springframework.boot.configurationprocessor.json.JSONObject;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.stereotype.Service;
 
@@ -87,6 +88,10 @@ public class StatusDeviceServiceImpl implements StatusDeviceService {
 
     @Autowired
     private OrganizationApiService organizationApiService;
+
+
+    @Autowired
+    private LatLngFmt latLngFmt;
 
     @Override
     public StatusDeviceVo findStatusDevice(String oid, String devSn) {
@@ -369,6 +374,50 @@ public class StatusDeviceServiceImpl implements StatusDeviceService {
         return res;
     }
 
+    @Override
+    public void syncRuntimeInfo(DeviceRuntimeDto deviceRuntimeDto) throws AppBizException {
+        StatusDevice statusDevice = statusDeviceDao.findDeviceStatus(deviceRuntimeDto.getDevSn(), deviceRuntimeDto.getOid());
+        if(statusDevice != null) {
+            boolean flag = false;
+            if(StringUtils.isNotBlank(deviceRuntimeDto.getLatLng())) {
+                try {
+                    JSONObject json = new JSONObject(deviceRuntimeDto.getLatLng());
+                    String latlng = json.getString("lat") + "," + json.getString("lng");
+                    statusDevice.setLatLng(latlng);
+                    statusDevice.setGpsStatus(Const.VLDSTATE_VALID);
+                    statusDevice.setLastValidGpsTime(Instant.now().getEpochSecond());
+                    DeviceBindEntity deviceBindInfo = null;
+                    try {
+                        deviceBindInfo = remoteEstateDeviceApi.getDeviceBindInfo(deviceRuntimeDto.getDevSn(), deviceRuntimeDto.getOid());
+                        LatLngEntity entity = null;
+                        entity.setLat(json.getString("lat"));
+                        entity.setLng(json.getString("lng"));
+                        localDBV3Service.sendGeoLocation(entity, deviceRuntimeDto.getDevSn(),deviceRuntimeDto.getOid(), deviceBindInfo, null);
+                    } catch (Exception e) {
+                        log.error(NestedExceptionUtils.buildMessage("Does NOT find binding of device", e));
+                    }
+                    flag = true;
+                } catch (JSONException e) {
+                    throw new RuntimeException(e);
+                }
+
+            }else{
+                statusDevice.setGpsStatus(Const.VLDSTATE_INVALID);
+            }
+           if(StringUtils.isNotBlank(deviceRuntimeDto.getSleepTime())) {
+               statusDevice.setDeviceScreenTimeout(Integer.valueOf(deviceRuntimeDto.getSleepTime())*1000);
+               flag = true;
+           }
+           if(flag) {
+               statusDevice.setUpdEpochsecond(Instant.now().getEpochSecond());
+               statusDeviceDao.updateByPrimaryKey(statusDevice);
+           }
+
+        }
+
+
+    }
+
     private String formatBatteryProdDate(String prodDate){
         Integer year = Integer.parseInt("20" + prodDate.substring(0, 2));
         int weekOfYear = Integer.parseInt(prodDate.substring(2));
@@ -415,5 +464,10 @@ public class StatusDeviceServiceImpl implements StatusDeviceService {
         return PageHelper.startPage(pageable.getPageNo(), pageable.getPageSize()).doSelectPageInfo(
                 () -> statusDeviceDao.findDeviceStatusList(oid,summaryMonth,statusDeviceDto)
         );
+    }
+
+    @Override
+    public void flushDeviceStatus(FlushGeoLocationDto flushGeoLocationDto) {
+        statusDeviceDao.updateLatlng(flushGeoLocationDto.getDevSn(),flushGeoLocationDto.getOid(), flushGeoLocationDto.getLatLng(),flushGeoLocationDto.getLastValidGpsTime() , flushGeoLocationDto.getGpsStatus());
     }
 }
