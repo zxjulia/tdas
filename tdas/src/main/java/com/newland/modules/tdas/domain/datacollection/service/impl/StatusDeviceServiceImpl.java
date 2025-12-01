@@ -468,7 +468,6 @@ public class StatusDeviceServiceImpl implements StatusDeviceService {
 
     @Override
     public void flushDeviceStatus(FlushGeoLocationDto flushGeoLocationDto) {
-
         statusDeviceDao.updateLatlng(flushGeoLocationDto.getDevSn(),flushGeoLocationDto.getOid(), flushGeoLocationDto.getLatLng(),flushGeoLocationDto.getLastValidGpsTime() , flushGeoLocationDto.getGpsStatus());
     }
 }

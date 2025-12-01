@@ -94,9 +94,8 @@
         <if test="latLng == null or latLng == ''">
             null
         </if>
-        <if test="lastValidGpsTime!=null">
-            ,last_valid_gps_time = #{lastValidGpsTime}
-        </if>
+       ,last_valid_gps_time = #{lastValidGpsTime}
+
         <if test="gpsStatus != null">
             ,gps_status = #{gpsStatus}
         </if>
