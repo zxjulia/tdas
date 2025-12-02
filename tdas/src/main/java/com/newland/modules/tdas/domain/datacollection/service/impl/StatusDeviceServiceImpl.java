@@ -8,6 +8,7 @@ import com.newland.modules.alarmapi.vo.StrategyThresholdVo;
 import com.newland.modules.authorizationapi.api.OrganizationApiService;
 import com.newland.modules.authorizationapi.common.CharacterEnum;
 import com.newland.modules.estatequeryapi.domain.device.model.DeviceBindEntity;
+import com.newland.modules.estatequeryapi.domain.operator.vo.DeviceOnlineCfgVo;
 import com.newland.modules.managementapi.domain.device.model.ModuleVo;
 import com.newland.modules.tdas.common.Const;
 import com.newland.modules.tdas.domain.datacenter.dao.StatisticAppDao;
@@ -314,7 +315,7 @@ public class StatusDeviceServiceImpl implements StatusDeviceService {
         deviceBindInfo.setOrgId(dto.getOrgId());
         deviceBindInfo.setGeoTraceFlag(dto.getGeoTraceFlag());
         localDBV3Service.sendGeoLocation(latLngEntity, dto.getDevSn(),
-                dto.getOid(), deviceBindInfo, dto.getLocationSource());
+                dto.getOid(), deviceBindInfo, dto.getLocationSource(),null,null);
     }
 
     private List<BatteryData> getBatteryData(StatusDevice statusDevice){
@@ -392,7 +393,7 @@ public class StatusDeviceServiceImpl implements StatusDeviceService {
                         LatLngEntity entity = null;
                         entity.setLat(json.getString("lat"));
                         entity.setLng(json.getString("lng"));
-                        localDBV3Service.sendGeoLocation(entity, deviceRuntimeDto.getDevSn(),deviceRuntimeDto.getOid(), deviceBindInfo, null);
+                        localDBV3Service.sendGeoLocation(entity, deviceRuntimeDto.getDevSn(),deviceRuntimeDto.getOid(), deviceBindInfo, null,null,null);
                     } catch (Exception e) {
                         log.error(NestedExceptionUtils.buildMessage("Does NOT find binding of device", e));
                     }

@@ -34,6 +34,6 @@ public interface DataCenterApi {
     /**
      * 提供给geo服务刷掉越界经纬度数据
      */
-    @PostMapping("/flushGeoLocation")
+    @PostMapping(value=prefix + "/flushGeoLocation")
     public void flushGeoLocation(@RequestBody FlushGeoLocationDto flushGeoLocationDto);
 }

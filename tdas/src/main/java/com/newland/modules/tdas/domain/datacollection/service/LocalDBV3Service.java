@@ -10,6 +10,7 @@ import com.newland.modules.batteryadminapi.dto.BatteryChangeDto;
 import com.newland.modules.domain.battery.dto.BatteryInfoDto;
 import com.newland.modules.estatequeryapi.domain.device.model.DeviceBindEntity;
 import com.newland.modules.estatequeryapi.domain.operator.vo.DeviceOnlineCfgVo;
+import com.newland.modules.geoapi.dto.GeoLocationRequest;
 import com.newland.modules.geoapi.dto.LocationDto;
 import com.newland.modules.managementapi.domain.device.model.DeviceBatteryDto;
 import com.newland.modules.managementapi.domain.device.model.DeviceUpdateEntity;
@@ -173,7 +174,7 @@ public class LocalDBV3Service {
      * @param sn
      * @param oid
      */
-    public void sendGeoLocation(LatLngEntity latLngEntity, String sn, String oid, DeviceBindEntity deviceBindEntity, String locationSource) {
+    public void sendGeoLocation(LatLngEntity latLngEntity, String sn, String oid, DeviceBindEntity deviceBindEntity, String locationSource,DataObj dataObj, DeviceOnlineCfgVo deviceOnlineCfgVo){
 
         if (latLngEntity == null) {
             log.warn("LatLngEntity is null");
@@ -196,6 +197,11 @@ public class LocalDBV3Service {
         locationDto.setOrgId(deviceBindEntity.getOrgId());
         locationDto.setOperatorId(deviceBindEntity.getOperatorId());
         locationDto.setGeoTraceFlag(deviceBindEntity.getGeoTraceFlag());
+        try {
+            uploadLocation(locationDto,dataObj,deviceOnlineCfgVo);
+        } catch (Exception e) {
+            log.error(NestedExceptionUtils.buildMessage("Send lat-lng fail", e));
+        }
         try {
             if(log.isDebugEnabled()) {
                 String jsonMsg = JsonParse.toJson(locationDto);
@@ -229,6 +235,58 @@ public class LocalDBV3Service {
     }
 
     /**
+     * 20251104 新增内容
+     *
+     * @param locationDto
+     * @param dataObj
+     */
+    private void uploadLocation(LocationDto locationDto, DataObj dataObj, DeviceOnlineCfgVo deviceOnlineCfgVo) throws Exception {
+
+        if(dataObj != null && deviceOnlineCfgVo != null) {
+            Item baseStation = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.BASE_STATION.getKey(), deviceOnlineCfgVo);
+            Item wifiScan = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.WIFI_SCAN.getKey(), deviceOnlineCfgVo);
+            if (baseStation != null || wifiScan != null) {
+
+                GeoLocationRequest geoLocationRequest = new GeoLocationRequest();
+                geoLocationRequest.setConsiderIp(false).setCellTowers(new ArrayList<>()).setWifiAccessPoints(new ArrayList<>());
+
+                if (baseStation != null) {
+                    List<BaseStationEntity> baseStationEntities = JacksonUtil.str2Obj(baseStation.getValue(), new TypeReference<List<BaseStationEntity>>() {
+                    });
+                    if (baseStationEntities != null && baseStationEntities.size() > 0) {
+                        List<com.newland.modules.geoapi.dto.CellTower> cellTowers = new ArrayList<>();
+                        baseStationEntities.forEach(entity -> {
+                            com.newland.modules.geoapi.dto.CellTower tower = new com.newland.modules.geoapi.dto.CellTower();
+                            tower.setCellId(entity.getCid());
+                            tower.setLocationAreaCode(entity.getLac());
+                            tower.setMobileCountryCode(entity.getMcc());
+                            tower.setMobileNetworkCode(entity.getMnc());
+                            cellTowers.add(tower);
+                        });
+                        geoLocationRequest.setCellTowers(cellTowers);
+                    }
+                }
+                if (wifiScan != null) {
+                    List<WifiScanEntity> wifiScanEntities = JacksonUtil.str2Obj(wifiScan.getValue(), new TypeReference<List<WifiScanEntity>>() {
+                    });
+                    if (wifiScanEntities != null && wifiScanEntities.size() > 0) {
+                        List<com.newland.modules.geoapi.dto.WifiAccessPoint> wifiAccessPoints = new ArrayList<>();
+                        wifiScanEntities.forEach(entity -> {
+                            com.newland.modules.geoapi.dto.WifiAccessPoint point = new com.newland.modules.geoapi.dto.WifiAccessPoint();
+                            point.setMacAddress(entity.getMac());
+                            wifiAccessPoints.add(point);
+                        });
+                        geoLocationRequest.setWifiAccessPoints(wifiAccessPoints);
+                    }
+                }
+                locationDto.setGeoLocationRequest(geoLocationRequest);
+            }
+            log.error("xxxxxxxxxxxxx");
+        }
+
+    }
+
+    /**
      * 保存上传的记录
      *
      * @param oid
@@ -237,7 +295,7 @@ public class LocalDBV3Service {
      * @param dataFrom
      * @throws AppBizException
      */
-    @Transactional
+
     public void saveRecord(String oid, String sn, String content, String dataFrom) {
         DataObj dataObj = JacksonUtil.str2Obj(content, new TypeReference<DataObj>() {
         });
@@ -309,7 +367,11 @@ public class LocalDBV3Service {
 
     public void sendGeoLocation(DataObj dataObj,StatusDevice statusDevice, DeviceBindEntity deviceBindInfo, DeviceOnlineCfgVo deviceOnlineCfgVo){
         Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG",deviceOnlineCfgVo);
-        if (statusDevice != null && (statusDevice.isLocationFromStation() || latLng != null)) {
+        boolean latlngEnabled = DataObjUtil.getEnabled(deviceOnlineCfgVo, "LAT_LNG");
+        if (statusDevice != null && latlngEnabled) {
+            if(StringUtils.isBlank(statusDevice.getLatLng())){
+                statusDevice.setLatLng(latLngFmt.format("-1","-1"));
+            }
             LatLngEntity entity = null;
             if ((StringUtils.isNotBlank(statusDevice.getLatLng()))) {
                 entity = new LatLngEntity();
@@ -319,7 +381,7 @@ public class LocalDBV3Service {
                     entity.setLng(location[1]);
                 }
                 entity.setLocationId(statusDevice.getLocationId());
-                sendGeoLocation(entity, statusDevice.getDevSn(), statusDevice.getOid(), deviceBindInfo, statusDevice.getLocationSource());
+                sendGeoLocation(entity, statusDevice.getDevSn(), statusDevice.getOid(), deviceBindInfo, statusDevice.getLocationSource(),dataObj,deviceOnlineCfgVo);
             } else {
                 log.debug("The geographic location information is empty, giving up pushing to the geofence service!");
             }
