@@ -1509,11 +1509,7 @@ public class LocalDBV3Service {
     private BatteryInfoDto copyBattery(BatteryInfo batteryInfo){
         BatteryInfoDto batteryInfoDto = new BatteryInfoDto();
         BeanUtils.copyProperties(batteryInfo,batteryInfoDto);
-        batteryInfoDto.setModelCode(batteryInfo.getDeviceModel());
-        batteryInfoDto.setSerialNumber(batteryInfo.getBatterySn());
-        batteryInfoDto.setHealth(batteryInfo.getHealthStatus());
         batteryInfoDto.setUploadTime(Instant.now().getEpochSecond());
-        batteryInfoDto.setTid(batteryInfo.getDevTid());
         return batteryInfoDto;
     }
 
