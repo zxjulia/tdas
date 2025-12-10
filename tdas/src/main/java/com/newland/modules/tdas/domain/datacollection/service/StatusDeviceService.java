@@ -2,9 +2,7 @@ package com.newland.modules.tdas.domain.datacollection.service;
 
 import com.github.pagehelper.PageInfo;
 import com.newland.modules.tdas.domain.datacollection.entity.StatusDeviceVo;
-import com.newland.modules.tdasapi.dto.DeviceLocationModifyDto;
-import com.newland.modules.tdasapi.dto.StatusDeviceDto;
-import com.newland.modules.tdasapi.dto.StatusDeviceQuery;
+import com.newland.modules.tdasapi.dto.*;
 import com.newland.modules.tdasapi.entity.ModuleDataVo;
 import com.newland.modules.tdasapi.entity.PieDataVo;
 import com.newland.modules.tdasapi.entity.TypicalDataVo;
@@ -44,7 +42,15 @@ public interface StatusDeviceService {
 
 	void modifyDevLocation(DeviceLocationModifyDto deviceLocationModifyDto) throws AppBizException;
 
+	void syncRuntimeInfo(DeviceRuntimeDto deviceRuntimeDto) throws AppBizException;
+
 	List<PieDataVo> summaryDeviceApn(String oid);
 
 	PageInfo<StatusDeviceVo> findStatusDeviceList(Pageable pageable, String oid, StatusDeviceDto statusDeviceDto);
+
+	/**
+	 * Geo同步正确的经纬度信息
+	 * @param flushGeoLocationDto
+	 */
+	void flushDeviceStatus(FlushGeoLocationDto flushGeoLocationDto);
 }

@@ -45,6 +45,9 @@ public class DataCenterApiController {
     @Autowired
     private DistributedLockHandler distributedLockHandler;
 
+    @Autowired
+    private StatusDeviceService statusDeviceService;
+
     //分布式锁
     public static final String DISTRIBUTED_LOCK_HEAD_SYNC = "TDAS-TRANS-SYNC";
 
@@ -70,5 +73,12 @@ public class DataCenterApiController {
         statisticDevService.syncDeviceInfo(oid,deviceInfoDto);
     }
 
+    /**
+     * 提供给geo服务刷掉越界经纬度数据
+     */
+    @PostMapping("/flushGeoLocation")
+    public void flushGeoLocation(@RequestBody FlushGeoLocationDto flushGeoLocationDto) {
+        statusDeviceService.flushDeviceStatus(flushGeoLocationDto);
+    }
 
 }
