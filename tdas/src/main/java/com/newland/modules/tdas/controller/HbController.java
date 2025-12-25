@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.newland.modules.tdas.domain.datacenter.dao.StatisticAppMonthDao;
 
-// @RestController
+@RestController
 public class HbController {
 
     private final StatisticAppMonthDao statisticAppMonthDao;
@@ -15,7 +15,7 @@ public class HbController {
         this.statisticAppMonthDao = statisticAppMonthDao;
     }
 
-    // @GetMapping("/xbb/{day}/{action}/{tableHash}")
+    @GetMapping("/xbb/{day}/{action}/{tableHash}")
     public void hb(@PathVariable("day") String day, @PathVariable("action") String action, 
         @PathVariable("tableHash") int tableHash) {
          if ("insert".equals(action)) {
