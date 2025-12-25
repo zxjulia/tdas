@@ -16,7 +16,7 @@
         app_name,
         dev_sn,
         app_package_name,
-        substr(collection_date, 1, 6) summary_month,
+        #{summaryMonth} summary_month,
         sum(app_usage_last - app_usage_first),
         sum(traffic_cellular_last-traffic_cellular_first),
         sum(traffic_wifi_last-traffic_wifi_first),
@@ -34,13 +34,10 @@
         from
         t_statistic_app_month tsdm
         where
-        tsdm.oid = tsdd.oid
-        and tsdm.org_id = tsdd .org_id
-        and tsdm.merchant_id = tsdd.merchant_id
-        and tsdm.reseller_id = tsdd.reseller_id
-        and tsdm.dev_sn = tsdd.dev_sn
+            tsdm.dev_sn = tsdd.dev_sn
         and tsdm.app_package_name = tsdd.app_package_name
-        and tsdm.summary_month = substr(tsdd.collection_date, 1, 6)
+        and tsdm.merchant_id = tsdd.merchant_id
+        and tsdm.summary_month = #{summaryMonth}
         )
         group by
         oid,
