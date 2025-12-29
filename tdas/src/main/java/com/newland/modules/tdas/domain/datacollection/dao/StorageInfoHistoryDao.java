@@ -17,7 +17,7 @@ import java.util.List;
 @Repository
 public interface StorageInfoHistoryDao extends DefaultMapper<StorageInfoHistory> {
 
-
+    StorageInfoHistory selectByDevSn(String oid, String devSn);
 }
 
 

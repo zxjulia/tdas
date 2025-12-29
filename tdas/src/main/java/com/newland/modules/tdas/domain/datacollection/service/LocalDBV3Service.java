@@ -320,7 +320,7 @@ public class LocalDBV3Service {
         DataObj localData = filterData(dataObj);
         DeviceOnlineCfgVo deviceOnlineCfgVo = operatorConfigApi.getEO14117Config(deviceBindInfo.getOperatorId(), sn);
 
-        StatusDevice statusDevice = saveData(oid, sn,  dataFrom,dataObj,localData,deviceBindInfo);
+        StatusDevice statusDevice = saveData(oid, sn,  dataFrom,dataObj,localData,deviceBindInfo,deviceOnlineCfgVo);
 
         //提取定位信息，发送 地理围栏 服务
         sendGeoLocation(dataObj, statusDevice, deviceBindInfo, deviceOnlineCfgVo);
@@ -330,14 +330,13 @@ public class LocalDBV3Service {
     }
 
     @Transactional
-    public StatusDevice saveData(String oid, String sn, String dataFrom, DataObj dataObj, DataObj localData, DeviceBindEntity deviceBindInfo){
+    public StatusDevice saveData(String oid, String sn, String dataFrom, DataObj dataObj, DataObj localData, DeviceBindEntity deviceBindInfo,DeviceOnlineCfgVo deviceOnlineCfgVo){
 
         Boolean lock = distributedLockHandler.tryLock(Const.DISTRIBUTED_LOCK_HEAD + dataObj.getOid()+dataObj.getSn(), Const.DISTRIBUTED_LOCK_TIME, Const.DISTRIBUTED_LOCK_TIME);
         if(!lock){
             log.debug("Operator[{}] device[{}] has sync data.",dataObj.getOid(),dataObj.getSn());
         }
         try {
-            DeviceOnlineCfgVo deviceOnlineCfgVo = operatorConfigApi.getEO14117Config(deviceBindInfo.getOperatorId(), sn);
             BatteryInfoTerminalDto batteryInfo = null;
             if(tomsSystemConfiguration.getBattery() == Const.VLDSTATE_VALID) {
                 //存储电池信息
@@ -1681,11 +1680,12 @@ public class LocalDBV3Service {
     private void setStorageModuleInfo(Item storageModuleInfoItem,StatusDevice statusDevice){
         if(storageModuleInfoItem != null && StringUtils.isNotBlank(storageModuleInfoItem.getValue())){
             StorageModuleInfo storageModuleInfo =  new Gson().fromJson(storageModuleInfoItem.getValue(),StorageModuleInfo.class);
+            StorageInfoHistory storageInfoHistoryOld = storageInfoHistoryDao.selectByDevSn(statusDevice.getOid(),statusDevice.getDevSn());
             //存储模块信息 若有有数据变更，就记录到历史数据中
-            if(!StringUtils.equals(statusDevice.getStorageManuName(),storageModuleInfo.getManuName())||
-                !StringUtils.equals(statusDevice.getStorageManuId(),storageModuleInfo.getManuId())||
-                !StringUtils.equals(statusDevice.getStorageFwVersion(),storageModuleInfo.getFwVersion())||
-                !StringUtils.equals(statusDevice.getStorageLifeTime(),storageModuleInfo.getLifeTime())){
+            if(storageInfoHistoryOld == null ||!StringUtils.equals(storageInfoHistoryOld.getManuName(),storageModuleInfo.getManuName())||
+                !StringUtils.equals(storageInfoHistoryOld.getManuId(),storageModuleInfo.getManuId())||
+                !StringUtils.equals(storageInfoHistoryOld.getFwVersion(),storageModuleInfo.getFwVersion())||
+                !StringUtils.equals(storageInfoHistoryOld.getLifeTime(),storageModuleInfo.getLifeTime())){
                 StorageInfoHistory storageInfoHistory = new StorageInfoHistory();
                 storageInfoHistory.setDevSn(statusDevice.getDevSn());
                 storageInfoHistory.setOid(statusDevice.getOid());
@@ -1698,11 +1698,6 @@ public class LocalDBV3Service {
                 storageInfoHistory.setCreTime(Instant.now().getEpochSecond());
                 storageInfoHistoryDao.insert(storageInfoHistory);
             }
-            statusDevice.setStorageManuName(storageModuleInfo.getManuName());
-            statusDevice.setStorageManuId(storageModuleInfo.getManuId());
-            statusDevice.setStorageFwVersion(storageModuleInfo.getFwVersion());
-            statusDevice.setStorageLifeTime(storageModuleInfo.getLifeTime());
-
         }
     }
 }

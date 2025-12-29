@@ -102,7 +102,7 @@
         <dependency>
             <groupId>com.newland.modules</groupId>
             <artifactId>estate-query-api</artifactId>
-            <version>2.3.08-SNAPSHOT</version>
+            <version>2.5.05-SNAPSHOT</version>
         </dependency>
 
         <dependency>
