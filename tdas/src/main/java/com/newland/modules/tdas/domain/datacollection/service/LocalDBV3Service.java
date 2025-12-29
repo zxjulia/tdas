@@ -682,6 +682,9 @@ public class LocalDBV3Service {
            }
            target.setSsid(HexUtils.toHexString(ssid.getBytes()));
        }
+       if(StringUtils.isBlank(target.getPrinterStatus())){
+           target.setPrinterStatus(null);
+       }
        if (target.getId() != null) {
            statusDeviceDao.updateByPrimaryKey(target);
        } else {

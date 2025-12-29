@@ -16,6 +16,12 @@
       "message": null
     },
     {
+      "itemkey": "PRINTER_STATUS",
+      "value": "",
+      "timestamp": "20251229103859",
+      "message": null
+    },
+    {
       "itemkey": "PUSH_DISCONNECTED_COUNTS",
       "value": "0",
       "timestamp": "20251013064005",
