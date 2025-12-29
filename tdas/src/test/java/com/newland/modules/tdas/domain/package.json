@@ -11,8 +11,8 @@
     },
     {
       "itemkey": "STORAGE_MODULE_INFO",
-      "value": "{}",
-      "timestamp": "20251013064005",
+      "value": "{\"fwVersion\":\"0x0500000000000001\",\"lifeTime\":\"0x0b 0x02\",\"manuId\":\"0x000032\",\"manuName\":\"MMC16G\"}",
+      "timestamp": "20251229103859",
       "message": null
     },
     {
@@ -123,6 +123,7 @@
       "timestamp": "20251013064002",
       "message": null
     }
+
   ],
   "org.app": [
     {

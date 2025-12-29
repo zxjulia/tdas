@@ -228,10 +228,6 @@ public class StatusDevice {
             formatter = IntegerFmt.class, maxLen = 3)
     private Integer networkType;
 
-    @Column(name = "online_status")
-    @DevStatusAnnotation(uploadItem = "online_status", desc = "推送在线状态",
-            formatter = PushOnlineStatusFmt.class, maxLen = 0)
-    private Byte onlineStatus;
 
     @Column(name = "device_model")
     @DevStatusAnnotation(uploadItem = "device_model", desc = "终端型号",
@@ -407,20 +403,6 @@ public class StatusDevice {
     @Column(name = "wifi_connected_mac")
     private String wifiConnectedMac;
 
-    /**
-     * 厂家名称
-     */
-    @Column(name = "storage_manu_name")
-    private String storageManuName;
-
-    @Column(name="storage_manu_id")
-    private String storageManuId;
-
-    @Column(name="storage_fw_version")
-    private String storageFwVersion;
-
-    @Column(name="storage_life_time")
-    private String storageLifeTime;
 
     /**
      * 开发者模式
