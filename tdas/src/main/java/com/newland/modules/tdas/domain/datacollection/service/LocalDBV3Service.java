@@ -639,7 +639,9 @@ public class LocalDBV3Service {
         *
         */
        setStatusDevice(dataObj,  deviceInfo,target,deviceOnlineCfgVo, devSn);
-
+        if(StringUtils.isBlank(target.getDeviceModel())){
+            target.setDeviceModel(deviceInfo.getModelCode());
+        }
         //更新电池信息
         setBatteryInfo(target,batteryInfo);
 
