@@ -664,9 +664,7 @@ public class LocalDBV3Service {
         if (StringUtils.isNotBlank(target.getPrinterStatus()) && ("normal".equalsIgnoreCase(target.getPrinterStatus()))) {
            target.setPrinterStatus("0");
         }
-        if(StringUtils.isBlank(target.getDeviceModel())){
-            target.setDeviceModel(deviceInfo.getModelCode());
-        }
+
         target.setOrgId(deviceInfo.getOrgId());
 
         //安全模块状态信息
