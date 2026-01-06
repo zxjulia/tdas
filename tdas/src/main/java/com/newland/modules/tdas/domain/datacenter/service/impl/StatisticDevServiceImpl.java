@@ -65,12 +65,6 @@ public class StatisticDevServiceImpl implements StatisticDevService {
     @Autowired
     private DistributedLockHandler distributedLockHandler;
 
-    @Override
-    public OperatorModemVo summaryTrafficCount(String oid, String summaryDate) {
-        int tableHash = DatabaseTableSplit.getTableIndex(oid);
-        OperatorModemVo operatorModemVo = statisticDevDao.summaryTrafficCount(tableHash, oid, summaryDate);
-        return operatorModemVo;
-    }
 
     @Override
     public void syncDeviceInfo(String oid, DeviceInfoDto deviceInfoDto) {
@@ -155,15 +149,12 @@ public class StatisticDevServiceImpl implements StatisticDevService {
                     statusDevice.setContactCount(0);
                     statusDevice.setContactlessCount(0);
                     statusDevice.setSwipeCount(0);
-                    byte onlineStatus = 1;
-                    statusDevice.setOnlineStatus(onlineStatus);
+
                     statusDeviceDao.insert(statusDevice);
                 } else {
                     //若不是当天数据，则修改更新时间
                     if (statusDevice.getUpdEpochsecond() < DateUtils.getTodayStartTime()) {
                         statusDevice.setUpdEpochsecond(Instant.now().getEpochSecond());
-                        byte onlineStatus = 1;
-                        statusDevice.setOnlineStatus(onlineStatus);
                         statusDeviceDao.updateByPrimaryKey(statusDevice);
                     }
                 }
