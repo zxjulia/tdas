@@ -23,13 +23,35 @@ spring:
     url: jdbc:mysql://${database.ip-port}/${database.db}?userUnicode=true&useSSL=false&characterEncoding=UTF-8&allowMultiQueries=true
     username: ${database.username}
     password: ${database.password}
-    hikari:
-      minimum-idle: ${database.minimum-idle}
-      maximum-pool-size: ${database.maximum-pool-size}
-      pool-name: TomsHikariCP
-      max-lifetime: 1800000
-      connection-timeout: 30000
-      connection-test-query: select 1
+    type: com.alibaba.druid.pool.DruidDataSource
+    druid:
+      initial-size: ${database.minimum-idle}
+      min-idle: ${database.minimum-idle}
+      max-active: ${database.maximum-pool-size}
+      max-wait: 30000
+      useUnfairLock: true
+      min-evictable-idle-time-millis: 1800000
+      validation-query: SELECT 1
+      test-while-idle: true
+      test-on-borrow: false
+      test-on-return: false
+      pool-prepared-statements: true
+      max-pool-prepared-statement-per-connection-size: 20
+      filters: stat,wall
+      stat:
+        enabled: true
+        merge-sql: true
+        slow-sql-millis: 5000
+        log-slow-sql: true
+      web-stat-filter:
+        enabled: true
+        url-pattern: "/*"
+        exclusions: "*.js,*.gif,*.jpg,*.png,*.css,*.ico,/favicon.ico,/druid/*"
+      stat-view-servlet:
+        enabled: true
+        url-pattern: /druid/*
+        login-username: admin
+        login-password: admin
   messages:
     basename: i18n.messages
 logging:
