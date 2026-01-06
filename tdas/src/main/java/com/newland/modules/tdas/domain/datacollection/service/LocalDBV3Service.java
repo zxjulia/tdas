@@ -639,7 +639,9 @@ public class LocalDBV3Service {
         *
         */
        setStatusDevice(dataObj,  deviceInfo,target,deviceOnlineCfgVo, devSn);
-
+        if(StringUtils.isBlank(target.getDeviceModel())){
+            target.setDeviceModel(deviceInfo.getModelCode());
+        }
         //更新电池信息
         setBatteryInfo(target,batteryInfo);
 
@@ -662,9 +664,7 @@ public class LocalDBV3Service {
         if (StringUtils.isNotBlank(target.getPrinterStatus()) && ("normal".equalsIgnoreCase(target.getPrinterStatus()))) {
            target.setPrinterStatus("0");
         }
-        if(StringUtils.isBlank(target.getDeviceModel())){
-            target.setDeviceModel(deviceInfo.getModelCode());
-        }
+
         target.setOrgId(deviceInfo.getOrgId());
 
         //安全模块状态信息
@@ -681,6 +681,9 @@ public class LocalDBV3Service {
                ssid = ssid.substring(0, 14) + "..";
            }
            target.setSsid(HexUtils.toHexString(ssid.getBytes()));
+       }
+       if(StringUtils.isBlank(target.getPrinterStatus())){
+           target.setPrinterStatus(null);
        }
        if (target.getId() != null) {
            statusDeviceDao.updateByPrimaryKey(target);
