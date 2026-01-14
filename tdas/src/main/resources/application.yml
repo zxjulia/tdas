@@ -11,7 +11,7 @@ rocketmq:
     retry-next-server: false # 发送消息给 Broker 时，如果发送失败，是否重试另外一台 Broker 。默认为 false
 spring:
   profiles:
-    active: dev
+    active: test
   main:
     allow-bean-definition-overriding: true
   servlet:

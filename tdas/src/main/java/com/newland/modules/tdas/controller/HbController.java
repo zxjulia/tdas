@@ -1,28 +1,28 @@
 package com.newland.modules.tdas.controller;
 
+import com.newland.modules.tdas.domain.datacenter.dao.StatisticAppDao;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.newland.modules.tdas.domain.datacenter.dao.StatisticAppMonthDao;
 
+import java.util.List;
+
 @RestController
 public class HbController {
 
-    private final StatisticAppMonthDao statisticAppMonthDao;
 
-    public HbController(StatisticAppMonthDao statisticAppMonthDao) {
-        this.statisticAppMonthDao = statisticAppMonthDao;
+    private final StatisticAppDao statisticAppDao;
+
+    public HbController(StatisticAppDao statisticAppDao) {
+        this.statisticAppDao = statisticAppDao;
     }
 
-    @GetMapping("/xbb/{day}/{action}/{tableHash}")
-    public void hb(@PathVariable("day") String day, @PathVariable("action") String action, 
+    @GetMapping("/xbb/{day}/{tableHash}")
+    public void hb(@PathVariable("day") String day,
         @PathVariable("tableHash") int tableHash) {
-         if ("insert".equals(action)) {
-            statisticAppMonthDao.batchInsert(day, day.substring(0,6), tableHash);
-        }
-        else if ("update".equals(action)) {
-            statisticAppMonthDao.batchUpdate(day, day.substring(0,6), tableHash);
-        }
+        List<String> summaryDateList = com.newland.modules.tdas.utils.DateUtils.dayslist(day,1);
+        statisticAppDao.deleteByDay(tableHash,summaryDateList);
     }
 }
