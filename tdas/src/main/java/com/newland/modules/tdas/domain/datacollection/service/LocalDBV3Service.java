@@ -346,7 +346,9 @@ public class LocalDBV3Service {
             Long lastUploadTime = null;
             //存储终端状态
             StatusDevice statusDevice = saveStatusDevice(localData, deviceBindInfo, sn, batteryInfo,deviceOnlineCfgVo ,lastUploadTime);
-            lastUploadTime = statusDevice.getLastUpdateTime();
+            if(statusDevice != null) {
+                lastUploadTime = statusDevice.getLastUpdateTime();
+            }
 
             // 存储终端上送所在的小时信息
             deviceOnlineHourDetailService.saveOnlineHourDetail(deviceBindInfo, oid);
