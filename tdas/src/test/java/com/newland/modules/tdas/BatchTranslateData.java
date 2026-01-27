@@ -18,8 +18,8 @@ import java.util.Optional;
 
 public class BatchTranslateData {
     public static void main(String[] args) throws UnsupportedEncodingException {
-        String csvFile = "C:\\Users\\Administrator\\Desktop\\12.txt";
-        String sqlFilePath = "C:\\Users\\Administrator\\Desktop\\34.txt";
+        String csvFile = "C:\\Users\\Administrator\\Downloads\\N7B305542173.txt";
+        String sqlFilePath = "C:\\Users\\Administrator\\Desktop\\N7B305542173.txt";
 
         String line;
         String csvSplitBy = ",";

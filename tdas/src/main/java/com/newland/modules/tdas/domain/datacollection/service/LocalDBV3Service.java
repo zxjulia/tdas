@@ -24,10 +24,7 @@ import com.newland.modules.tdas.domain.datacenter.model.StatisticApp;
 import com.newland.modules.tdas.domain.datacenter.model.StatisticDev;
 import com.newland.modules.tdas.domain.datacenter.service.DeviceOnlineHourDetailService;
 import com.newland.modules.tdas.domain.datacenter.service.SystemParameterService;
-import com.newland.modules.tdas.domain.datacollection.dao.BatteryInfoDao;
-import com.newland.modules.tdas.domain.datacollection.dao.ExceptionInfoDao;
-import com.newland.modules.tdas.domain.datacollection.dao.StatusDeviceDao;
-import com.newland.modules.tdas.domain.datacollection.dao.StorageInfoHistoryDao;
+import com.newland.modules.tdas.domain.datacollection.dao.*;
 import com.newland.modules.tdas.domain.datacollection.dto.BatteryInfoTerminalDto;
 import com.newland.modules.tdas.domain.datacollection.dto.OtaDto;
 import com.newland.modules.tdas.domain.datacollection.dto.WifiConnectedDto;
@@ -80,7 +77,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
 @Service("localDBV3Service")
 public class LocalDBV3Service {
@@ -147,6 +143,9 @@ public class LocalDBV3Service {
 
     @Autowired
     private StorageInfoHistoryDao storageInfoHistoryDao;
+
+    @Autowired
+    private DeviceNetworkStatsService deviceNetworkStatsService;
 
     /**
      * 发送定位信息
@@ -289,11 +288,14 @@ public class LocalDBV3Service {
             systemParameterService.saveSystemParameter(systemParameter, sn, oid, deviceBindInfo);
             //发送数据给预警平台
             sendStatisticReport(localData, statisticDev, statusDevice, deviceBindInfo, trafficCellular,batteryInfo);
+            //保存终端网络统计数据
+            deviceNetworkStatsService.save(dataObj, oid);
         }finally {
             distributedLockHandler.freeLock(Const.DISTRIBUTED_LOCK_HEAD + dataObj.getOid()+dataObj.getSn());
         }
 
     }
+
 
 
 

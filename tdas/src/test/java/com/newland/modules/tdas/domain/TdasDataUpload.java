@@ -10,6 +10,7 @@ import com.newland.modules.tdas.domain.datacollection.entity.format.DevStatusFor
 import com.newland.modules.tdas.domain.datacollection.model.StatusDevice;
 import com.newland.modules.tdas.domain.datacollection.service.LocalDBService;
 import com.newland.modules.tdas.domain.datacollection.service.LocalDBV3Service;
+import com.newland.modules.tdas.utils.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.fty.web.base.util.JacksonUtil;
 import org.junit.Test;
@@ -20,6 +21,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.test.context.junit4.SpringRunner;
 
+import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.lang.reflect.Field;
 import java.net.URLDecoder;
@@ -249,7 +251,14 @@ public class TdasDataUpload {
                 "\t],\n" +
                 "\t\"org.custom\": []\n" +
                 "}";
-        localDBV3Service.saveRecord(oid, sn, content, "V2");
+
+        try {
+            content = FileUtils.getJsonString("D:\\git\\feature_modem\\module-tdas\\tdas\\src\\test\\java\\com\\newland\\modules\\tdas\\domain\\package.json");
+            localDBV3Service.saveRecord(oid, sn, content, "V2");
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
 
     }
 
