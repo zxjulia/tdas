@@ -101,4 +101,9 @@
         </if>
         where oid = #{oid} and dev_sn = #{devSn}
     </update>
+    <update id="updateUpdEpochsecond" >
+        update t_status_device
+        set upd_epochsecond = #{updEpochsecond}
+        where oid = #{oid} and dev_sn = #{devSn}
+    </update>
 </mapper>

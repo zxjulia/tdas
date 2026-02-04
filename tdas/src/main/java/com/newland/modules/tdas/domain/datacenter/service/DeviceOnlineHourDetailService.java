@@ -11,7 +11,7 @@ import java.util.List;
 public interface DeviceOnlineHourDetailService {
     void saveOnlineHourDetail(DeviceOnlineHourDetail deviceOnlineHourDetail);
 
-    void saveOnlineHourDetail(DeviceBindEntity entity, String oid);
+    void saveOnlineHourDetail(DeviceBindEntity entity, String oid,Long lastUploadTime);
 
     /**
      * 按 operatorId，orgId 统计指定某一个小时的终端在线数量

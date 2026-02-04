@@ -39,7 +39,7 @@ schedule:
   runbatch:
     cron:
       day-statistical: 0 08 18 * * ?
-      clear-table-statistical: 0 21 18 * * ?
+      clear-table-statistical: 0 06 9 * * ?
       host-name: SKY-20240401MLU
       hour-statistical: 0 5 0/1 * * ?
       hour-clear-table-statistical: 0 10 0/1 * * ?
@@ -56,7 +56,7 @@ tdas-properties:
     # t_statistic_dev 表数据保留时间，单位: 天
     statistic-dev: 180
     # t_statistic_app 表数据保留时间，单位: 天
-    statistic-app: 180
+    statistic-app: 24
     # t_statistic_dev_daily 表数据保留时间，单位: 天
     statistic-dev-daily: 200
     # t_statistic_dev_month 表数据保留时间，单位: 月

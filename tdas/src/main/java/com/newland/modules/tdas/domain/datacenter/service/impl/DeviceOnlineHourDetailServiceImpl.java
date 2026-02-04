@@ -23,6 +23,7 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 public class DeviceOnlineHourDetailServiceImpl implements DeviceOnlineHourDetailService {
@@ -41,37 +42,30 @@ public class DeviceOnlineHourDetailServiceImpl implements DeviceOnlineHourDetail
      */
     @Override
     public void saveOnlineHourDetail(DeviceOnlineHourDetail deviceOnlineHourDetail) {
-
         int tableHash = DatabaseTableSplit.getTableIndex(deviceOnlineHourDetail.getOid());
-        DeviceOnlineHourDetail existsRecord = deviceOnlineHourDetailDao.getByOnlineHourAndSn(tableHash, deviceOnlineHourDetail.getDevSn(), deviceOnlineHourDetail.getOnlineHour());
-        if(existsRecord != null) {
-            boolean needUpdate = false;
-            if(!existsRecord.getOperatorId().equals(deviceOnlineHourDetail.getOperatorId())) {
-                existsRecord.setOperatorId(deviceOnlineHourDetail.getOperatorId());
-                needUpdate = true;
-            }
-            if(!existsRecord.getOrgId().equals(deviceOnlineHourDetail.getOrgId())) {
-                existsRecord.setOrgId(deviceOnlineHourDetail.getOrgId());
-                needUpdate = true;
-            }
-            if(needUpdate) {
-                deviceOnlineHourDetailDao.updateByPrimaryKey(existsRecord);
-            }
-        } else {
-            deviceOnlineHourDetailDao.addRecord(tableHash, deviceOnlineHourDetail);
-        }
+        deviceOnlineHourDetailDao.addRecord(tableHash, deviceOnlineHourDetail);
     }
 
     @Override
-    public void saveOnlineHourDetail(DeviceBindEntity entity, String oid){
-        DeviceOnlineHourDetail detail = new DeviceOnlineHourDetail();
-        detail.setCreTime(Instant.now().getEpochSecond());
-        detail.setDevSn(entity.getDevSn());
-        detail.setOid(oid);
-        detail.setOperatorId(entity.getOperatorId());
-        detail.setOrgId(entity.getOrgId());
-        detail.setOnlineHour(DateUtils.formatDateTime(LocalDateTime.now(), DateUtils.DEFAULT_FMT_HOUR));
-        this.saveOnlineHourDetail(detail);
+    public void saveOnlineHourDetail(DeviceBindEntity entity, String oid, Long lastUploadTime){
+        boolean needToSync = !sameHourWithSystemHour(lastUploadTime);
+        if(needToSync) {
+            DeviceOnlineHourDetail detail = new DeviceOnlineHourDetail();
+            detail.setCreTime(Instant.now().getEpochSecond());
+            detail.setDevSn(entity.getDevSn());
+            detail.setOid(oid);
+            detail.setOperatorId(entity.getOperatorId());
+            detail.setOrgId(entity.getOrgId());
+            detail.setOnlineHour(DateUtils.formatDateTime(LocalDateTime.now(), DateUtils.DEFAULT_FMT_HOUR));
+            this.saveOnlineHourDetail(detail);
+        }
+    }
+
+    private boolean sameHourWithSystemHour(Long testHour){
+        if(testHour == null){
+            return true;
+        }
+        return Instant.now().getEpochSecond()/3600 == (Objects.isNull(testHour)?0:testHour)/3600;
     }
 
     @Override

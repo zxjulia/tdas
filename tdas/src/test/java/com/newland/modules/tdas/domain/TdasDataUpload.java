@@ -293,7 +293,7 @@ public class TdasDataUpload {
             "\t],\n" +
             "\t\"org.custom\": []\n" +
             "}";
-        content = FileUtils.getJsonString("src/test/java/com/newland/modules/tdas/domain/package2.json");
+        content = FileUtils.getJsonString("src/test/java/com/newland/modules/tdas/domain/package3.json");
         localDBV3Service.saveRecord(oid, sn, content, "V2");
 
     }

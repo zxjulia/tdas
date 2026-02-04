@@ -199,6 +199,12 @@
           "value": "android_system",
           "timestamp": "20251013064002",
           "message": null
+        },
+        {
+          "itemkey": "APP_USAGE_COUNTS",
+          "value": "200",
+          "timestamp": "20251013064005",
+          "message": null
         }
       ]
     },
@@ -228,6 +234,11 @@
           "value": "FlyDesk",
           "timestamp": "20251013064003",
           "message": null
+        }, {
+          "itemkey": "APP_USAGE_COUNTS",
+          "value": "200",
+          "timestamp": "20251013064005",
+          "message": null
         }
       ]
     },
@@ -236,7 +247,7 @@
       "statItems": [
         {
           "itemkey": "APP_USAGE_COUNTS",
-          "value": "24029",
+          "value": "24329",
           "timestamp": "20251013064005",
           "message": null
         },
@@ -281,12 +292,7 @@
     {
       "pckgName": "com.newland.batterymanagement",
       "statItems": [
-        {
-          "itemkey": "APP_USAGE_COUNTS",
-          "value": "470",
-          "timestamp": "20251013064006",
-          "message": null
-        },
+
         {
           "itemkey": "APP_VERSION_CODE",
           "value": "1",

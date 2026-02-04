@@ -196,7 +196,7 @@ public class LocalDBService {
             //保存终端统计状态项目
             StatisticDev statisticDev = saveStatisticDevice(localData, deviceBindInfo);
             // 存储终端上送所在的小时信息
-            deviceOnlineHourDetailService.saveOnlineHourDetail(deviceBindInfo, oid);
+            deviceOnlineHourDetailService.saveOnlineHourDetail(deviceBindInfo, oid, statusDevice.getLastUpdateTime());
             //保存应用统计数据
             saveStatisticApp(localData, deviceBindInfo, dataFrom);
             //保存系统参数
@@ -351,6 +351,7 @@ public class LocalDBService {
             target.setDevSn(dataObj.getSn());
         } else {
             BeanUtils.copyProperties(oldData, target);
+            target.setLastUpdateTime(oldData.getUpdEpochsecond());
         }
 
         target.setUpdEpochsecond(Instant.now().getEpochSecond());
