@@ -83,6 +83,16 @@
         limit 1
     </select>
 
+    <!-- 查找设备应用在某天的状态统计数据 -->
+    <select id="findAllStatisticApp"
+            resultType="com.newland.modules.tdas.domain.datacenter.model.StatisticApp">
+        select * from t_statistic_app${tableHash}
+        <where>
+            oid = #{oid}
+            and dev_sn = #{devSn}
+        </where>
+    </select>
+
     <!-- 查找设备应用最后一条的状态统计数据 -->
     <select id="findStatisticAppByPackageName"
             resultType="com.newland.modules.tdas.domain.datacenter.model.StatisticApp">

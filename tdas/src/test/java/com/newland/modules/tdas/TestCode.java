@@ -1,18 +1,10 @@
 package com.newland.modules.tdas;
 
-import ch.qos.logback.core.net.SyslogOutputStream;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.newland.modules.tdas.common.Const;
-import com.newland.modules.tdas.domain.datacollection.entity.DataObj;
-import com.newland.modules.tdas.domain.datacollection.entity.DataObjUtil;
-import com.newland.modules.tdas.domain.datacollection.entity.Item;
-import com.newland.modules.tdas.domain.datacollection.entity.annotation.DevStatusAnnotation;
-import com.newland.modules.tdas.domain.datacollection.entity.format.DevStatusFormatFactory;
-import com.newland.modules.tdas.domain.datacollection.model.StatusDevice;
-import com.newland.modules.tdas.utils.DateUtils;
-import org.apache.commons.lang3.StringUtils;
-import org.fty.web.base.util.JacksonUtil;
-import org.springframework.core.NestedExceptionUtils;
+
+
+import com.newland.modules.tdas.domain.datacollection.model.BatteryInfo;
+import com.newland.modules.tdas.utils.FieldTrimmer;
+
 
 import java.io.UnsupportedEncodingException;
 import java.lang.reflect.Field;
@@ -54,9 +46,14 @@ public class TestCode {
         //}
 //        String hour = DateUtils.format(DateUtils.DEFAULT_FMT_HOUR);
 //        System.out.println(hour);
-        Optional<Integer> optional = null;
-        if(optional.isPresent()){
-            System.out.println("99"+optional.get());
-        }
+//        Optional<Integer> optional = null;
+//        if(optional.isPresent()){
+//            System.out.println("99"+optional.get());
+//        }
+        BatteryInfo batteryInfo = new BatteryInfo();
+        batteryInfo.setHealthEnable("����������������������������������������������������������������");
+        batteryInfo = FieldTrimmer.trimFields(batteryInfo);
+        System.out.println(batteryInfo.getHealthEnable());
     }
+
 }

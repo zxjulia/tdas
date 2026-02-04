@@ -61,6 +61,7 @@ import com.newland.modules.tdas.properties.TdasProperties;
 import com.newland.modules.tdas.properties.TomsSystemConfiguration;
 import com.newland.modules.tdas.utils.BatterySetUtils;
 import com.newland.modules.tdas.utils.DateUtils;
+import com.newland.modules.tdas.utils.FieldTrimmer;
 import com.newland.modules.tdas.utils.JsonParse;
 import com.newland.modules.tdasapi.common.LocationSourceEnum;
 import com.newland.springcloud.rocketmq.starter.properties.AlarmConsumerProperties;
@@ -91,7 +92,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
-import java.util.stream.Collectors;
 
 @Service("localDBV3Service")
 public class LocalDBV3Service {
@@ -303,6 +303,10 @@ public class LocalDBV3Service {
             log.error("上送数据转换失败: {}", StringUtils.defaultString(content));
             return;
         }
+        if (StringUtils.isAnyBlank(dataObj.getOid(), dataObj.getSn())) {
+            log.error("No sn or oid");
+            return;
+        }
         if (StringUtils.isAnyBlank(oid, sn)) {
             log.error("No sn or oid");
             return;
@@ -318,7 +322,16 @@ public class LocalDBV3Service {
             return;
         }
         DataObj localData = filterData(dataObj);
-        DeviceOnlineCfgVo deviceOnlineCfgVo = operatorConfigApi.getEO14117Config(deviceBindInfo.getOperatorId(), sn);
+        DeviceOnlineCfgVo deviceOnlineCfgVo = null;
+        try {
+            deviceOnlineCfgVo = operatorConfigApi.getEO14117Config(deviceBindInfo.getOperatorId(), sn);
+        }catch (Exception e) {
+            log.error(NestedExceptionUtils.buildMessage("Does NOT find config of device", e));
+        }
+        if(deviceOnlineCfgVo == null){
+            log.error("Does NOT find config of device");
+            return;
+        }
 
         StatusDevice statusDevice = saveData(oid, sn,  dataFrom,dataObj,localData,deviceBindInfo,deviceOnlineCfgVo);
 
@@ -329,7 +342,6 @@ public class LocalDBV3Service {
 
     }
 
-    @Transactional
     public StatusDevice saveData(String oid, String sn, String dataFrom, DataObj dataObj, DataObj localData, DeviceBindEntity deviceBindInfo,DeviceOnlineCfgVo deviceOnlineCfgVo){
 
         Boolean lock = distributedLockHandler.tryLock(Const.DISTRIBUTED_LOCK_HEAD + dataObj.getOid()+dataObj.getSn(), Const.DISTRIBUTED_LOCK_TIME, Const.DISTRIBUTED_LOCK_TIME);
@@ -349,9 +361,8 @@ public class LocalDBV3Service {
             if(statusDevice != null) {
                 lastUploadTime = statusDevice.getLastUpdateTime();
             }
-
             // 存储终端上送所在的小时信息
-            deviceOnlineHourDetailService.saveOnlineHourDetail(deviceBindInfo, oid);
+            deviceOnlineHourDetailService.saveOnlineHourDetail(deviceBindInfo, oid, lastUploadTime);
             //保存终端统计状态项目
             StatisticDev statisticDev = saveStatisticDevice(localData, deviceBindInfo,lastUploadTime,deviceOnlineCfgVo);
             //保存应用统计数据
@@ -365,6 +376,8 @@ public class LocalDBV3Service {
             distributedLockHandler.freeLock(Const.DISTRIBUTED_LOCK_HEAD + dataObj.getOid()+dataObj.getSn());
         }
     }
+
+
 
     public void sendGeoLocation(DataObj dataObj,StatusDevice statusDevice, DeviceBindEntity deviceBindInfo, DeviceOnlineCfgVo deviceOnlineCfgVo){
         Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG",deviceOnlineCfgVo);
@@ -687,6 +700,7 @@ public class LocalDBV3Service {
        if(StringUtils.isBlank(target.getPrinterStatus())){
            target.setPrinterStatus(null);
        }
+       target.trimFields();
        if (target.getId() != null) {
            statusDeviceDao.updateByPrimaryKey(target);
        } else {
@@ -1032,7 +1046,7 @@ public class LocalDBV3Service {
                 statisticAppDao.updateStatisticApp(tableHash, statApp);
             }
         };
-
+        List<StatisticApp> statisticApps = statisticAppDao.findAllStatisticApp(tableHash, oid, sn);
         List<AppItem> appItemList = dataObj.getApps();
         for (AppItem appItem : appItemList) {
             String appVersion = appItem.getStatItems().stream()
@@ -1044,29 +1058,41 @@ public class LocalDBV3Service {
                     .findFirst()
                     .map(Item::getValue).orElse("0"));
             trafficCellularSum += trafficCellular;
-            StatisticApp statisticApp = statisticAppDao.findStatisticAppByPackageName(tableHash, oid, sn, appItem.getPckgName());
-            StatisticApp oldApp = statisticAppDao.findStatisticApp(tableHash, oid, sn, appItem.getPckgName(), appVersion, collectDate);
-            if (statisticApp == null || (oldApp == null && !collectDate.equals(statisticApp.getCollectionDate()))) {
+            StatisticApp statisticApp = findLatestDataByPackage(statisticApps, appItem.getPckgName());
+            if (statisticApp == null || (!collectDate.equals(statisticApp.getCollectionDate()))) {
                 //写表
                 saveAppItemConsumer.accept(statisticApp, appItem);
             } else {
-                if (oldApp == null) {
-                    oldApp = statisticApp;
-                } else {
-                    oldApp.setAppUsageFirst(statisticApp.getAppUsageFirst());
-                    oldApp.setAppUsageLast(statisticApp.getAppUsageLast());
-                    oldApp.setTrafficCellularFirst(statisticApp.getTrafficCellularFirst());
-                    oldApp.setTrafficCellularLast(statisticApp.getTrafficCellularLast());
-                    oldApp.setTrafficWifiFirst(statisticApp.getTrafficWifiFirst());
-                    oldApp.setTrafficWifiLast(statisticApp.getTrafficWifiLast());
-                    oldApp.setTrafficLanFirst(statisticApp.getTrafficLanFirst());
-                    oldApp.setTrafficLanLast(statisticApp.getTrafficLanLast());
-                }
+//                if (oldApp == null) {
+//                    oldApp = statisticApp;
+//                } else {
+//                    oldApp.setAppUsageFirst(statisticApp.getAppUsageFirst());
+//                    oldApp.setAppUsageLast(statisticApp.getAppUsageLast());
+//                    oldApp.setTrafficCellularFirst(statisticApp.getTrafficCellularFirst());
+//                    oldApp.setTrafficCellularLast(statisticApp.getTrafficCellularLast());
+//                    oldApp.setTrafficWifiFirst(statisticApp.getTrafficWifiFirst());
+//                    oldApp.setTrafficWifiLast(statisticApp.getTrafficWifiLast());
+//                    oldApp.setTrafficLanFirst(statisticApp.getTrafficLanFirst());
+//                    oldApp.setTrafficLanLast(statisticApp.getTrafficLanLast());
+//                }
                 //更新表
-                updateAppItemConsumer.accept(oldApp, appItem);
+                updateAppItemConsumer.accept(statisticApp, appItem);
             }
         }
         return trafficCellularSum;
+    }
+
+    public StatisticApp findLatestDataByPackage(List<StatisticApp> dataList,String packageName) {
+        if (dataList == null || packageName == null || dataList.isEmpty()) {
+            return null;
+        }
+
+        // 过滤出指定包名的数据，然后按收集日期降序排序，取第一个
+        return dataList.stream()
+            .filter(data -> packageName.equals(data.getAppPackageName()) &&
+                data.getCollectionDate() != null)
+            .max(Comparator.comparing(StatisticApp::getCollectionDate))
+            .orElse(null);
     }
 
     /**
@@ -1342,7 +1368,8 @@ public class LocalDBV3Service {
      *
      * @param dataObj
      */
-    private BatteryInfoTerminalDto  saveBatteryInfo(DataObj dataObj,DeviceBindEntity deviceBindInfo) {
+    @Transactional
+    public BatteryInfoTerminalDto  saveBatteryInfo(DataObj dataObj,DeviceBindEntity deviceBindInfo) {
 
         if (CollectionUtils.isEmpty(dataObj.getDevices())) {
             return null;
@@ -1448,6 +1475,7 @@ public class LocalDBV3Service {
                         }
                     }
                     target.setUpdTime(now);
+                    target = FieldTrimmer.trimFields(target);
                     if (target.getBatteryInfoId() != null) {
                         batteryInfoDao.updateByPrimaryKey(target);
                     } else {

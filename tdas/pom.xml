@@ -35,6 +35,8 @@
         <commons-lang.version>3.5</commons-lang.version>
         <commons-io.version>2.4</commons-io.version>
         <commons-collection.version>4.4</commons-collection.version>
+        <junit.version>4.13.2</junit.version>
+        <mockito.version>3.4.0</mockito.version>
     </properties>
 
     <dependencies>
@@ -228,7 +230,21 @@
             <artifactId>rest-api-interceptor</artifactId>
             <version>1.0.00-SNAPSHOT</version>
         </dependency>-->
+        <!-- JUnit 4 -->
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
 
+        <!-- Mockito with inline mock maker (包含所有依赖) -->
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-inline</artifactId>
+            <version>${mockito.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <dependencyManagement>
