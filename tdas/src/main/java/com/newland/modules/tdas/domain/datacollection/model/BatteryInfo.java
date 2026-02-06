@@ -214,10 +214,10 @@ public class BatteryInfo {
 
     /**
      * 充电保护是否开启
-0 关闭
-1 开启
-其他值不做设置；
-默认值 0。
+        0 关闭
+        1 开启
+        其他值不做设置；
+        默认值 0。
      */
     @Column(name = "`is_protection_enabled`")
     private Integer isProtectionEnabled;
@@ -269,6 +269,25 @@ public class BatteryInfo {
      */
     @Column(name = "battery_verified_state")
     private Integer batteryVerifiedState;
+
+    /**
+     * 电量状态
+     */
+    @Column(name = "battery_status")
+    private Integer batteryStatus;
+
+    /**
+     * 电池健康度
+     */
+    @Column(name = "battery_health")
+    private Integer batteryHealth;
+
+    /**
+     * 电池生产日期
+     */
+    @Column(name = "battery_production_date")
+    private String batteryProductionDate;
+
 
 
     /**
@@ -407,7 +426,7 @@ public class BatteryInfo {
      * 电池过压报警限制，单位mAh
      */
     @Column(name="over_curr_limit")
-    private String overCurrLimit;
+    private Integer overCurrLimit;
 
 
 

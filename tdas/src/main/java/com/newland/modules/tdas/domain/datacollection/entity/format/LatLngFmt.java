@@ -14,6 +14,9 @@ public class LatLngFmt implements DevStatusFormat<String, String> {
     //输出 12.123124,122.32423
     @Override
     public String format(String in, int maxLength) {
+        if(StringUtils.isBlank(in)){
+            return "";
+        }
         LatLngEntity latLngEntity = JacksonUtil.str2Obj(in, new TypeReference<LatLngEntity>() {});
         if(latLngEntity == null || StringUtils.isBlank(latLngEntity.getLat())
                 || StringUtils.isBlank(latLngEntity.getLng())){

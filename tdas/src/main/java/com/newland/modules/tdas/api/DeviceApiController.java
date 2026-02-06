@@ -11,6 +11,7 @@ import com.newland.modules.tdas.domain.datacollection.service.LocalDBService;
 import com.newland.modules.tdas.domain.datacollection.service.LocalDBV3Service;
 import com.newland.modules.tdas.domain.datacollection.service.StatusDeviceService;
 import com.newland.modules.tdasapi.dto.DeviceLocationModifyDto;
+import com.newland.modules.tdasapi.dto.DeviceRuntimeDto;
 import com.newland.modules.tdasapi.dto.OperatorModelTrendDto;
 import com.newland.modules.tdasapi.dto.SimSignalStrengthDto;
 import com.newland.modules.tdasapi.entity.*;
@@ -91,5 +92,15 @@ public class DeviceApiController {
         statusDeviceService.modifyDevLocation(deviceLocationModifyDto);
     }
 
+
+    /**
+     * 同步运行时数据
+     * @param deviceRuntimeDto
+     * @throws AppBizException
+     */
+    @PostMapping(value =  "/sync/runtime")
+    public void syncRuntime(@RequestBody DeviceRuntimeDto deviceRuntimeDto) throws AppBizException {
+        statusDeviceService.syncRuntimeInfo(deviceRuntimeDto);
+    }
 
 }

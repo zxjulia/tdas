@@ -2,6 +2,7 @@ package com.newland.modules.tdasapi.api;
 
 import com.github.pagehelper.PageInfo;
 import com.newland.modules.tdasapi.dto.DeviceLocationModifyDto;
+import com.newland.modules.tdasapi.dto.DeviceRuntimeDto;
 import com.newland.modules.tdasapi.dto.OperatorModelTrendDto;
 import com.newland.modules.tdasapi.entity.*;
 import org.fty.web.base.dao.Pageable;
@@ -45,6 +46,12 @@ public interface DeviceAnalyzeApi {
     @PostMapping(value = prefix + "/location/modify")
     void modifyDevLocation(@RequestBody DeviceLocationModifyDto deviceLocationModifyDto);
 
-
+    /**
+     * 同步运行时数据
+     * @param deviceRuntimeDto
+     * @throws AppBizException
+     */
+    @PostMapping(value =  prefix+"/sync/runtime")
+    public void syncRuntime(@RequestBody DeviceRuntimeDto deviceRuntimeDto) throws AppBizException;
 
 }

@@ -18,7 +18,7 @@
         <plugin type="tk.mybatis.mapper.generator.TemplateFilePlugin">
             <property name="baseMapper" value="DefaultMapper"/>
             <property name="targetProject" value="src/main/java"/>
-            <property name="targetPackage" value="com.newland.modules.tdas.domain.datacollection.dao"/>
+            <property name="targetPackage" value="com.newland.modules.tdas.domain.datacenter.dao"/>
             <property name="templatePath" value="generator/mapper.ftl"/>
             <property name="mapperSuffix" value="Dao"/>
             <property name="fileName" value="${tableClass.shortClassName}${mapperSuffix}.java"/>
@@ -27,8 +27,8 @@
         <!--生成mapper.xml-->
         <plugin type="tk.mybatis.mapper.generator.TemplateFilePlugin">
             <property name="targetProject" value="src/main/resources"/>
-            <property name="targetPackage" value="com/newland/modules/tdas/domain/datacollection/dao"/>
-            <property name="mapperPackage" value="com.newland.modules.tdas.domain.datacollection.dao"/>
+            <property name="targetPackage" value="com/newland/modules/tdas/domain/datacenter/dao"/>
+            <property name="mapperPackage" value="com.newland.modules.tdas.domain.datacenter.dao"/>
             <property name="templatePath" value="generator/mapperXml.ftl"/>
             <property name="mapperSuffix" value="Dao"/>
             <property name="fileName" value="${tableClass.shortClassName}${mapperSuffix}.xml"/>
@@ -40,9 +40,9 @@
                         password="woxs3WEXFai">
         </jdbcConnection>
 
-        <javaModelGenerator targetPackage="com.newland.modules.tdas.domain.datacollection.model" targetProject="src/main/java"/>
+        <javaModelGenerator targetPackage="com.newland.modules.tdas.domain.datacenter.model" targetProject="src/main/java"/>
 
-        <table tableName="t_device_network_stats_event">
+        <table tableName="t_device_network_stats">
             <generatedKey column="device_network_stats_id" sqlStatement="Mysql" identity="true"/>
             <domainObjectRenamingRule searchString="^T" replaceString=""/>
         </table>
