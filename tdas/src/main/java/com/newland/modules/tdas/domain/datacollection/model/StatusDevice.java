@@ -458,7 +458,7 @@ public class StatusDevice {
         this.simNum = simpleStringFmt.format(simNum, 32);
         this.simNum2= simpleStringFmt.format(simNum2, 32);
         this.wifiConnectedIp= simpleStringFmt.format(wifiConnectedIp, 64);
-        this.wifiConnectedMac= simpleStringFmt.format(simNum2, 64);
+        this.wifiConnectedMac= simpleStringFmt.format(wifiConnectedMac, 64);
         this.securityTamperReason = simpleStringFmt.format(securityTamperReason, 64);
     }
 }
