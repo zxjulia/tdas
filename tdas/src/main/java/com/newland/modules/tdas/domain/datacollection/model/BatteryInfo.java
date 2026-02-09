@@ -1,11 +1,13 @@
 package com.newland.modules.tdas.domain.datacollection.model;
 
 import com.newland.modules.tdas.domain.datacollection.entity.annotation.DevStatusAnnotation;
+import com.newland.modules.tdas.domain.datacollection.entity.format.FieldLength;
 import com.newland.modules.tdas.domain.datacollection.entity.format.IntegerFmt;
 import com.newland.modules.tdas.domain.datacollection.entity.format.LongFmt;
 import com.newland.modules.tdas.domain.datacollection.entity.format.SimpleStringFmt;
 import com.newland.modules.tdas.domain.datacollection.enums.AdapterDetectState;
 import lombok.Data;
+import org.fty.web.base.util.StringUtils;
 
 import javax.persistence.*;
 
@@ -20,7 +22,7 @@ public class BatteryInfo {
     /**
      * 电池
      */
-    @Column(name = "battery_sn")
+    @Column(name = "battery_sn",length = 32)
     private String batterySn;
     /**
      * 充放电状态
@@ -48,7 +50,7 @@ public class BatteryInfo {
 
     /**
      * 用户是否设置永不休眠；
-默认值 false。
+        默认值 false。
      */
     @Column(name = "`is_never_sleep`")
     private Integer isNeverSleep;
@@ -68,7 +70,7 @@ public class BatteryInfo {
     /**
      * 运营商oid
      */
-    @Column(name = "`oid`")
+    @Column(name = "`oid`",length = 64)
     private String oid;
 
     @Column(name = "`dev_sn`")
@@ -80,7 +82,7 @@ public class BatteryInfo {
     /**
      * 设备型号
      */
-    @Column(name = "`device_model`")
+    @Column(name = "`device_model`",length = 16)
     private String deviceModel;
 
     /**
@@ -136,19 +138,19 @@ public class BatteryInfo {
     /**
      * 复充档次对应的电量上限线配置。
      */
-    @Column(name = "`recharging_level_param`")
+    @Column(name = "`recharging_level_param`",length = 256)
     private String rechargingLevelParam;
 
     /**
      * 电池内阻异常报警参数。
      */
-    @Column(name = "`warning_internal_resistance_param`")
+    @Column(name = "`warning_internal_resistance_param`",length = 256)
     private String warningInternalResistanceParam;
 
     /**
      * 充电时间异常报警参数
      */
-    @Column(name = "`warning_charging_time_param`")
+    @Column(name = "`warning_charging_time_param`",length = 256)
     private String warningChargingTimeParam;
 
     /**
@@ -285,7 +287,7 @@ public class BatteryInfo {
     /**
      * 电池生产日期
      */
-    @Column(name = "battery_production_date")
+    @Column(name = "battery_production_date",length = 16)
     private String batteryProductionDate;
 
 
@@ -352,7 +354,7 @@ public class BatteryInfo {
     /**
      * 高低温内阻参数值
      */
-    @Column(name = "last_five_resistance")
+    @Column(name = "last_five_resistance",length = 128)
     private String lastFiveResistance;
 
     /**
@@ -364,20 +366,20 @@ public class BatteryInfo {
     /**
      * 压差大异常报警参数
      */
-    @Column(name = "volt_err_param")
+    @Column(name = "volt_err_param",length = 128)
     private String voltErrParam;
 
 
     /**
      * 带内置EEPROM的电池出厂使用时间报警参数
      */
-    @Column(name = "production_age_threshold")
+    @Column(name = "production_age_threshold",length = 16)
     private String productionAgeThreshold;
 
     /**
      * 带内置EEPROM的电池使用时间报警参数，时间格式：YY,YY
      */
-    @Column(name = "use_age_threshold")
+    @Column(name = "use_age_threshold",length = 16)
     private String useAgeThreshold;
 
     /**
@@ -402,7 +404,7 @@ public class BatteryInfo {
      * 电池出厂时间，时间格式 yyyy-MM-dd
      *
      */
-    @Column(name="battery_factory_start_time")
+    @Column(name="battery_factory_start_time",length = 16)
     private String batteryFactoryStartTime;
 
 
@@ -433,7 +435,7 @@ public class BatteryInfo {
     /**
      * 固件版本号
      */
-    @Column(name = "ota_version")
+    @Column(name = "ota_version",length = 64)
     private String otaVersion;
 
 
@@ -480,40 +482,40 @@ public class BatteryInfo {
     /**
      * 电池错误白名单，在白名单里的错误类型只统计不上报RED/YELLOW
      */
-    @Column(name = "health_white_list")
+    @Column(name = "health_white_list",length = 255)
     private String healthWhiteList;
 
 
     /**
      * 电池年龄检测功能开关
      */
-    @Column(name = "age_err_enable")
+    @Column(name = "age_err_enable",length = 16)
     private String ageErrEnable;
 
 
     /**
      * 内阻大检测功能开关
      */
-    @Column(name = "resistance_err_enable")
+    @Column(name = "resistance_err_enable",length = 16)
     private String resistanceErrEnable;
 
     /**
      * 电池衰减检测功能开关
      */
-    @Column(name = "bat_attenuation_enable")
+    @Column(name = "bat_attenuation_enable",length = 16)
     private String batAttenuationEnable;
 
     /**
      * 压差大检测功能开关
      */
-    @Column(name = "volt_diff_err_enable")
+    @Column(name = "volt_diff_err_enable",length = 16)
     private String voltDiffErrEnable;
 
 
     /**
      * 电池健康总开关，开关电池健康模块步骤较多为异步操作，可以间隔一秒后获取开关状态
      */
-    @Column(name = "health_enable")
+    @Column(name = "health_enable",length = 16)
     private String healthEnable;
 
 

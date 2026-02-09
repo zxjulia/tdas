@@ -103,18 +103,18 @@ public class ScheduleJobs {
             statisticOperatorMerchantDailyDao.batchInsert(collectionDate, tableHash);
         }
 
-        for(int i=0; i<16;i++){
-            int tableHash = i;
-            try {
-                //汇总设备应用月统计数据
-                statisticAppMonthDao.batchInsert(collectionDate, collectionDate.substring(0, 6), tableHash);
-                statisticAppMonthDao.batchUpdate(collectionDate, collectionDate.substring(0, 6), tableHash);
-            }catch (Exception e){
-                log.info("汇总设备应用月统计数据失败,表:{},日期:{}", tableHash, collectionDate);
-                log.info(e.getMessage());
-            }
-
-        }
+//        for(int i=0; i<16;i++){
+//            int tableHash = i;
+//            try {
+//                //汇总设备应用月统计数据
+//                statisticAppMonthDao.batchInsert(collectionDate, collectionDate.substring(0, 6), tableHash);
+//                statisticAppMonthDao.batchUpdate(collectionDate, collectionDate.substring(0, 6), tableHash);
+//            }catch (Exception e){
+//                log.info("汇总设备应用月统计数据失败,表:{},日期:{}", tableHash, collectionDate);
+//                log.info(e.getMessage());
+//            }
+//
+//        }
 
         //查询所有运营商
         NlPageInfo<OperatorEntity> operatorPageInfo = remoteOperatorApiService.query(null, null, null, 1, null, null, 0, 800);

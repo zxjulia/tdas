@@ -3,13 +3,11 @@ package com.newland.modules.tdas.domain.datacollection.model;
 import com.newland.modules.tdas.domain.datacollection.entity.annotation.DevStatusAnnotation;
 import com.newland.modules.tdas.domain.datacollection.entity.format.*;
 import lombok.Data;
+import org.fty.web.base.util.StringUtils;
 import tk.mybatis.mapper.annotation.KeySql;
 import tk.mybatis.mapper.code.IdentityDialect;
 
-import javax.persistence.Column;
-import javax.persistence.Id;
-import javax.persistence.Table;
-import javax.persistence.Transient;
+import javax.persistence.*;
 
 @Table(name = "t_status_device")
 @Data
@@ -448,5 +446,19 @@ public class StatusDevice {
     @Transient
     private Long lastUpdateTime;
 
-
+    // 在保存前截取
+    @PrePersist
+    @PreUpdate
+    public void trimFields() {
+        SimpleStringFmt simpleStringFmt = new SimpleStringFmt();
+        this.imei = simpleStringFmt.format(imei, 32);
+        this.imei2 = simpleStringFmt.format(imei2, 32);
+        this.simCardSn = simpleStringFmt.format(simCardSn, 32);
+        this.simCardSn2 = simpleStringFmt.format(simCardSn2, 32);
+        this.simNum = simpleStringFmt.format(simNum, 32);
+        this.simNum2= simpleStringFmt.format(simNum2, 32);
+        this.wifiConnectedIp= simpleStringFmt.format(wifiConnectedIp, 64);
+        this.wifiConnectedMac= simpleStringFmt.format(wifiConnectedMac, 64);
+        this.securityTamperReason = simpleStringFmt.format(securityTamperReason, 64);
+    }
 }
