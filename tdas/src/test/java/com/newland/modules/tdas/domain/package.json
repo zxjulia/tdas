@@ -51,6 +51,7 @@
       "timestamp": "20251013064005",
       "message": null
     },
+    {"itemkey":"WIFI_CONNECTED","value":"{\"ssid\":\"APPDEV-01-2.4G\",\"mac\":\"e4:4e:12:ae:ff:9f\",\"signalStrength\":\"89\",\"ip\":\"�����������������������������������192.168.5.176\"}","timestamp":"20260122164656","message":null},
     {
       "itemkey": "HARDWARE_CONFIG",
       "value": "0003010210",
@@ -97,6 +98,12 @@
       "itemkey": "NETWORK_TYPE",
       "value": "1",
       "timestamp": "20251013064004",
+      "message": null
+    },
+    {
+      "itemkey": "DEFAULT_APN",
+      "value": "OTT.IOT.ATTMEX.MX󓁅R_LOGIN=89664",
+      "timestamp": "20260205003308",
       "message": null
     },
     {

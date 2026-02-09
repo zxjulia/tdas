@@ -167,6 +167,10 @@ public class LocalDBService {
             log.error("上送数据转换失败: {}", StringUtils.defaultString(content));
             return;
         }
+        if (StringUtils.isAnyBlank(dataObj.getOid(), dataObj.getSn())) {
+            log.error("No sn or oid");
+            return;
+        }
         if (StringUtils.isAnyBlank(oid, sn)) {
             log.error("No sn or oid");
             return;
