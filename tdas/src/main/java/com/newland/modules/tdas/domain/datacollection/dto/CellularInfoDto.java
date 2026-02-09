@@ -17,5 +17,7 @@ public class CellularInfoDto {
 
     private DataStallEventDto dataStallEvent;
 
+    private ModemAssertEventItemDto modemAssertEventItem;
+
     private EventDto event;
 }
