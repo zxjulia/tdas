@@ -25,6 +25,7 @@ import javax.servlet.http.HttpServletRequest;
 import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
 import java.security.PublicKey;
+import java.util.Optional;
 
 /**
  * Accept the data which is send from terminal
@@ -74,6 +75,8 @@ public class TdasDataUploadV3Controller {
         String timestamp = request.getHeader("X-TDAS-TIME");
         String signature = request.getHeader("X-TDAS-AUTH");
         String authalg = request.getHeader(Const.header.authalg);
+        String clientSubjectDn = Optional.ofNullable(request.getHeader(Const.header.clientSubjectDn)).orElse("");
+        String clientCert = Optional.ofNullable(request.getHeader(Const.header.clientCert)).orElse("");
         data = URLDecoder.decode(data, "utf-8");
         Boolean lock = distributedLockHandler.tryLock(DISTRIBUTED_LOCK_HEAD_V3 + oid+sn, Const.DISTRIBUTED_WAIT_TIME, Const.DISTRIBUTED_LOCK_TIME);
         if(!lock){
@@ -83,7 +86,7 @@ public class TdasDataUploadV3Controller {
             return PreviousResult.OK();
         }
         try {
-            if (!checkAuth(timestamp, oid, sn, DSN, data, signature, authalg)) {
+            if (!checkAuth(timestamp, oid, sn, DSN, data, signature, authalg,clientSubjectDn,clientCert)) {
                 log.error("Signature is wrong.");
                 throw new PreviousTdasRuntimeException(Const.PreviousCode.SIGN_ERROR, "Signature is wrong");
             }
@@ -104,7 +107,7 @@ public class TdasDataUploadV3Controller {
 
     }
 
-    private boolean checkAuth(String timestamp, String oid, String sn, String DSN, String data, String authCode, String authalg) {
+    private boolean checkAuth(String timestamp, String oid, String sn, String DSN, String data, String authCode, String authalg,String clientSubjectDn,String clientCert) {
         long ONE_DAY = 24 * 60 * 60 * 1000;
         StringBuilder sb = new StringBuilder();
         if(StringUtils.isNotBlank(DSN)){

@@ -42,4 +42,6 @@ public interface StatusDeviceDao extends org.fty.web.base.dao.DefaultMapper<Stat
                                               @Param("oid")String oid);
 
     void updateLatlng(@Param("devSn")String devSn,@Param("oid")String oid,@Param("latLng")String latLng,@Param("lastValidGpsTime") Long lastValidGpsTime,@Param("gpsStatus")Integer gpsStatus);
+
+    void updateUpdEpochsecond(@Param("updEpochsecond")Long updEpochsecond,@Param("devSn")String devSn,@Param("oid")String oid);
 }

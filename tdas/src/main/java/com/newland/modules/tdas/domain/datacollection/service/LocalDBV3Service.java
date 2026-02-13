@@ -61,6 +61,7 @@ import com.newland.modules.tdas.properties.TdasProperties;
 import com.newland.modules.tdas.properties.TomsSystemConfiguration;
 import com.newland.modules.tdas.utils.BatterySetUtils;
 import com.newland.modules.tdas.utils.DateUtils;
+import com.newland.modules.tdas.utils.FieldTrimmer;
 import com.newland.modules.tdas.utils.JsonParse;
 import com.newland.modules.tdasapi.common.LocationSourceEnum;
 import com.newland.springcloud.rocketmq.starter.properties.AlarmConsumerProperties;
@@ -91,7 +92,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
-import java.util.stream.Collectors;
 
 @Service("localDBV3Service")
 public class LocalDBV3Service {
@@ -321,9 +321,18 @@ public class LocalDBV3Service {
             return;
         }
         DataObj localData = filterData(dataObj);
-        DeviceOnlineCfgVo deviceOnlineCfgVo = operatorConfigApi.getEO14117Config(deviceBindInfo.getOperatorId(), sn);
+        DeviceOnlineCfgVo deviceOnlineCfgVo = null;
+        try {
+            deviceOnlineCfgVo = operatorConfigApi.getEO14117Config(deviceBindInfo.getOperatorId(), sn);
+        }catch (Exception e) {
+            log.error(NestedExceptionUtils.buildMessage("Does NOT find config of device", e));
+        }
+        if(deviceOnlineCfgVo == null){
+            log.error("Does NOT find config of device");
+            return;
+        }
 
-        StatusDevice statusDevice = saveData(oid, sn,  dataFrom,dataObj,localData,deviceBindInfo);
+        StatusDevice statusDevice = saveData(oid, sn,  dataFrom,dataObj,localData,deviceBindInfo,deviceOnlineCfgVo);
 
         //提取定位信息，发送 地理围栏 服务
         sendGeoLocation(dataObj, statusDevice, deviceBindInfo, deviceOnlineCfgVo);
@@ -332,15 +341,13 @@ public class LocalDBV3Service {
 
     }
 
-    @Transactional
-    public StatusDevice saveData(String oid, String sn, String dataFrom, DataObj dataObj, DataObj localData, DeviceBindEntity deviceBindInfo){
+    public StatusDevice saveData(String oid, String sn, String dataFrom, DataObj dataObj, DataObj localData, DeviceBindEntity deviceBindInfo,DeviceOnlineCfgVo deviceOnlineCfgVo){
 
         Boolean lock = distributedLockHandler.tryLock(Const.DISTRIBUTED_LOCK_HEAD + dataObj.getOid()+dataObj.getSn(), Const.DISTRIBUTED_LOCK_TIME, Const.DISTRIBUTED_LOCK_TIME);
         if(!lock){
             log.debug("Operator[{}] device[{}] has sync data.",dataObj.getOid(),dataObj.getSn());
         }
         try {
-            DeviceOnlineCfgVo deviceOnlineCfgVo = operatorConfigApi.getEO14117Config(deviceBindInfo.getOperatorId(), sn);
             BatteryInfoTerminalDto batteryInfo = null;
             if(tomsSystemConfiguration.getBattery() == Const.VLDSTATE_VALID) {
                 //存储电池信息
@@ -350,12 +357,11 @@ public class LocalDBV3Service {
             Long lastUploadTime = null;
             //存储终端状态
             StatusDevice statusDevice = saveStatusDevice(localData, deviceBindInfo, sn, batteryInfo,deviceOnlineCfgVo ,lastUploadTime);
-            lastUploadTime = statusDevice.getLastUpdateTime();
-            //提取定位信息，发送 地理围栏 服务
-            Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG");
-
+            if(statusDevice != null) {
+                lastUploadTime = statusDevice.getLastUpdateTime();
+            }
             // 存储终端上送所在的小时信息
-            deviceOnlineHourDetailService.saveOnlineHourDetail(deviceBindInfo, oid);
+            deviceOnlineHourDetailService.saveOnlineHourDetail(deviceBindInfo, oid, lastUploadTime);
             //保存终端统计状态项目
             StatisticDev statisticDev = saveStatisticDevice(localData, deviceBindInfo,lastUploadTime,deviceOnlineCfgVo);
             //保存应用统计数据
@@ -364,11 +370,16 @@ public class LocalDBV3Service {
             systemParameterService.saveSystemParameter(dataObj, sn, oid, deviceBindInfo);
             //发送数据给预警平台
             sendStatisticReport(localData, statisticDev, statusDevice, deviceBindInfo, trafficCellular,batteryInfo,deviceOnlineCfgVo);
+            //保存终端网络统计数据
+            deviceNetworkStatsService.save(dataObj, oid, deviceOnlineCfgVo);
+
             return statusDevice;
         }finally {
             distributedLockHandler.freeLock(Const.DISTRIBUTED_LOCK_HEAD + dataObj.getOid()+dataObj.getSn());
         }
     }
+
+
 
     public void sendGeoLocation(DataObj dataObj,StatusDevice statusDevice, DeviceBindEntity deviceBindInfo, DeviceOnlineCfgVo deviceOnlineCfgVo){
         Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG",deviceOnlineCfgVo);
@@ -645,7 +656,9 @@ public class LocalDBV3Service {
         *
         */
        setStatusDevice(dataObj,  deviceInfo,target,deviceOnlineCfgVo, devSn);
-
+        if(StringUtils.isBlank(target.getDeviceModel())){
+            target.setDeviceModel(deviceInfo.getModelCode());
+        }
         //更新电池信息
         setBatteryInfo(target,batteryInfo);
 
@@ -668,9 +681,7 @@ public class LocalDBV3Service {
         if (StringUtils.isNotBlank(target.getPrinterStatus()) && ("normal".equalsIgnoreCase(target.getPrinterStatus()))) {
            target.setPrinterStatus("0");
         }
-        if(StringUtils.isBlank(target.getDeviceModel())){
-            target.setDeviceModel(deviceInfo.getModelCode());
-        }
+
         target.setOrgId(deviceInfo.getOrgId());
 
         //安全模块状态信息
@@ -688,6 +699,10 @@ public class LocalDBV3Service {
            }
            target.setSsid(HexUtils.toHexString(ssid.getBytes()));
        }
+       if(StringUtils.isBlank(target.getPrinterStatus())){
+           target.setPrinterStatus(null);
+       }
+       target.trimFields();
        if (target.getId() != null) {
            statusDeviceDao.updateByPrimaryKey(target);
        } else {
@@ -1033,7 +1048,7 @@ public class LocalDBV3Service {
                 statisticAppDao.updateStatisticApp(tableHash, statApp);
             }
         };
-
+        List<StatisticApp> statisticApps = statisticAppDao.findAllStatisticApp(tableHash, oid, sn);
         List<AppItem> appItemList = dataObj.getApps();
         for (AppItem appItem : appItemList) {
             String appVersion = appItem.getStatItems().stream()
@@ -1045,29 +1060,41 @@ public class LocalDBV3Service {
                     .findFirst()
                     .map(Item::getValue).orElse("0"));
             trafficCellularSum += trafficCellular;
-            StatisticApp statisticApp = statisticAppDao.findStatisticAppByPackageName(tableHash, oid, sn, appItem.getPckgName());
-            StatisticApp oldApp = statisticAppDao.findStatisticApp(tableHash, oid, sn, appItem.getPckgName(), appVersion, collectDate);
-            if (statisticApp == null || (oldApp == null && !collectDate.equals(statisticApp.getCollectionDate()))) {
+            StatisticApp statisticApp = findLatestDataByPackage(statisticApps, appItem.getPckgName());
+            if (statisticApp == null || (!collectDate.equals(statisticApp.getCollectionDate()))) {
                 //写表
                 saveAppItemConsumer.accept(statisticApp, appItem);
             } else {
-                if (oldApp == null) {
-                    oldApp = statisticApp;
-                } else {
-                    oldApp.setAppUsageFirst(statisticApp.getAppUsageFirst());
-                    oldApp.setAppUsageLast(statisticApp.getAppUsageLast());
-                    oldApp.setTrafficCellularFirst(statisticApp.getTrafficCellularFirst());
-                    oldApp.setTrafficCellularLast(statisticApp.getTrafficCellularLast());
-                    oldApp.setTrafficWifiFirst(statisticApp.getTrafficWifiFirst());
-                    oldApp.setTrafficWifiLast(statisticApp.getTrafficWifiLast());
-                    oldApp.setTrafficLanFirst(statisticApp.getTrafficLanFirst());
-                    oldApp.setTrafficLanLast(statisticApp.getTrafficLanLast());
-                }
+//                if (oldApp == null) {
+//                    oldApp = statisticApp;
+//                } else {
+//                    oldApp.setAppUsageFirst(statisticApp.getAppUsageFirst());
+//                    oldApp.setAppUsageLast(statisticApp.getAppUsageLast());
+//                    oldApp.setTrafficCellularFirst(statisticApp.getTrafficCellularFirst());
+//                    oldApp.setTrafficCellularLast(statisticApp.getTrafficCellularLast());
+//                    oldApp.setTrafficWifiFirst(statisticApp.getTrafficWifiFirst());
+//                    oldApp.setTrafficWifiLast(statisticApp.getTrafficWifiLast());
+//                    oldApp.setTrafficLanFirst(statisticApp.getTrafficLanFirst());
+//                    oldApp.setTrafficLanLast(statisticApp.getTrafficLanLast());
+//                }
                 //更新表
-                updateAppItemConsumer.accept(oldApp, appItem);
+                updateAppItemConsumer.accept(statisticApp, appItem);
             }
         }
         return trafficCellularSum;
+    }
+
+    public StatisticApp findLatestDataByPackage(List<StatisticApp> dataList,String packageName) {
+        if (dataList == null || packageName == null || dataList.isEmpty()) {
+            return null;
+        }
+
+        // 过滤出指定包名的数据，然后按收集日期降序排序，取第一个
+        return dataList.stream()
+            .filter(data -> packageName.equals(data.getAppPackageName()) &&
+                data.getCollectionDate() != null)
+            .max(Comparator.comparing(StatisticApp::getCollectionDate))
+            .orElse(null);
     }
 
     /**
@@ -1343,7 +1370,8 @@ public class LocalDBV3Service {
      *
      * @param dataObj
      */
-    private BatteryInfoTerminalDto  saveBatteryInfo(DataObj dataObj,DeviceBindEntity deviceBindInfo) {
+    @Transactional
+    public BatteryInfoTerminalDto  saveBatteryInfo(DataObj dataObj,DeviceBindEntity deviceBindInfo) {
 
         if (CollectionUtils.isEmpty(dataObj.getDevices())) {
             return null;
@@ -1449,6 +1477,7 @@ public class LocalDBV3Service {
                         }
                     }
                     target.setUpdTime(now);
+                    target = FieldTrimmer.trimFields(target);
                     if (target.getBatteryInfoId() != null) {
                         batteryInfoDao.updateByPrimaryKey(target);
                     } else {
@@ -1501,6 +1530,7 @@ public class LocalDBV3Service {
      * @param batteryInfo
      */
     private void initBatteryStatus(BatteryInfo batteryInfo){
+
         batteryInfo.setRedWarnedTime(null);
         batteryInfo.setRedWarned(null);
         batteryInfo.setYellowWarned(null);
@@ -1685,11 +1715,12 @@ public class LocalDBV3Service {
     private void setStorageModuleInfo(Item storageModuleInfoItem,StatusDevice statusDevice){
         if(storageModuleInfoItem != null && StringUtils.isNotBlank(storageModuleInfoItem.getValue())){
             StorageModuleInfo storageModuleInfo =  new Gson().fromJson(storageModuleInfoItem.getValue(),StorageModuleInfo.class);
+            StorageInfoHistory storageInfoHistoryOld = storageInfoHistoryDao.selectByDevSn(statusDevice.getOid(),statusDevice.getDevSn());
             //存储模块信息 若有有数据变更，就记录到历史数据中
-            if(!StringUtils.equals(statusDevice.getStorageManuName(),storageModuleInfo.getManuName())||
-                !StringUtils.equals(statusDevice.getStorageManuId(),storageModuleInfo.getManuId())||
-                !StringUtils.equals(statusDevice.getStorageFwVersion(),storageModuleInfo.getFwVersion())||
-                !StringUtils.equals(statusDevice.getStorageLifeTime(),storageModuleInfo.getLifeTime())){
+            if(storageInfoHistoryOld == null ||!StringUtils.equals(storageInfoHistoryOld.getManuName(),storageModuleInfo.getManuName())||
+                !StringUtils.equals(storageInfoHistoryOld.getManuId(),storageModuleInfo.getManuId())||
+                !StringUtils.equals(storageInfoHistoryOld.getFwVersion(),storageModuleInfo.getFwVersion())||
+                !StringUtils.equals(storageInfoHistoryOld.getLifeTime(),storageModuleInfo.getLifeTime())){
                 StorageInfoHistory storageInfoHistory = new StorageInfoHistory();
                 storageInfoHistory.setDevSn(statusDevice.getDevSn());
                 storageInfoHistory.setOid(statusDevice.getOid());
@@ -1702,11 +1733,6 @@ public class LocalDBV3Service {
                 storageInfoHistory.setCreTime(Instant.now().getEpochSecond());
                 storageInfoHistoryDao.insert(storageInfoHistory);
             }
-            statusDevice.setStorageManuName(storageModuleInfo.getManuName());
-            statusDevice.setStorageManuId(storageModuleInfo.getManuId());
-            statusDevice.setStorageFwVersion(storageModuleInfo.getFwVersion());
-            statusDevice.setStorageLifeTime(storageModuleInfo.getLifeTime());
-
         }
     }
 }

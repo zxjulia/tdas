@@ -1,0 +1,120 @@
+profile.env: dev
+database:
+  ip-port: toms.opennl.com:48007
+  db: datacenter-mars
+  username: dev_user
+  password: Newland123
+  minimum-idle: 3
+  maximum-pool-size: 3
+
+spring:
+  #  cloud:
+  #    nacos:
+  #      discovery:
+  #        server-addr: 121.36.19.208:8848  ##注册中心
+  #      config:
+  #        server-addr: 121.36.19.208:8848  ##配置中心
+  #        file-extension: yml
+  redis:
+    database: 2                                               # Redis数据库索引（默认为0）
+    host: toms.opennl.com                                      # Redis服务器地址
+    port: 7480                                                # Redis服务器连接端口
+    password: riverGotoSee121                                         # Redis服务器连接密码（默认为空）
+    jedis:
+      pool:
+        max-idle: 5 # 连接池中的最大空闲连接
+        max-wait: 1000ms # 连接池最大阻塞等待时间（使用负值表示没有限制）
+        min-idle: 2 # 连接池中的最小空闲连接
+        timeout: 0
+        max-active: 10
+  main:
+    allow-bean-definition-overriding: true
+
+logger:
+  path: D:/logs/tdas
+  trace: open
+
+
+schedule:
+  runbatch:
+    cron:
+      day-statistical: 0 08 18 * * ?
+      clear-table-statistical: 0 06 9 * * ?
+      host-name: SKY-20240401MLU
+      hour-statistical: 0 5 0/1 * * ?
+      hour-clear-table-statistical: 0 10 0/1 * * ?
+device:
+  fixKey: 25UHXevyH2udtI1tILTrow==
+  delta:
+    seconds: 600
+
+tdas-properties:
+  spec-treat-unit-dev-flg:
+    - A10
+    - A12
+  data-retention-time:
+    # t_statistic_dev 表数据保留时间，单位: 天
+    statistic-dev: 180
+    # t_statistic_app 表数据保留时间，单位: 天
+    statistic-app: 24
+    # t_statistic_dev_daily 表数据保留时间，单位: 天
+    statistic-dev-daily: 200
+    # t_statistic_dev_month 表数据保留时间，单位: 月
+    statistic-dev-month: 7
+  date-range: 3
+  exception-warn-list:
+    - module-code : PRINTER_STATUS
+      exception-code :
+        - 4
+        - 112
+        - 1024
+  exception-list:
+    - code : large_voltage_difference
+      value : 100001
+    - code : small_capacity
+      value : 100002 100003 100008 100009
+    - code : high_internal_resistance
+      value : 100004 100005 100012 100013
+    - code: overvoltage_and_overcurrent
+      value: 100006 100007
+    - code: cycle_count_exceeded_limit
+      value: 100015 100016
+    - code: low_electricity_meter
+      value: 100017 100018
+    - code: illegal_battery_sn
+      value: 100019
+
+toms-system-config:
+  battery : 1
+rocketmq:
+  producer:
+    endpoints: 192.168.33.192:9887
+    max-attempts: 1
+    ssl-enabled: false
+
+message-queue:
+  enable: false
+mq:
+  geo-consumer:
+    endpoint: ${rocketmq.producer.endpoints}
+    topic: TOMS_BUSINESS_DATA
+    consumer-group: GEO_CONSUMER
+    tags:
+      - name: location
+        consumption-thread-count: 18
+  tdas-consumer:
+    endpoint: ${rocketmq.producer.endpoints}
+    topic: TOMS_BUSINESS_DATA
+    consumer-group: TDAS_CONSUMER
+    tags:
+      - name: deviceinfo
+        consumption-thread-count: 18
+  alarm-consumer:
+    endpoint: ${rocketmq.producer.endpoints}
+    topic: TOMS_BUSINESS_DATA
+    consumer-group: ALARM_CONSUMER
+    tags:
+      - name: alarmreport
+        consumption-thread-count: 30
+
+

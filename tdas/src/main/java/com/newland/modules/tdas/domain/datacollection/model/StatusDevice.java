@@ -3,13 +3,11 @@ package com.newland.modules.tdas.domain.datacollection.model;
 import com.newland.modules.tdas.domain.datacollection.entity.annotation.DevStatusAnnotation;
 import com.newland.modules.tdas.domain.datacollection.entity.format.*;
 import lombok.Data;
+import org.fty.web.base.util.StringUtils;
 import tk.mybatis.mapper.annotation.KeySql;
 import tk.mybatis.mapper.code.IdentityDialect;
 
-import javax.persistence.Column;
-import javax.persistence.Id;
-import javax.persistence.Table;
-import javax.persistence.Transient;
+import javax.persistence.*;
 
 @Table(name = "t_status_device")
 @Data
@@ -228,10 +226,6 @@ public class StatusDevice {
             formatter = IntegerFmt.class, maxLen = 3)
     private Integer networkType;
 
-    @Column(name = "online_status")
-    @DevStatusAnnotation(uploadItem = "online_status", desc = "推送在线状态",
-            formatter = PushOnlineStatusFmt.class, maxLen = 0)
-    private Byte onlineStatus;
 
     @Column(name = "device_model")
     @DevStatusAnnotation(uploadItem = "device_model", desc = "终端型号",
@@ -407,20 +401,6 @@ public class StatusDevice {
     @Column(name = "wifi_connected_mac")
     private String wifiConnectedMac;
 
-    /**
-     * 厂家名称
-     */
-    @Column(name = "storage_manu_name")
-    private String storageManuName;
-
-    @Column(name="storage_manu_id")
-    private String storageManuId;
-
-    @Column(name="storage_fw_version")
-    private String storageFwVersion;
-
-    @Column(name="storage_life_time")
-    private String storageLifeTime;
 
     /**
      * 开发者模式
@@ -466,5 +446,19 @@ public class StatusDevice {
     @Transient
     private Long lastUpdateTime;
 
-
+    // 在保存前截取
+    @PrePersist
+    @PreUpdate
+    public void trimFields() {
+        SimpleStringFmt simpleStringFmt = new SimpleStringFmt();
+        this.imei = simpleStringFmt.format(imei, 32);
+        this.imei2 = simpleStringFmt.format(imei2, 32);
+        this.simCardSn = simpleStringFmt.format(simCardSn, 32);
+        this.simCardSn2 = simpleStringFmt.format(simCardSn2, 32);
+        this.simNum = simpleStringFmt.format(simNum, 32);
+        this.simNum2= simpleStringFmt.format(simNum2, 32);
+        this.wifiConnectedIp= simpleStringFmt.format(wifiConnectedIp, 64);
+        this.wifiConnectedMac= simpleStringFmt.format(simNum2, 64);
+        this.securityTamperReason = simpleStringFmt.format(securityTamperReason, 64);
+    }
 }

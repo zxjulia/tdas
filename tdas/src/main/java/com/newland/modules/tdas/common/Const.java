@@ -48,6 +48,8 @@ public class Const {
         public static final String authalg = "x-authalg";
         //v4
         public static final String clientSubjectDn = "x-client-subject-dn";
+
+        public static final String clientCert= "x-client-cert-fp";
     }
 
     public static class SignType {

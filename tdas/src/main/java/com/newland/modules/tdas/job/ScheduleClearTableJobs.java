@@ -73,7 +73,8 @@ public class ScheduleClearTableJobs {
         }
         // 清理 t_statistic_dev 和 t_statistic_app 表
         try{
-            this.clearStatisticDevAndApp();
+            this.clearStatisticDev();
+            this.clearStatisticApp();
         } catch (Exception e) {
             log.error(e.getMessage(), e);
         }
@@ -135,16 +136,28 @@ public class ScheduleClearTableJobs {
             statisticDevDailyDao.deleteByDay(summaryDateList,i);
         }
     }
-    private void clearStatisticDevAndApp() {
+    private void clearStatisticDev() {
         LocalDateTime dateTime = DateUtils.wholeDay();
         log.info("clearTable======== [{}]定时清除表数据任务触发!", dateTime);
-        LocalDateTime yesterday = DateUtils.daysDelta(-10);
+        LocalDateTime yesterday = DateUtils.daysDelta(-tdasProperties.getDataRetentionTime().getStatisticDev());
         String collectionDate = DateUtils.format(yesterday, "yyyyMMdd");
         List<String> summaryDateList = com.newland.modules.tdas.utils.DateUtils.dayslist(collectionDate,tdasProperties.getDateRange());
 
         for (int i = 0; i < 16; i++) {
             int tableHash = i;
             statisticDevDao.deleteByDay(tableHash, summaryDateList);
+        }
+    }
+
+    private void clearStatisticApp() {
+        LocalDateTime dateTime = DateUtils.wholeDay();
+        log.info("clearTable======== [{}]定时清除表数据任务触发!", dateTime);
+        LocalDateTime yesterday = DateUtils.daysDelta(-tdasProperties.getDataRetentionTime().getStatisticApp());
+        String collectionDate = DateUtils.format(yesterday, "yyyyMMdd");
+        List<String> summaryDateList = com.newland.modules.tdas.utils.DateUtils.dayslist(collectionDate,tdasProperties.getDateRange());
+
+        for (int i = 0; i < 16; i++) {
+            int tableHash = i;
             statisticAppDao.deleteByDay(tableHash, summaryDateList);
         }
     }

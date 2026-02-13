@@ -27,6 +27,7 @@ import org.apache.ibatis.javassist.bytecode.stackmap.BasicBlock;
 import org.checkerframework.checker.units.qual.A;
 import org.fty.web.base.dao.DatabaseTableSplit;
 import org.fty.web.base.distributed.DistributedLockHandler;
+import org.fty.web.base.util.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.stereotype.Service;
@@ -59,21 +60,19 @@ public class StatisticDevServiceImpl implements StatisticDevService {
     private RemoteEstateDeviceApi remoteEstateDeviceApi;
     @Autowired
     private OrganizationApiService organizationApiService;
-		@Autowired
-		private DeviceOnlineHourDetailService deviceOnlineHourDetailService;
+    @Autowired
+    private DeviceOnlineHourDetailService deviceOnlineHourDetailService;
 
     @Autowired
     private DistributedLockHandler distributedLockHandler;
 
-    @Override
-    public OperatorModemVo summaryTrafficCount(String oid, String summaryDate) {
-        int tableHash = DatabaseTableSplit.getTableIndex(oid);
-        OperatorModemVo operatorModemVo = statisticDevDao.summaryTrafficCount(tableHash, oid, summaryDate);
-        return operatorModemVo;
-    }
 
     @Override
     public void syncDeviceInfo(String oid, DeviceInfoDto deviceInfoDto) {
+        if(oid == null || deviceInfoDto == null|| StringUtils.isBlank(deviceInfoDto.getDevSn())){
+            log.error("Operator[{}] device[{}] param error.",oid,deviceInfoDto!=null?deviceInfoDto.getDevSn():null);
+            return;
+        }
         int tableHash = DatabaseTableSplit.getTableIndex(oid);
         String collectDate = DateUtils.zeroZoneDate();
         Boolean lock = distributedLockHandler.tryLock(Const.DISTRIBUTED_LOCK_HEAD + oid+deviceInfoDto.getDevSn(), Const.DISTRIBUTED_WAIT_TIME, Const.DISTRIBUTED_LOCK_TIME);
@@ -82,8 +81,9 @@ public class StatisticDevServiceImpl implements StatisticDevService {
             return;
         }
         try {
-            StatisticDev statisticDev = statisticDevDao.findStatisticDev(tableHash, oid, deviceInfoDto.getDevSn(), collectDate);
-            if (statisticDev == null) {
+            List<String> dayList = DateUtils.dayslist(collectDate, 2);
+            StatisticDev lastRecord = statisticDevDao.findStatisticDevByDevSn(tableHash, oid, deviceInfoDto.getDevSn(),dayList);
+            if (lastRecord == null || !collectDate.equals(lastRecord.getCollectionDate())) {
                 DeviceBindEntity deviceBindInfo = null;
                 try {
                     deviceBindInfo = remoteEstateDeviceApi.getDeviceBindInfo(deviceInfoDto.getDevSn(), oid);
@@ -95,56 +95,34 @@ public class StatisticDevServiceImpl implements StatisticDevService {
                     log.error("Does NOT find ORGID binding of device");
                     return;
                 }
-                statisticDev = new StatisticDev();
+                StatisticDev statisticDev = new StatisticDev();
                 statisticDev.setOid(oid);
                 statisticDev.setDevSn(deviceInfoDto.getDevSn());
-                statisticDev.setOrgId(deviceBindInfo.getOrgId() != null ? deviceBindInfo.getOrgId(): -1);
+                statisticDev.setOrgId(deviceBindInfo.getOrgId() != null ? deviceBindInfo.getOrgId() : -1);
                 statisticDev.setMerchantId(deviceBindInfo.getMerchantId() != null ? deviceBindInfo.getMerchantId() : -1L);
                 statisticDev.setOs(deviceBindInfo.getOs());
                 statisticDev.setModelCode(deviceBindInfo.getModelCode());
                 statisticDev.setResellerId(-1L);
-                statisticDev.setContactCountFirst(Const.DEFAULT_NULL_NUMBER);
-                statisticDev.setContactCountLast(Const.DEFAULT_NULL_NUMBER);
-
-                statisticDev.setContactlessCountFirst(Const.DEFAULT_NULL_NUMBER);
-                statisticDev.setContactlessCountLast(Const.DEFAULT_NULL_NUMBER);
-
-                statisticDev.setPrintCountFirst(Const.DEFAULT_NULL_NUMBER);
-                statisticDev.setPrintCountLast(Const.DEFAULT_NULL_NUMBER);
-
-                statisticDev.setPrintMetersCountFirst(Const.DEFAULT_NULL_NUMBER);
-                statisticDev.setPrintMetersCountLast(Const.DEFAULT_NULL_NUMBER);
-
-                statisticDev.setSwipCountFirst(Const.DEFAULT_NULL_NUMBER);
-                statisticDev.setSwipCountLast(Const.DEFAULT_NULL_NUMBER);
-                statisticDev.setDeviceUpTimeToday(Const.DEFAULT_NULL_NUMBER);
-                statisticDev.setDeviceUpTimeHistory(Const.DEFAULT_NULL_NUMBER);
                 statisticDev.setCollectionDate(collectDate);
-                // 因为此同步功能中终端没有送大数信息，往统计表中插入数据时所有的统计项值的 first 字段都会是 0 ，导致计算错误
-                // 这里取上一条记录的统计项的 last 值,作为本次需要插入的记录的 first 值和 last 值。
-                List<String> dayList = DateUtils.dayslist(collectDate, 2);
-                StatisticDev lastRecord = statisticDevDao.findStatisticDevByDevSn(tableHash, oid, deviceInfoDto.getDevSn(),dayList);
-                if(lastRecord != null) {
-                    statisticDev.setContactCountFirst(lastRecord.getContactCountLast());
-                    statisticDev.setContactCountLast(lastRecord.getContactCountLast());
+                if(lastRecord == null) {
+                    setInitialStatistics(statisticDev);
 
-                    statisticDev.setContactlessCountFirst(lastRecord.getContactlessCountLast());
-                    statisticDev.setContactlessCountLast(lastRecord.getContactlessCountLast());
-
-                    statisticDev.setPrintCountFirst(lastRecord.getPrintCountLast());
-                    statisticDev.setPrintCountLast(lastRecord.getPrintCountLast());
-
-                    statisticDev.setPrintMetersCountFirst(lastRecord.getPrintMetersCountLast());
-                    statisticDev.setPrintMetersCountLast(lastRecord.getPrintMetersCountLast());
-
-                    statisticDev.setSwipCountFirst(lastRecord.getSwipCountLast());
-                    statisticDev.setSwipCountLast(lastRecord.getSwipCountLast());
-
-                    statisticDev.setDeviceUpTimeToday(lastRecord.getDeviceUpTimeHistory());
-                    statisticDev.setDeviceUpTimeHistory(lastRecord.getDeviceUpTimeHistory());
+                }else{
+                    // 因为此同步功能中终端没有送大数信息，往统计表中插入数据时所有的统计项值的 first 字段都会是 0 ，导致计算错误
+                    // 这里取上一条记录的统计项的 last 值,作为本次需要插入的记录的 first 值和 last 值。
+                    setStatisticsFromLastRecord(statisticDev,lastRecord);
                 }
+
                 statisticDevDao.saveStatisticDev(tableHash, statisticDev);
                 StatusDevice statusDevice = statusDeviceDao.findDeviceStatus(deviceInfoDto.getDevSn(), oid);
+                //上一次上送时间
+                Long lastUploadTime = null;
+                //存储终端状态
+                if(statusDevice != null) {
+                    lastUploadTime = statusDevice.getUpdEpochsecond();
+                }
+                // 存储终端上送所在的小时信息
+                deviceOnlineHourDetailService.saveOnlineHourDetail(deviceBindInfo, oid, lastUploadTime);
                 if (statusDevice == null) {
                     statusDevice = new StatusDevice();
                     statusDevice.setDevSn(deviceInfoDto.getDevSn());
@@ -155,23 +133,62 @@ public class StatisticDevServiceImpl implements StatisticDevService {
                     statusDevice.setContactCount(0);
                     statusDevice.setContactlessCount(0);
                     statusDevice.setSwipeCount(0);
-                    byte onlineStatus = 1;
-                    statusDevice.setOnlineStatus(onlineStatus);
+
                     statusDeviceDao.insert(statusDevice);
                 } else {
-                    //若不是当天数据，则修改更新时间
-                    if (statusDevice.getUpdEpochsecond() < DateUtils.getTodayStartTime()) {
-                        statusDevice.setUpdEpochsecond(Instant.now().getEpochSecond());
-                        byte onlineStatus = 1;
-                        statusDevice.setOnlineStatus(onlineStatus);
-                        statusDeviceDao.updateByPrimaryKey(statusDevice);
-                    }
+                    statusDeviceDao.updateUpdEpochsecond(Instant.now().getEpochSecond(),deviceInfoDto.getDevSn(),oid);
                 }
-        }
+            }
 
         }finally {
             distributedLockHandler.freeLock(Const.DISTRIBUTED_LOCK_HEAD + oid+deviceInfoDto.getDevSn());
         }
+    }
+
+    /**
+     * 设置初始统计值
+     */
+    private void setInitialStatistics(StatisticDev statisticDev) {
+        statisticDev.setContactCountFirst(Const.DEFAULT_NULL_NUMBER);
+        statisticDev.setContactCountLast(Const.DEFAULT_NULL_NUMBER);
+
+        statisticDev.setContactlessCountFirst(Const.DEFAULT_NULL_NUMBER);
+        statisticDev.setContactlessCountLast(Const.DEFAULT_NULL_NUMBER);
+
+        statisticDev.setPrintCountFirst(Const.DEFAULT_NULL_NUMBER);
+        statisticDev.setPrintCountLast(Const.DEFAULT_NULL_NUMBER);
+
+        statisticDev.setPrintMetersCountFirst(Const.DEFAULT_NULL_NUMBER);
+        statisticDev.setPrintMetersCountLast(Const.DEFAULT_NULL_NUMBER);
+
+        statisticDev.setSwipCountFirst(Const.DEFAULT_NULL_NUMBER);
+        statisticDev.setSwipCountLast(Const.DEFAULT_NULL_NUMBER);
+
+        statisticDev.setDeviceUpTimeToday(Const.DEFAULT_NULL_NUMBER);
+        statisticDev.setDeviceUpTimeHistory(Const.DEFAULT_NULL_NUMBER);
+    }
+
+    /**
+     * 从上一记录设置统计值
+     */
+    private void setStatisticsFromLastRecord(StatisticDev statisticDev, StatisticDev lastRecord) {
+        statisticDev.setContactCountFirst(lastRecord.getContactCountLast());
+        statisticDev.setContactCountLast(lastRecord.getContactCountLast());
+
+        statisticDev.setContactlessCountFirst(lastRecord.getContactlessCountLast());
+        statisticDev.setContactlessCountLast(lastRecord.getContactlessCountLast());
+
+        statisticDev.setPrintCountFirst(lastRecord.getPrintCountLast());
+        statisticDev.setPrintCountLast(lastRecord.getPrintCountLast());
+
+        statisticDev.setPrintMetersCountFirst(lastRecord.getPrintMetersCountLast());
+        statisticDev.setPrintMetersCountLast(lastRecord.getPrintMetersCountLast());
+
+        statisticDev.setSwipCountFirst(lastRecord.getSwipCountLast());
+        statisticDev.setSwipCountLast(lastRecord.getSwipCountLast());
+
+        statisticDev.setDeviceUpTimeToday(lastRecord.getDeviceUpTimeHistory());
+        statisticDev.setDeviceUpTimeHistory(lastRecord.getDeviceUpTimeHistory());
     }
 
     @Override

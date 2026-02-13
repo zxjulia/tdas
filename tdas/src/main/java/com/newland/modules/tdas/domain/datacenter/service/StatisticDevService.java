@@ -12,7 +12,7 @@ import java.util.List;
 
 public interface StatisticDevService {
 
-    OperatorModemVo summaryTrafficCount(String oid, String summaryDate);
+
 
     /**
      * 同步终端信息

@@ -10,9 +10,21 @@
       "message": null
     },
     {
+      "itemkey": "CELLULAR_STATISTICS",
+      "message": null,
+      "timestamp": "20260211160711",
+      "value": "{\"sn\":\"NEC200064073\",\"imei\":\"861534072000423\",\"model\":\"S30\",\"moduleManufacturer\":\"NEWLAND\",\"moduleModel\":\"YS110EM\",\"yearNum\":\"2026\",\"weekNum\":\"1\",\"cellularInfoArrays\":{\"basicDeviceSimNetworkInfo\":{\"baseband\":\"NL01.01.006\",\"startDate\":\"20251229\",\"endDate\":\"20260104\",\"bootDuration\":\"604800\",\"simStatus\":\"1\",\"imsi\":\"460001*********\",\"iccid\":\"898600**************\",\"apnName\":\"3gnet\",\"rplmn\":\"46001\"},\"registeredNetworkTechRatio\":{\"lteDuration\":\"482945\",\"umtsDuration\":\"76320\",\"gsmDuration\":\"22482\",\"apmDuration\":\"23053\",\"lteRatio\":\"79.85%\",\"umtsRatio\":\"12.62%\",\"gsmRatio\":\"3.72%\",\"apmRatio\":\"3.81%\"},\"event\":{\"itemNum\":\"4\",\"items\":[{\"eventType\":\"attachRejectEvent\",\"apnName\":\"cmnet\",\"cause\":\"2\",\"countNum\":\"2\"},{\"eventType\":\"attachRejectEvent\",\"apnName\":\"ctwap\",\"cause\":\"3\",\"countNum\":\"3\"},{\"eventType\":\"pdnRejectEvent\",\"apnName\":\"3gwap\",\"cause\":\"8\",\"countNum\":\"1\"},{\"eventType\":\"pdnRejectEvent\",\"apnName\":\"3gnet\",\"cause\":\"24\",\"countNum\":\"2\"}]},\"oosEvent\":{\"oosNum\":\"1\",\"oosMtbf\":\"168\"},\"dataStallEvent\":{\"dataStallNum\":\"1\",\"datastallMtbf\":\"168\"},\"modemAssertEvent\":{\"itemNum\":\"2\",\"items\":[{\"eventType\":\"modem_assert\",\"cause\":\"191\",\"countNum\":\"2\"},{\"eventType\":\"mpss_fatal\",\"cause\":\"411\",\"countNum\":\"1\"}],\"modemAssertMtbf\":\"56\"}}}"
+    },
+    {
       "itemkey": "STORAGE_MODULE_INFO",
-      "value": "{}",
-      "timestamp": "20251013064005",
+      "value": "{\"fwVersion\":\"0x0500000000000001\",\"lifeTime\":\"0x0b 0x02\",\"manuId\":\"0x000032\",\"manuName\":\"MMC16G\"}",
+      "timestamp": "20251229103859",
+      "message": null
+    },
+    {
+      "itemkey": "PRINTER_STATUS",
+      "value": "",
+      "timestamp": "20251229103859",
       "message": null
     },
     {
@@ -123,6 +135,7 @@
       "timestamp": "20251013064002",
       "message": null
     }
+
   ],
   "org.app": [
     {
@@ -192,6 +205,12 @@
           "value": "android_system",
           "timestamp": "20251013064002",
           "message": null
+        },
+        {
+          "itemkey": "APP_USAGE_COUNTS",
+          "value": "200",
+          "timestamp": "20251013064005",
+          "message": null
         }
       ]
     },
@@ -221,6 +240,11 @@
           "value": "FlyDesk",
           "timestamp": "20251013064003",
           "message": null
+        }, {
+          "itemkey": "APP_USAGE_COUNTS",
+          "value": "200",
+          "timestamp": "20251013064005",
+          "message": null
         }
       ]
     },
@@ -229,7 +253,7 @@
       "statItems": [
         {
           "itemkey": "APP_USAGE_COUNTS",
-          "value": "24029",
+          "value": "24329",
           "timestamp": "20251013064005",
           "message": null
         },
@@ -274,12 +298,7 @@
     {
       "pckgName": "com.newland.batterymanagement",
       "statItems": [
-        {
-          "itemkey": "APP_USAGE_COUNTS",
-          "value": "470",
-          "timestamp": "20251013064006",
-          "message": null
-        },
+
         {
           "itemkey": "APP_VERSION_CODE",
           "value": "1",
@@ -429,6 +448,5 @@
       ]
     }
   ],
-  "org.custom": [],
-  "org.statistics": {"sn":"NEC200064073","imei":"861534072000423","model":"S30","moduleManufacturer":"NEWLAND","moduleModel":"YS110EM","yearNum":"2026","weekNum":"1","cellularInfoArrays":{"basicDeviceSimNetworkInfo":{"baseband":"NL01.01.006","startDate":"20251229","endDate":"20260104","bootDuration":"604800","simStatus":"1","imsi":"460001*********","iccid":"898600**************","apnName":"3gnet","rplmn":"46001"},"registeredNetworkTechRatio":{"lteDuration":"482945","umtsDuration":"76320","gsmDuration":"22482","apmDuration":"23053","lteRatio":"79.85%","umtsRatio":"12.62%","gsmRatio":"3.72%","apmRatio":"3.81%"},"event":{"itemNum":"4","items":[{"eventType":"attachRejectEvent","apnName":"cmnet","cause":"2","countNum":"2"},{"eventType":"attachRejectEvent","apnName":"ctwap","cause":"3","countNum":"3"},{"eventType":"pdnRejectEvent","apnName":"3gwap","cause":"8","countNum":"1"},{"eventType":"pdnRejectEvent","apnName":"3gnet","cause":"24","countNum":"2"}]},"oosEvent":{"oosNum":"1","oosMtbf":"168"},"dataStallEvent":{"dataStallNum":"1","datastallMtbf":"168"},"modemAssertEvent":{"itemNum":"2","items":[{"eventType":"modem_assert","cause":"191","countNum":"2"},{"eventType":"mpss_fatal","cause":"411","countNum":"1"}],"modemAssertMtbf":"56"}}}
+  "org.custom": []
 }

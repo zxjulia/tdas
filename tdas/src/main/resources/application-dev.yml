@@ -39,6 +39,7 @@ schedule:
   runbatch:
     cron:
       day-statistical: 0 52 11 * * ?
+      modem-statistical: 0 21 0 * * ?
       clear-table-statistical: 0 47 2 * * ?
       host-name: SKY-20240401MLU
       hour-statistical: 0 5 0/1 * * ?

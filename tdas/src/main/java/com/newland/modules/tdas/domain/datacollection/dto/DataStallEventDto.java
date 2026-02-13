@@ -10,8 +10,8 @@ import lombok.Data;
 @Data
 public class DataStallEventDto {
 
-    private Long dataStallNum;
+    private Integer dataStallNum;
 
-    private Long datastallMtbf;
+    private Integer dataStallMtbf;
 
 }

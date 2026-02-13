@@ -4,7 +4,7 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.newland.modules.tdas.domain.datacollection.dao.DeviceNetworkStatsEventDao">
     <insert id="saveBatch" parameterType="java.util.List">
-        INSERT INTO `datacenter-mars`.t_device_network_stats_event
+        INSERT INTO t_device_network_stats_event
         (oid,dev_sn, imei, device_model, module_manufacturer, module_model, year_num, year_week, week_num, event_type, apn_name, cause, count_num, cre_time, upd_time)
         values
         <foreach collection="list" item="deviceNetworkStatsEvent" index="index" separator=",">

@@ -35,10 +35,16 @@
         <commons-lang.version>3.5</commons-lang.version>
         <commons-io.version>2.4</commons-io.version>
         <commons-collection.version>4.4</commons-collection.version>
+        <junit.version>4.13.2</junit.version>
+        <mockito.version>3.4.0</mockito.version>
     </properties>
 
     <dependencies>
-
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>druid-spring-boot-starter</artifactId>
+            <version>1.2.27</version>
+        </dependency>
 <!--        <dependency>-->
 <!--            <groupId>org.apache.rocketmq</groupId>-->
 <!--            <artifactId>rocketmq-v5-client-spring-boot-starter</artifactId>-->
@@ -102,7 +108,7 @@
         <dependency>
             <groupId>com.newland.modules</groupId>
             <artifactId>estate-query-api</artifactId>
-            <version>2.3.08-SNAPSHOT</version>
+            <version>2.5.05-SNAPSHOT</version>
         </dependency>
 
         <dependency>
@@ -224,7 +230,21 @@
             <artifactId>rest-api-interceptor</artifactId>
             <version>1.0.00-SNAPSHOT</version>
         </dependency>-->
+        <!-- JUnit 4 -->
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
 
+        <!-- Mockito with inline mock maker (包含所有依赖) -->
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-inline</artifactId>
+            <version>${mockito.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <dependencyManagement>
@@ -238,7 +258,58 @@
             </dependency>
         </dependencies>
     </dependencyManagement>
-
+<profiles>
+    <profile>
+        <id>smartdoc</id>
+        <build>
+            <resources>
+                <resource>
+                    <directory>src/main/resources</directory>
+                    <filtering>true</filtering>
+                </resource>
+            </resources>
+            <plugins>
+                <!-- smart-doc -->
+                <plugin>
+                    <groupId>com.github.shalousun</groupId>
+                    <artifactId>smart-doc-maven-plugin</artifactId>
+                    <version>2.2.7</version>
+                    <configuration>
+                        <!--指定生成文档的使用的配置文件,配置文件放在自己的项目中-->
+                        <configFile>./src/main/resources/smart-doc.json</configFile>
+                        <!--指定项目名称-->
+                        <projectName>tomsclient-service</projectName>
+                        <!--smart-doc实现自动分析依赖树加载第三方依赖的源码，如果一些框架依赖库加载不到导致报错，这时请使用excludes排除掉-->
+                        <excludes>
+                            <!--格式为：groupId:artifactId;参考如下-->
+                            <!--                        <exclude>com.alibaba:fastjson</exclude>-->
+                        </excludes>
+                        <!--自1.0.8版本开始，插件提供includes支持,配置了includes后插件会按照用户配置加载而不是自动加载，因此使用时需要注意-->
+                        <!--smart-doc能自动分析依赖树加载所有依赖源码，原则上会影响文档构建效率，因此你可以使用includes来让插件加载你配置的组件-->
+                        <includes>
+                            <!--格式为：groupId:artifactId;参考如下-->
+                            <!--也可以支持正则式如：com.alibaba:.* -->
+                            <include>org.fty.web:base</include>
+                            <include>com.newland.modules.tomsclient:tomsclient-service</include>
+                        </includes>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <!--如果不需要在执行编译时启动smart-doc，则将phase注释掉-->
+                            <phase>compile</phase>
+                            <goals>
+                                <!--smart-doc提供了html、openapi、markdown等goal，可按需配置-->
+                                <goal>html</goal>
+                                <goal>postman</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
+            </plugins>
+        </build>
+    </profile>
+    
+</profiles>
     <build>
         <resources>
             <resource>
@@ -283,42 +354,6 @@
                         <version>2.3.23</version>
                     </dependency>
                 </dependencies>
-            </plugin>
-            <!-- smart-doc -->
-            <plugin>
-                <groupId>com.github.shalousun</groupId>
-                <artifactId>smart-doc-maven-plugin</artifactId>
-                <version>2.2.7</version>
-                <configuration>
-                    <!--指定生成文档的使用的配置文件,配置文件放在自己的项目中-->
-                    <configFile>./src/main/resources/smart-doc.json</configFile>
-                    <!--指定项目名称-->
-                    <projectName>tomsclient-service</projectName>
-                    <!--smart-doc实现自动分析依赖树加载第三方依赖的源码，如果一些框架依赖库加载不到导致报错，这时请使用excludes排除掉-->
-                    <excludes>
-                        <!--格式为：groupId:artifactId;参考如下-->
-                        <!--                        <exclude>com.alibaba:fastjson</exclude>-->
-                    </excludes>
-                    <!--自1.0.8版本开始，插件提供includes支持,配置了includes后插件会按照用户配置加载而不是自动加载，因此使用时需要注意-->
-                    <!--smart-doc能自动分析依赖树加载所有依赖源码，原则上会影响文档构建效率，因此你可以使用includes来让插件加载你配置的组件-->
-                    <includes>
-                        <!--格式为：groupId:artifactId;参考如下-->
-                        <!--也可以支持正则式如：com.alibaba:.* -->
-                        <include>org.fty.web:base</include>
-                        <include>com.newland.modules.tomsclient:tomsclient-service</include>
-                    </includes>
-                </configuration>
-                <executions>
-                    <execution>
-                        <!--如果不需要在执行编译时启动smart-doc，则将phase注释掉-->
-                        <phase>compile</phase>
-                        <goals>
-                            <!--smart-doc提供了html、openapi、markdown等goal，可按需配置-->
-                            <goal>html</goal>
-                            <goal>postman</goal>
-                        </goals>
-                    </execution>
-                </executions>
             </plugin>
         </plugins>
     </build>

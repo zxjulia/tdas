@@ -8,6 +8,13 @@ spring:
       config:
         server-addr: toms.opennl-dev.com:8848  ##配置中心
         file-extension: yml
+#      username: nacos
+#      password: nacos@pwd
+#      discovery:
+#        server-addr: toms.opennl.com:8848  ##注册中心
+#      config:
+#        server-addr: toms.opennl.com:8848  ##配置中心
+#      file-extension: yml
 server:
   port: 9655
   servlet:

@@ -1,8 +1,12 @@
 package com.newland.modules.tdas.domain.datacollection.model;
 
+import com.newland.modules.tdas.domain.datacollection.dto.DataStallEventDto;
 import com.newland.modules.tdas.domain.datacollection.dto.DeviceNetworkStatsDto;
+import com.newland.modules.tdas.domain.datacollection.dto.EventItemDto;
+import com.newland.modules.tdas.domain.datacollection.dto.ModemAssertEventDto;
 import lombok.Data;
 import org.springframework.beans.BeanUtils;
+import org.springframework.util.CollectionUtils;
 
 import javax.persistence.*;
 
@@ -193,7 +197,19 @@ public class DeviceNetworkStats {
      * DataStall MTBF
      */
     @Column(name = "`datastall_mtbf`")
-    private Integer datastallMtbf;
+    private Integer dataStallMtbf;
+
+    /**
+     * DataStall发生次数
+     */
+    @Column(name = "`modem_assert_mtbf`")
+    private Integer modemAssertMtbf;
+
+    /**
+     * DataStall MTBF
+     */
+    @Column(name = "`modem_assert_num`")
+    private Integer modemAssertNum;
 
     /**
      * 创建时间
@@ -221,10 +237,23 @@ public class DeviceNetworkStats {
                     BeanUtils.copyProperties(deviceNetworkStatsDto.getCellularInfoArrays().getRegisteredNetworkTechRatio(), this);
                 }
                 if (deviceNetworkStatsDto.getCellularInfoArrays().getDataStallEvent() != null) {
-                    BeanUtils.copyProperties(deviceNetworkStatsDto.getCellularInfoArrays().getDataStallEvent(), this);
+                    DataStallEventDto dataStallEventDto = deviceNetworkStatsDto.getCellularInfoArrays().getDataStallEvent();
+                    this.dataStallMtbf = dataStallEventDto.getDataStallMtbf();
+                    this.dataStallNum = dataStallEventDto.getDataStallNum();
                 }
                 if (deviceNetworkStatsDto.getCellularInfoArrays().getOosEvent() != null) {
                     BeanUtils.copyProperties(deviceNetworkStatsDto.getCellularInfoArrays().getOosEvent(), this);
+                }
+                if(deviceNetworkStatsDto.getCellularInfoArrays().getModemAssertEvent()!= null){
+                    ModemAssertEventDto modemAssertEventDto = deviceNetworkStatsDto.getCellularInfoArrays().getModemAssertEvent();
+                    this.modemAssertMtbf = modemAssertEventDto.getModemAssertMtbf();
+                    if(!CollectionUtils.isEmpty(modemAssertEventDto.getItems())) {
+                        int countNum = 0;
+                        for (EventItemDto eventItemDto :modemAssertEventDto.getItems()){
+                            countNum += eventItemDto.getCountNum();
+                        }
+                        this.modemAssertNum = countNum;
+                    }
                 }
             }
             this.devSn = deviceNetworkStatsDto.getSn();

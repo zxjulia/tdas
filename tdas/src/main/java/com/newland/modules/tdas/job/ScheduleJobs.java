@@ -8,6 +8,7 @@ import com.newland.modules.authorizationapi.entity.OrganizationEntity;
 import com.newland.modules.estatequeryapi.domain.device.model.DeviceStaisticsOsVo;
 import com.newland.modules.estatequeryapi.domain.device.model.DeviceStatisticsVo;
 import com.newland.modules.tdas.domain.datacenter.dao.*;
+import com.newland.modules.tdas.domain.datacenter.model.StatisticNetworkStats;
 import com.newland.modules.tdas.domain.datacenter.model.StatisticOperatorDaily;
 import com.newland.modules.tdas.domain.datacenter.model.StatisticOperatorMerchantDaily;
 import com.newland.modules.tdas.domain.datacenter.service.StatisticOrganizationHourService;
@@ -26,6 +27,7 @@ import org.springframework.stereotype.Component;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -73,7 +75,12 @@ public class ScheduleJobs {
     private StatisticDevMonthDao statisticDevMonthDao;
 
     @Autowired
-    private StatisticAppMonthDao statisticAppMonthDao;
+    private StatisticNetworkStatsDao statisticNetworkStatsDao;
+
+    @Autowired
+    private StatisticNetworkStatsEventDao statisticNetworkStatsEventDao;
+
+
     @Autowired
     private StatisticOrganizationHourService statisticOrganizationHourService;
 
@@ -103,18 +110,18 @@ public class ScheduleJobs {
             statisticOperatorMerchantDailyDao.batchInsert(collectionDate, tableHash);
         }
 
-        for(int i=0; i<16;i++){
-            int tableHash = i;
-            try {
-                //汇总设备应用月统计数据
-                statisticAppMonthDao.batchInsert(collectionDate, collectionDate.substring(0, 6), tableHash);
-                statisticAppMonthDao.batchUpdate(collectionDate, collectionDate.substring(0, 6), tableHash);
-            }catch (Exception e){
-                log.info("汇总设备应用月统计数据失败,表:{},日期:{}", tableHash, collectionDate);
-                log.info(e.getMessage());
-            }
-
-        }
+//        for(int i=0; i<16;i++){
+//            int tableHash = i;
+//            try {
+//                //汇总设备应用月统计数据
+//                statisticAppMonthDao.batchInsert(collectionDate, collectionDate.substring(0, 6), tableHash);
+//                statisticAppMonthDao.batchUpdate(collectionDate, collectionDate.substring(0, 6), tableHash);
+//            }catch (Exception e){
+//                log.info("汇总设备应用月统计数据失败,表:{},日期:{}", tableHash, collectionDate);
+//                log.info(e.getMessage());
+//            }
+//
+//        }
 
         //查询所有运营商
         NlPageInfo<OperatorEntity> operatorPageInfo = remoteOperatorApiService.query(null, null, null, 1, null, null, 0, 800);
@@ -199,6 +206,24 @@ public class ScheduleJobs {
         log.info("=== Statistic device online count ["+summaryHour+"]");
 		statisticOrganizationHourService.statisticDeviceOnlineCount(summaryHour);
 	}
+
+    @Scheduled(cron = "${schedule.runbatch.cron.modem-statistical}")
+    public void networkStatsStatisticalJob() throws AppBizException {
+        if(verifyHost() == false){
+            return;
+        }
+        LocalDateTime dateTime = LocalDateTime.now();
+        log.info("modem StatisticalJob======== [{}] 日统计定时任务触发!", dateTime);
+        LocalDateTime yesterday = dateTime.plusDays(-1);
+        Long startTime = DateUtils.toDate(yesterday).getTime()/1000;
+        Long endTime = DateUtils.toDate(dateTime).getTime()/1000;
+        Long creTime = Instant.now().getEpochSecond();
+        statisticNetworkStatsDao.batchInsert(startTime, endTime, creTime);
+        statisticNetworkStatsDao.batchUpdate(startTime, endTime,creTime);
+        statisticNetworkStatsEventDao.batchInsert(startTime, endTime, creTime);
+        statisticNetworkStatsEventDao.batchUpdate(startTime, endTime,creTime);
+
+    }
 
     /**
      * 验证host是否正确，是否可以执行跑批
