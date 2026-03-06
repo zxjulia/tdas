@@ -5,13 +5,14 @@
 <mapper namespace="com.newland.modules.tdas.domain.datacenter.dao.StatisticNetworkStatsDao">
     <insert id="batchInsert">
         INSERT INTO t_statistic_network_stats
-        (oid, imei, device_model, module_manufacturer, module_model, year_num, year_week, week_num, oos_num, data_stall_num, modem_assert_num, terminal_count, cre_time)
+        (oid, imei, device_model, module_manufacturer, module_model,baseband, year_num, year_week, week_num, oos_num, data_stall_num, modem_assert_num, terminal_count, cre_time)
         select
         oid,
         imei,
         device_model,
         module_manufacturer,
         module_model,
+        baseband,
         year_num,
         year_week,
         week_num,
@@ -36,6 +37,7 @@
         and tsdm.device_model = tsdd.device_model
         and tsdm.module_manufacturer = tsdd.module_manufacturer
         and tsdm.module_model = tsdd.module_model
+        and tsdm.baseband = tsdd.baseband
         and tsdm.year_week = tsdd.year_week
         )
         group by
@@ -44,6 +46,7 @@
         device_model,
         module_manufacturer,
         module_model,
+        baseband,
         year_num,
         year_week,
         week_num
@@ -57,6 +60,7 @@
         device_model,
         module_manufacturer,
         module_model,
+        baseband,
         year_num,
         year_week,
         week_num,
@@ -75,6 +79,7 @@
         device_model,
         module_manufacturer,
         module_model,
+        baseband,
         year_num,
         year_week,
         week_num
@@ -91,6 +96,7 @@
         and tsdm.device_model = tsdd.device_model
         and tsdm.module_manufacturer = tsdd.module_manufacturer
         and tsdm.module_model = tsdd.module_model
+        and tsdm.baseband = tsdd.baseband
         and tsdm.year_week = tsdd.year_week
     </update>
 </mapper>
