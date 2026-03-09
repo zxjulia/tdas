@@ -5,7 +5,7 @@
 <mapper namespace="com.newland.modules.tdas.domain.datacenter.dao.StatisticNetworkStatsDao">
     <insert id="batchInsert">
         INSERT INTO t_statistic_network_stats
-        (oid, imei, device_model, module_manufacturer, module_model,baseband, year_num, year_week, week_num, oos_num, data_stall_num, modem_assert_num, terminal_count, cre_time)
+        (oid, imei, device_model, module_manufacturer, module_model,baseband, year_num, year_week, week_num, oos_num, data_stall_num, modem_assert_num, terminal_count, cre_time,boot_duration,lte_duration,umts_duration, gsm_duration,apm_duration )
         select
         oid,
         imei,
@@ -21,6 +21,11 @@
         sum(modem_assert_num),
         count(*),
         ${creTime}
+        SUM(boot_duration) AS boot_duration,   -- 求和: 开机总时长
+        SUM(lte_duration) AS lte_duration,     -- 求和: LTE(4G)驻留时长
+        SUM(umts_duration) AS umts_duration,   -- 求和: UMTS(3G)驻留时长
+        SUM(gsm_duration) AS gsm_duration,     -- 求和: GSM(2G)驻留时长
+        SUM(apm_duration) AS apm_duration      -- 求和: 飞行模式时长
         from
         t_device_network_stats tsdd
         where

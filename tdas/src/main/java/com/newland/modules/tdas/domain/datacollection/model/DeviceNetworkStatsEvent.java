@@ -102,5 +102,11 @@ public class DeviceNetworkStatsEvent {
     @Column(name = "`upd_time`")
     private Long updTime;
 
+    /**
+     * 基带版本号
+     */
+    @Column(name = "`baseband`")
+    private String baseband;
+
 
 }

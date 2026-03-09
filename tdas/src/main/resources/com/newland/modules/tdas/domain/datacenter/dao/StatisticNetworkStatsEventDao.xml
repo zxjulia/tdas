@@ -5,13 +5,14 @@
 <mapper namespace="com.newland.modules.tdas.domain.datacenter.dao.StatisticNetworkStatsEventDao">
     <insert id="batchInsert">
         INSERT INTO t_statistic_network_stats_event
-        (oid, imei, device_model, module_manufacturer, module_model, year_num, year_week, week_num, event_type, apn_name, cause, event_count, terminal_count, cre_time)
+        (oid, imei, device_model, module_manufacturer, module_model, baseband,year_num, year_week, week_num, event_type, apn_name, cause, event_count, terminal_count, cre_time)
         select
         oid,
         imei,
         device_model,
         module_manufacturer,
         module_model,
+        baseband,
         year_num,
         year_week,
         week_num,
