@@ -179,37 +179,37 @@ public class DeviceNetworkStats {
      * 掉网次数
      */
     @Column(name = "`oos_num`")
-    private Integer oosNum;
+    private Integer oosNum = 0;
 
     /**
      * 掉网MTBF指标
      */
     @Column(name = "`oos_mtbf`")
-    private Integer oosMtbf;
+    private Integer oosMtbf = 0;
 
     /**
      * DataStall发生次数
      */
     @Column(name = "`data_stall_num`")
-    private Integer dataStallNum;
+    private Integer dataStallNum = 0;
 
     /**
      * DataStall MTBF
      */
     @Column(name = "`datastall_mtbf`")
-    private Integer dataStallMtbf;
+    private Integer dataStallMtbf = 0;
 
     /**
      * DataStall发生次数
      */
     @Column(name = "`modem_assert_mtbf`")
-    private Integer modemAssertMtbf;
+    private Integer modemAssertMtbf = 0;
 
     /**
      * DataStall MTBF
      */
     @Column(name = "`modem_assert_num`")
-    private Integer modemAssertNum;
+    private Integer modemAssertNum = 0;
 
     /**
      * 创建时间
@@ -238,8 +238,11 @@ public class DeviceNetworkStats {
                 }
                 if (deviceNetworkStatsDto.getCellularInfoArrays().getDataStallEvent() != null) {
                     DataStallEventDto dataStallEventDto = deviceNetworkStatsDto.getCellularInfoArrays().getDataStallEvent();
-                    this.dataStallMtbf = dataStallEventDto.getDataStallMtbf();
-                    this.dataStallNum = dataStallEventDto.getDataStallNum();
+
+                    Integer dataStallMtbf = dataStallEventDto.getDataStallMtbf();
+                    this.dataStallMtbf = (dataStallMtbf != null) ? dataStallMtbf : 0;
+                    Integer dataStallNum = dataStallEventDto.getDataStallNum();
+                    this.dataStallNum = (dataStallNum != null) ? dataStallNum : 0;
                 }
                 if (deviceNetworkStatsDto.getCellularInfoArrays().getOosEvent() != null) {
                     BeanUtils.copyProperties(deviceNetworkStatsDto.getCellularInfoArrays().getOosEvent(), this);
