@@ -20,7 +20,7 @@
         sum(data_stall_num),
         sum(modem_assert_num),
         count(*),
-        ${creTime}
+        ${creTime},
         SUM(boot_duration) AS boot_duration,   -- 求和: 开机总时长
         SUM(lte_duration) AS lte_duration,     -- 求和: LTE(4G)驻留时长
         SUM(umts_duration) AS umts_duration,   -- 求和: UMTS(3G)驻留时长
