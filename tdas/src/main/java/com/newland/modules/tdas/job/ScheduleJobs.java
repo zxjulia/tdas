@@ -7,13 +7,17 @@ import com.newland.modules.authorizationapi.entity.OperatorEntity;
 import com.newland.modules.authorizationapi.entity.OrganizationEntity;
 import com.newland.modules.estatequeryapi.domain.device.model.DeviceStaisticsOsVo;
 import com.newland.modules.estatequeryapi.domain.device.model.DeviceStatisticsVo;
+import com.newland.modules.managementapi.domain.device.dto.DeviceActivationDateDto;
 import com.newland.modules.tdas.domain.datacenter.dao.*;
 import com.newland.modules.tdas.domain.datacenter.model.StatisticOperatorDaily;
 import com.newland.modules.tdas.domain.datacenter.model.StatisticOperatorMerchantDaily;
 import com.newland.modules.tdas.domain.datacenter.service.StatisticOrganizationHourService;
+import com.newland.modules.tdas.domain.datacollection.dao.DeviceActivationTimeDao;
+import com.newland.modules.tdas.domain.datacollection.entity.DeviceActivationEntity;
 import com.newland.modules.tdas.feign.authorization.RemoteOrganizationApiService;
 import com.newland.modules.tdas.feign.authorization.RemoteOperatorApiService;
 import com.newland.modules.tdas.feign.statistic.RemoteEstateDeviceStatisticApi;
+import com.newland.modules.tdas.feign.terminal.DeviceAvtivationDateApiService;
 import lombok.extern.slf4j.Slf4j;
 import org.fty.web.base.exception.AppBizException;
 import org.fty.web.base.util.DateUtils;
@@ -29,8 +33,10 @@ import java.net.UnknownHostException;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * @author ：zengxx
@@ -76,6 +82,11 @@ public class ScheduleJobs {
     private StatisticAppMonthDao statisticAppMonthDao;
     @Autowired
     private StatisticOrganizationHourService statisticOrganizationHourService;
+    @Autowired
+    private DeviceActivationTimeDao deviceActivationTimeDao;
+
+    @Autowired
+    private DeviceAvtivationDateApiService deviceAvtivationDateApiService;
 
     @Scheduled(cron = "${schedule.runbatch.cron.day-statistical}")
     public void dayStatisticalJob() {
@@ -199,6 +210,61 @@ public class ScheduleJobs {
         log.info("=== Statistic device online count ["+summaryHour+"]");
 		statisticOrganizationHourService.statisticDeviceOnlineCount(summaryHour);
 	}
+
+    /**
+     *数据同步到设备启动时间表
+     * @throws AppBizException
+     */
+    @Scheduled(cron = "${schedule.runbatch.cron.day-sync-activation}")
+    public void syncDeviceActivationTimeJob()  {
+
+        Long date = com.newland.modules.tdas.utils.DateUtils.getYesterdayAsLong();
+        syncDeviceActivation(date);
+        syncActivationToTomsMars(date);
+    }
+
+    /**
+     * 同步数据到设备启用时间表
+     */
+    private void syncDeviceActivation(Long activationTime){
+        List<Integer> tableIndexes = Arrays.asList(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
+        deviceActivationTimeDao.syncDeviceActivationTime(activationTime,tableIndexes);
+    }
+
+    /**
+     * 将昨天设备启用时间表分批同步数据到toms-mars
+     */
+    private void syncActivationToTomsMars(Long activationTime){
+
+//        Long activationTime = com.newland.modules.tdas.utils.DateUtils.getYesterdayAsLong();
+        final int batchSize = 500;
+        Long lastId = 0L;
+        List<DeviceActivationEntity> batchData;
+
+        do {
+            batchData = deviceActivationTimeDao.selectDataByIdOffset(activationTime, lastId, batchSize);
+
+            if (!batchData.isEmpty()) {
+                List<DeviceActivationDateDto> dtoList = batchData.stream()
+                        .map(entity -> {
+                            DeviceActivationDateDto dto = new DeviceActivationDateDto();
+                            dto.setDevSn(entity.getDevSn());
+                            dto.setActivationTime(entity.getActivationTime());
+                            return dto;
+                        })
+                        .collect(Collectors.toList());
+                // 将整个批次（500条）一次性发送出去
+                deviceAvtivationDateApiService.saveBatch(dtoList);
+
+                // 更新lastId
+                DeviceActivationEntity lastEntity = batchData.get(batchData.size() - 1);
+                lastId = lastEntity.getDeviceActivationTimeId();
+
+            }
+
+        } while (batchData.size() == batchSize);
+    }
+
 
     /**
      * 验证host是否正确，是否可以执行跑批
