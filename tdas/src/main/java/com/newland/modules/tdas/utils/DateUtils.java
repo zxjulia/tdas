@@ -29,6 +29,7 @@ public class DateUtils {
 		public static final String DEFAULT_FMT_SHORT = "yyyyMMddHHmmss";
 		public static final String DEFAULT_FMT_SHORT_MILLION = "yyyyMMddHHmmssSSS";
 		public static final String DEFAULT_FMT_DAY = "yyyyMMdd";
+
 	    public static final String DEFAULT_FMT_HOUR = "yyyyMMddHH";
 		public static final DateTimeFormatter FMT_DAY_SHORT = DateTimeFormatter.ofPattern("yyyyMMdd");
 
@@ -237,4 +238,40 @@ public class DateUtils {
 		return summaryDateList;
 	}
 
+	/**
+	 * 判断给定的时间间隔（以毫秒为单位）是否大于24小时且小于48小时。
+	 *
+	 * @param timeInMillis 时间间隔，单位为毫秒。
+	 * @return 如果时间间隔大于24小时且小于48小时，则返回 true；否则返回 false。
+	 */
+	public static boolean isBetween24And48Hours(long timeInMillis) {
+		// 计算24小时和48小时对应的毫秒数
+		long twentyFourHoursInMilli = 24 * 60 * 60 * 1000;
+		long fortyEightHoursInMilli =  48 * 60 * 60 * 1000;
+
+		// 执行比较
+		return timeInMillis > twentyFourHoursInMilli && timeInMillis < fortyEightHoursInMilli;
+	}
+	/**
+	 * 获取当前日期，格式为yyyyMMdd，并返回其Long类型值。
+	 *
+	 * @return 格式为yyyyMMdd的当前日期的Long值。例如：20260311
+	 */
+	public static long getCurrentDayAsLong() {
+		// 获取当前日期
+		LocalDate now = LocalDate.now();
+		// 将日期格式化为 "yyyyMMdd" 字符串
+		String formattedDate = now.format(FMT_DAY_SHORT);
+		// 将字符串转换为 long 类型并返回
+		return Long.parseLong(formattedDate);
+	}
+
+	public static long getYesterdayAsLong() {
+		// 获取昨天的日期
+		LocalDate yesterday = LocalDate.now().minusDays(1);
+		// 将日期格式化为 "yyyyMMdd" 字符串
+		String formattedDate = yesterday.format(FMT_DAY_SHORT);
+		// 将字符串转换为 long 类型并返回
+		return Long.parseLong(formattedDate);
+	}
 }

@@ -11,6 +11,8 @@ import com.newland.modules.tdas.domain.datacenter.dao.*;
 import com.newland.modules.tdas.domain.datacenter.model.StatisticOperatorDaily;
 import com.newland.modules.tdas.domain.datacenter.model.StatisticOperatorMerchantDaily;
 import com.newland.modules.tdas.domain.datacenter.service.StatisticOrganizationHourService;
+import com.newland.modules.tdas.domain.datacollection.dao.DeviceActivationTimeDao;
+import com.newland.modules.tdas.domain.datacollection.entity.DeviceActivationEntity;
 import com.newland.modules.tdas.feign.authorization.RemoteOrganizationApiService;
 import com.newland.modules.tdas.feign.authorization.RemoteOperatorApiService;
 import com.newland.modules.tdas.feign.statistic.RemoteEstateDeviceStatisticApi;
@@ -76,6 +78,8 @@ public class ScheduleJobs {
     private StatisticAppMonthDao statisticAppMonthDao;
     @Autowired
     private StatisticOrganizationHourService statisticOrganizationHourService;
+    @Autowired
+    private DeviceActivationTimeDao deviceActivationTimeDao;
 
     @Scheduled(cron = "${schedule.runbatch.cron.day-statistical}")
     public void dayStatisticalJob() {
@@ -199,6 +203,51 @@ public class ScheduleJobs {
         log.info("=== Statistic device online count ["+summaryHour+"]");
 		statisticOrganizationHourService.statisticDeviceOnlineCount(summaryHour);
 	}
+
+    /**
+     * 将数据同步到设备启动时间表
+     * @throws AppBizException
+     */
+    @Scheduled(cron = "${schedule.runbatch.cron.hour-statistical}")
+    public void syncDeviceActivationTimeJob()  {
+
+        syncDeviceActivation();
+//        syncActivationToTomsMars();
+    }
+
+    /**
+     * 同步数据到设备启用时间表
+     */
+    private void syncDeviceActivation(){
+        deviceActivationTimeDao.syncDeviceActivationTime();
+    }
+
+    /**
+     * 设备启用时间表分批同步数据到toms-mars
+     */
+    private void syncActivationToTomsMars(){
+
+        Long activationTime = com.newland.modules.tdas.utils.DateUtils.getYesterdayAsLong();
+        final int batchSize = 500;
+        Long lastId = 0L;
+        List<DeviceActivationEntity> batchData;
+
+        do {
+            batchData = deviceActivationTimeDao.selectDataByIdOffset(activationTime, lastId, batchSize);
+
+            if (!batchData.isEmpty()) {
+                // 将整个批次（500条）一次性发送出去
+
+
+                // 更新lastId
+                DeviceActivationEntity lastEntity = batchData.get(batchData.size() - 1);
+                lastId = lastEntity.getDeviceActivationTimeId();
+
+            }
+
+        } while (batchData.size() == batchSize);
+    }
+
 
     /**
      * 验证host是否正确，是否可以执行跑批
