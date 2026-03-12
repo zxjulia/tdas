@@ -217,8 +217,11 @@ public class ScheduleJobs {
      */
     @Scheduled(cron = "${schedule.runbatch.cron.day-sync-activation}")
     public void syncDeviceActivationTimeJob()  {
-
+        if(verifyHost() == false){
+            return;
+        }
         Long date = com.newland.modules.tdas.utils.DateUtils.getYesterdayAsLong();
+        log.info("syncDeviceActivationTimeJob======== [{}] 日统计定时任务触发!", date);
         syncDeviceActivation(date);
         syncActivationToTomsMars(date);
     }
