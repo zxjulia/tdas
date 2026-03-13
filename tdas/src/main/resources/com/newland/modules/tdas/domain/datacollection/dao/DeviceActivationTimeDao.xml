@@ -86,9 +86,9 @@
         FROM
         t_device_activation_time
         WHERE
-        activation_time = #{activationTime} <!-- 新增：筛选特定的激活时间 -->
-        AND device_activation_time_id > #{minId} <!-- 关键：只查询ID大于上一个的记录 -->
-        ORDER BY device_activation_time_id ASC <!-- 必须排序，确保顺序一致 -->
+        activation_time = #{activationTime} <!--筛选特定的启用时间 -->
+        AND device_activation_time_id > #{minId} <!-- 只查询ID大于上一个的记录 -->
+        ORDER BY device_activation_time_id ASC
         LIMIT #{limit}
     </select>
 </mapper>

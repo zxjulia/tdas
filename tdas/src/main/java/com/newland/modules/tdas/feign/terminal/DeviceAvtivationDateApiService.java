@@ -10,6 +10,6 @@ import org.springframework.cloud.openfeign.FeignClient;
  * @date 2026/3/12 15:23
  * @since 1.0
  */
-@FeignClient(name = "management-linbin", configuration = FeignTransHeaderConfig.class)
+@FeignClient(name = "management", configuration = FeignTransHeaderConfig.class)
 public interface DeviceAvtivationDateApiService extends com.newland.modules.managementapi.domain.device.service.DeviceActivationDateApiService{
 }
