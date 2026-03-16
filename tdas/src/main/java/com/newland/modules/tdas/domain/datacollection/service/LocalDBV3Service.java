@@ -18,6 +18,7 @@ import com.newland.modules.managementapi.domain.operator.model.CellTower;
 import com.newland.modules.managementapi.domain.operator.model.DeviceGeoLocationRequest;
 import com.newland.modules.managementapi.domain.operator.model.DeviceGeoLocationResponse;
 import com.newland.modules.managementapi.domain.operator.model.WifiAccessPoint;
+import com.newland.modules.reversegeoapi.dto.ReverseGeoDto;
 import com.newland.modules.tdas.common.CollectItemEnum;
 import com.newland.modules.tdas.common.Const;
 import com.newland.modules.tdas.common.ItemEnum;
@@ -50,6 +51,7 @@ import com.newland.modules.tdas.domain.datacollection.model.StorageInfoHistory;
 import com.newland.modules.tdas.feign.battery.BatteryAdminApi;
 import com.newland.modules.tdas.feign.estate.OperatorConfigApi;
 import com.newland.modules.tdas.feign.geo.RemoteGeoApi;
+import com.newland.modules.tdas.feign.reverse.RemoteReverseGeoApi;
 import com.newland.modules.tdas.feign.statistic.RemoteBatteryInfoApi;
 import com.newland.modules.tdas.feign.statistic.RemoteStatisticsReportApi;
 import com.newland.modules.tdas.feign.terminal.DeviceBatteryApiService;
@@ -171,6 +173,9 @@ public class LocalDBV3Service {
     @Autowired
     private BatteryAdminApi batteryAdminApi;
 
+    @Autowired
+    private RemoteReverseGeoApi remoteReverseGeoApi;
+
     /**
      * 发送定位信息
      *
@@ -229,6 +234,12 @@ public class LocalDBV3Service {
                         ));
             }else{
                 remoteGeoApi.uploadLocation(locationDto);
+                ReverseGeoDto reverseGeoDto = new ReverseGeoDto();
+                reverseGeoDto.setSn(sn);
+                reverseGeoDto.setOid(oid);
+                reverseGeoDto.setLat(locationDto.getLat());
+                reverseGeoDto.setLnt(locationDto.getLng());
+                remoteReverseGeoApi.reverseGeo(reverseGeoDto);
             }
 
         } catch (Exception e) {

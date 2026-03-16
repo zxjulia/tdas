@@ -129,6 +129,11 @@
         </dependency>
         <dependency>
             <groupId>com.newland.modules</groupId>
+            <artifactId>reverse-geo-api</artifactId>
+            <version>1.0.00-jdk17-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>com.newland.modules</groupId>
             <artifactId>battery-admin-api</artifactId>
             <version>2.5.04-20251119-SNAPSHOT</version>
         </dependency>
