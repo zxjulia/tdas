@@ -360,7 +360,9 @@ public class LocalDBV3Service {
         }
         try {
             BatteryInfoTerminalDto batteryInfo = null;
+            log.info(String.valueOf(tomsSystemConfiguration.getBattery()));
             if(tomsSystemConfiguration.getBattery() == Const.VLDSTATE_VALID) {
+
                 //存储电池信息
                 batteryInfo = saveBatteryInfo(localData, deviceBindInfo);
             }

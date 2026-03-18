@@ -6,10 +6,10 @@ import com.newland.modules.tdas.common.Const;
 import com.newland.modules.tdas.domain.datacollection.PreviousResult;
 import com.newland.modules.tdas.domain.datacollection.service.LocalDBV3Service;
 import com.newland.modules.tdas.exception.PreviousTdasRuntimeException;
+import com.newland.modules.tdas.feign.terminal.RemoteTdasV3VerifyApiService;
 import com.newland.modules.tdas.utils.AESEncrypt;
 import com.newland.modules.tdas.utils.MacUtils;
-import com.newland.modules.tomspospapi.exception.ResultStatus;
-import com.newland.modules.tomspospapi.exception.TomsClientRuntimeException;
+import com.newland.modules.tomspospapi.domain.operator.dto.TdasV3VerifyDto;
 import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.lang.StringUtils;
 import org.fty.web.base.distributed.DistributedLockHandler;
@@ -58,7 +58,8 @@ public class TdasDataUploadV3Controller {
     //分布式锁
     public static final String DISTRIBUTED_LOCK_HEAD_V3 = "TDAS-TRANS-V3";
 
-
+    @Autowired
+    private RemoteTdasV3VerifyApiService remoteTdasV3VerifyApiService;
 
     /**
      * Receive big data and upload
@@ -90,7 +91,7 @@ public class TdasDataUploadV3Controller {
             return PreviousResult.OK();
         }
         try {
-            if (!checkAuth(timestamp, oid, sn, DSN, data, signature, authalg,clientSubjectDn,clientCert)) {
+            if (!checkAuth(timestamp, oid, sn, DSN, data, signature, authalg, clientSubjectDn,clientCert)) {
                 log.error("Signature is wrong.");
                 throw new PreviousTdasRuntimeException(Const.PreviousCode.SIGN_ERROR, "Signature is wrong");
             }
@@ -112,62 +113,71 @@ public class TdasDataUploadV3Controller {
     }
 
     private boolean checkAuth(String timestamp, String oid, String sn, String DSN, String data, String authCode, String authalg,String clientSubjectDn,String clientCert) {
-        long ONE_DAY = 24 * 60 * 60 * 1000;
-        StringBuilder sb = new StringBuilder();
-        if(StringUtils.isNotBlank(DSN)){
-            sb.append("DSN=").append(DSN).append("&");
-        }
-        sb.append("data=").append(data);
-        sb.append("&oid=").append(oid)
-                .append("&sn=").append(sn)
-                .append("&timestamp=").append(timestamp);
-        boolean pass = false;
-        long time = Long.parseLong(timestamp);
-        DevKeyVO devKeyVO = null;
-        try {
-            devKeyVO = deviceApiService.publicKeyOfDevice(sn);
-        } catch (Exception e) {
-            log.error("Fail to fetch pub-key of terminal");
-            throw new PreviousTdasRuntimeException(Const.PreviousCode.SIGN_ERROR,
-                    NestedExceptionUtils.buildMessage("Fail to fetch pub-key of terminal ", e));
-        }
-        if (devKeyVO == null || StringUtils.isBlank(devKeyVO.getKey())) {
-            log.error("pub-key of terminal is blank");
-            throw new PreviousTdasRuntimeException(Const.PreviousCode.SIGN_ERROR,
-                    "pub-key of terminal is blank");
-        }
-
-/*        if((System.currentTimeMillis() - time) > ONE_DAY){
-            logger.error(">>DATA IS EXPIRE ONE DAY<<");
-            return false;
-        }*/
-        //logger.info("sign data is [{}]", sb.toString());
-        try {
-            if (Const.SignType.AES.equals(authalg) || (StringUtils.isBlank(authalg) && authCode.length() == 8)) {
-                byte[] key = AESEncrypt.decrypt(Base64.decodeBase64(devKeyVO.getDevTransKey()), terminalSwitchKey);
-                String keyStr = new String(key);
-                keyStr = keyStr.substring(4);
-                String macData = MacUtils.genMac(sb.toString().getBytes(), Base64.decodeBase64(keyStr));
-
-                if(log.isDebugEnabled()) {
-                    log.debug("Data to sign:[{}]; Signature Value:[{}],value:[{}]", sb.toString(), authCode, macData);
-                }
-                if (authCode.equals(macData)) {
-                    pass = true;
-                }
-            } else {
-                PublicKey publicKey = RSAUtils.loadPublicKey(devKeyVO.getKey());
-                pass = RSAUtils.verify(publicKey, RSAUtils.SIGNATURE_ALGORITHM_SHA1WITHRSA, sb.toString().getBytes(),
-                        ISOUtils.hex2byte(authCode.toUpperCase()));
-            }
-        } catch (Exception e) {
-            log.error("Check signature is failed");
-            throw new PreviousTdasRuntimeException(Const.PreviousCode.SIGN_ERROR,
-                    NestedExceptionUtils.buildMessage("Check signature is failed", e));
-        }
-        if (!pass && log.isDebugEnabled()) {
-            log.debug("To be signed: {}", sb.toString());
-        }
-        return pass;
+        TdasV3VerifyDto tdasV3VerifyDto = new TdasV3VerifyDto();
+        tdasV3VerifyDto.setTimestamp(timestamp);
+        tdasV3VerifyDto.setDSN(DSN);
+        tdasV3VerifyDto.setData(data);
+        tdasV3VerifyDto.setAuthCode(authCode);
+        tdasV3VerifyDto.setAuthalg(authalg);
+        tdasV3VerifyDto.setClientSubjectDn(clientSubjectDn);
+        tdasV3VerifyDto.setClientCert(clientCert);
+        return remoteTdasV3VerifyApiService.verifyTerminal(oid, sn, tdasV3VerifyDto);
+//        long ONE_DAY = 24 * 60 * 60 * 1000;
+//        StringBuilder sb = new StringBuilder();
+//        if(StringUtils.isNotBlank(DSN)){
+//            sb.append("DSN=").append(DSN).append("&");
+//        }
+//        sb.append("data=").append(data);
+//        sb.append("&oid=").append(oid)
+//                .append("&sn=").append(sn)
+//                .append("&timestamp=").append(timestamp);
+//        boolean pass = false;
+//        long time = Long.parseLong(timestamp);
+//        DevKeyVO devKeyVO = null;
+//        try {
+//            devKeyVO = deviceApiService.publicKeyOfDevice(sn);
+//        } catch (Exception e) {
+//            log.error("Fail to fetch pub-key of terminal");
+//            throw new PreviousTdasRuntimeException(Const.PreviousCode.SIGN_ERROR,
+//                    NestedExceptionUtils.buildMessage("Fail to fetch pub-key of terminal ", e));
+//        }
+//        if (devKeyVO == null || StringUtils.isBlank(devKeyVO.getKey())) {
+//            log.error("pub-key of terminal is blank");
+//            throw new PreviousTdasRuntimeException(Const.PreviousCode.SIGN_ERROR,
+//                    "pub-key of terminal is blank");
+//        }
+//
+///*        if((System.currentTimeMillis() - time) > ONE_DAY){
+//            logger.error(">>DATA IS EXPIRE ONE DAY<<");
+//            return false;
+//        }*/
+//        //logger.info("sign data is [{}]", sb.toString());
+//        try {
+//            if (Const.SignType.AES.equals(authalg) || (StringUtils.isBlank(authalg) && authCode.length() == 8)) {
+//                byte[] key = AESEncrypt.decrypt(Base64.decodeBase64(devKeyVO.getDevTransKey()), terminalSwitchKey);
+//                String keyStr = new String(key);
+//                keyStr = keyStr.substring(4);
+//                String macData = MacUtils.genMac(sb.toString().getBytes(), Base64.decodeBase64(keyStr));
+//
+//                if(log.isDebugEnabled()) {
+//                    log.debug("Data to sign:[{}]; Signature Value:[{}],value:[{}]", sb.toString(), authCode, macData);
+//                }
+//                if (authCode.equals(macData)) {
+//                    pass = true;
+//                }
+//            } else {
+//                PublicKey publicKey = RSAUtils.loadPublicKey(devKeyVO.getKey());
+//                pass = RSAUtils.verify(publicKey, RSAUtils.SIGNATURE_ALGORITHM_SHA1WITHRSA, sb.toString().getBytes(),
+//                        ISOUtils.hex2byte(authCode.toUpperCase()));
+//            }
+//        } catch (Exception e) {
+//            log.error("Check signature is failed");
+//            throw new PreviousTdasRuntimeException(Const.PreviousCode.SIGN_ERROR,
+//                    NestedExceptionUtils.buildMessage("Check signature is failed", e));
+//        }
+//        if (!pass && log.isDebugEnabled()) {
+//            log.debug("To be signed: {}", sb.toString());
+//        }
+//        return pass;
     }
 }
