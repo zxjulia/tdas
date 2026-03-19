@@ -130,7 +130,7 @@
         <dependency>
             <groupId>com.newland.modules</groupId>
             <artifactId>reverse-geo-api</artifactId>
-            <version>1.0.00-jdk17-SNAPSHOT</version>
+            <version>1.0.00-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>com.newland.modules</groupId>

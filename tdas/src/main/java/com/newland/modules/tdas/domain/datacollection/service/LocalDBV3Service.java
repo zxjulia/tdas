@@ -238,7 +238,7 @@ public class LocalDBV3Service {
                 reverseGeoDto.setSn(sn);
                 reverseGeoDto.setOid(oid);
                 reverseGeoDto.setLat(locationDto.getLat());
-                reverseGeoDto.setLnt(locationDto.getLng());
+                reverseGeoDto.setLng(locationDto.getLng());
                 remoteReverseGeoApi.reverseGeo(reverseGeoDto);
             }
 
