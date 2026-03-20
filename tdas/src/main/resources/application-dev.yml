@@ -45,6 +45,7 @@ schedule:
       hour-statistical: 0 5 0/1 * * ?
       hour-clear-table-statistical: 0 10 0/1 * * ?
       day-sync-activation: 0 0 1 * * ?
+      month-statistic-operator: 0 0 1 * * ?
 device:
   fixKey: 25UHXevyH2udtI1tILTrow==
   delta:

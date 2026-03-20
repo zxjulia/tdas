@@ -31,10 +31,8 @@ import org.springframework.stereotype.Component;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
+import java.time.*;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -95,6 +93,8 @@ public class ScheduleJobs {
     @Autowired
     private DeviceAvtivationDateApiService deviceAvtivationDateApiService;
 
+    @Autowired
+    private StatisticOperatorMonthDao statisticOperatorMonthDao;
     @Scheduled(cron = "${schedule.runbatch.cron.day-statistical}")
     public void dayStatisticalJob() {
         if (verifyHost() == false) {
@@ -237,6 +237,22 @@ public class ScheduleJobs {
     }
 
     /**
+     * 按月统计运营商相关数据
+     */
+    @Scheduled(cron = "${schedule.runbatch.cron.month-statistic-operator}")
+    public void monthStatisticOperator() {
+        if(verifyHost() == false){
+            return;
+        }
+        String lastMonth = calculateLastMonth();
+        log.info("=== monthStatisticOperator ["+lastMonth+"]");
+        statisticOperatorMonthDao.aggregateMonthlyDataToOperatorTable(lastMonth);
+
+    }
+
+
+
+    /**
      *数据同步到设备启动时间表
      * @throws AppBizException
      */
@@ -315,5 +331,15 @@ public class ScheduleJobs {
         }
     }
 
+    /**
+     * 计算上一个月的年月字符串
+     * @return 格式为 "YYYYMM" 的上一个月，例如 "202602"
+     */
+    private String calculateLastMonth() {
+        LocalDate now = LocalDate.now();
+        // 获取上一个月的第一天
+        LocalDate firstDayOfLastMonth = now.minusMonths(1).withDayOfMonth(1);
+        return firstDayOfLastMonth.format(DateTimeFormatter.ofPattern("yyyyMM"));
+    }
 
 }
