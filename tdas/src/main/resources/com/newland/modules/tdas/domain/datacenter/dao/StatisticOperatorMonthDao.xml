@@ -64,22 +64,6 @@
         summary_month,
         os,
         model_code
-        ON DUPLICATE KEY UPDATE
-        device_usage_count = VALUES(device_usage_count),
-        swip_count = VALUES(swip_count),
-        contact_count = VALUES(contact_count),
-        contactless_count = VALUES(contactless_count),
-        print_count = VALUES(print_count),
-        print_meters_count = VALUES(print_meters_count),
-        traffic_2g = VALUES(traffic_2g),
-        traffic_3g = VALUES(traffic_3g),
-        traffic_4g = VALUES(traffic_4g),
-        traffic_5g = VALUES(traffic_5g),
-        traffic_wifi = VALUES(traffic_wifi),
-        traffic_lan = VALUES(traffic_lan),
-        device_up_time_history = VALUES(device_up_time_history),
-        online_one_day_device_num = VALUES(online_one_day_device_num),
-        online_five_day_device_num = VALUES(online_five_day_device_num)
     </insert>
 
 </mapper>
