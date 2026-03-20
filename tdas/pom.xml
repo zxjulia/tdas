@@ -103,7 +103,7 @@
         <dependency>
             <groupId>com.newland.modules</groupId>
             <artifactId>management-api</artifactId>
-            <version>2.1.16-20240628-SNAPSHOT</version>
+            <version>2.5.06-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>com.newland.modules</groupId>
@@ -126,6 +126,11 @@
             <artifactId>alarm-api</artifactId>
             <version>2.3.00-20240928-SNAPSHOT</version>
 <!--            <version>2.1.13-20240407-battery-SNAPSHOT</version>-->
+        </dependency>
+        <dependency>
+            <groupId>com.newland.modules</groupId>
+            <artifactId>reverse-geo-api</artifactId>
+            <version>1.0.00-SNAPSHOT</version>
         </dependency>
         <dependency>
             <groupId>com.newland.modules</groupId>

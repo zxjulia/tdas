@@ -2,6 +2,7 @@ package com.newland.modules.tdas.common;
 
 import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.lang3.StringUtils;
+import org.bouncycastle.asn1.x500.style.X500NameTokenizer;
 
 import java.io.ByteArrayInputStream;
 import java.time.format.DateTimeFormatter;
@@ -270,5 +271,23 @@ public class Const {
     public static final String PARTITION_NAME_PREFIX = "p";
 
     public static final String PRE_DATA_COLL = "DATA_COLL_";
-;
+
+    private static final String REPLAY_ATTACK_TAG = "1";
+    private static final String CERT_CN_KEY = "CN";
+    static final String CHAR_EQUAL = "=";
+
+    public static final Function<String, String> cnInSubjectDNFunc = subjectInfo -> {
+        X500NameTokenizer tokenizer = new X500NameTokenizer(subjectInfo);
+        String cn = "";
+        while (tokenizer.hasMoreTokens()) {
+            String[] keyAndValue = tokenizer.nextToken().split(CHAR_EQUAL);
+            if (keyAndValue.length == 2 && CERT_CN_KEY.equalsIgnoreCase(keyAndValue[0])) {
+                cn = keyAndValue[1];
+                break;
+            }
+        }
+        return cn;
+    };
+
+    ;
 }

@@ -8,6 +8,8 @@ import com.newland.modules.tdas.domain.datacollection.service.LocalDBV3Service;
 import com.newland.modules.tdas.exception.PreviousTdasRuntimeException;
 import com.newland.modules.tdas.utils.AESEncrypt;
 import com.newland.modules.tdas.utils.MacUtils;
+import com.newland.modules.tomspospapi.exception.ResultStatus;
+import com.newland.modules.tomspospapi.exception.TomsClientRuntimeException;
 import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.lang.StringUtils;
 import org.fty.web.base.distributed.DistributedLockHandler;
@@ -55,6 +57,8 @@ public class TdasDataUploadV3Controller {
 
     //分布式锁
     public static final String DISTRIBUTED_LOCK_HEAD_V3 = "TDAS-TRANS-V3";
+
+
 
     /**
      * Receive big data and upload

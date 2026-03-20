@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.datacollection.dao.DeviceActivationTimeDao">
+    <!-- 判断设备SN是否存在 -->
+    <select id="existsByDevSn" resultType="boolean">
+        SELECT EXISTS(
+            SELECT 1 FROM t_device_activation_time WHERE dev_sn = #{devSn}
+        )
+    </select>
+
+    <insert id="insertDeviceActivationTime">
+        INSERT INTO t_device_activation_time (dev_sn, activation_time)
+        VALUES (#{devSn}, #{activationTime})
+    </insert>
+
+
+    <insert id="syncDeviceActivationTime" >
+        INSERT INTO t_device_activation_time (dev_sn, activation_time)
+        SELECT
+        s.dev_sn,
+        s.collection_date
+        FROM
+        (
+        <foreach collection="tableIndexes" index="index" item="i" separator="UNION ALL">
+            SELECT DISTINCT dev_sn, collection_date
+            FROM t_statistic_dev${i}
+            WHERE
+            collection_date = #{activationTime}
+            AND device_up_time_history > 1440 * 60
+            AND device_up_time_history != 999999999999999999
+        </foreach>
+        ) AS s
+        LEFT JOIN
+        t_device_activation_time dat ON s.dev_sn = dat.dev_sn
+        WHERE
+        dat.dev_sn IS NULL;
+    </insert>
+
+
+    <select id="selectByActivationData" resultType="com.newland.modules.tdas.domain.datacollection.entity.DeviceActivationEntity">
+        SELECT
+            dev_sn,
+            activation_time
+        FROM
+            t_device_activation_time
+        WHERE
+            activation_time = #{activationTime}
+    </select>
+
+    <insert id="batchInsertActivationData">
+        INSERT IGNORE INTO t_device_activation_time
+        (dev_sn, activation_time)
+        VALUES
+        <foreach collection="activationDatas" item="item" separator=",">
+            (
+            #{item.devSn},
+            #{item.activationTime}
+            )
+        </foreach>
+    </insert>
+
+
+    <select id="countByActivationTime" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM t_device_activation_time
+        WHERE activation_time = #{activationTime}
+    </select>
+
+    <select id="selectByActivationTime" resultType="com.newland.modules.tdas.domain.datacollection.entity.DeviceActivationEntity">
+        SELECT
+            dev_sn,
+            activation_time
+        FROM
+            t_device_activation_time
+        WHERE
+            activation_time = #{activationTime}
+    </select>
+
+    <select id="selectDataByIdOffset" resultType="com.newland.modules.tdas.domain.datacollection.entity.DeviceActivationEntity">
+        SELECT
+        device_activation_time_id,
+        dev_sn,
+        activation_time
+        FROM
+        t_device_activation_time
+        WHERE
+        activation_time = #{activationTime} <!--筛选特定的启用时间 -->
+        AND device_activation_time_id > #{minId} <!-- 只查询ID大于上一个的记录 -->
+        ORDER BY device_activation_time_id ASC
+        LIMIT #{limit}
+    </select>
+</mapper>
