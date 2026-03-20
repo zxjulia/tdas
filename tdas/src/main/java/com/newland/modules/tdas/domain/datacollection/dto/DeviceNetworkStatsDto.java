@@ -138,7 +138,7 @@ public class DeviceNetworkStatsDto {
     /**
      * 掉网次数
      */
-    private Integer oosNum;
+    private Integer oosNum = 0;
 
     /**
      * 掉网MTBF指标
@@ -148,7 +148,7 @@ public class DeviceNetworkStatsDto {
     /**
      * DataStall发生次数
      */
-    private Integer dataStallNum;
+    private Integer dataStallNum = 0;
 
     /**
      * DataStall MTBF
