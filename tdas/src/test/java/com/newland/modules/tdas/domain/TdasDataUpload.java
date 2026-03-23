@@ -47,7 +47,7 @@ public class TdasDataUpload {
      * V3
      */
     @Test
-    public void V3Upload() throws IOException {
+    public void V3Upload() throws IOException{
 
         String oid = "4AEDA59BB4DDCD15F0A4257259855165A906C159EFD50FA805E9FC17F2244B26";
         String sn = "NA8A00234470";
@@ -316,9 +316,9 @@ public class TdasDataUpload {
 
         //应用(列出要的，没列的都丢弃)
         localObj.getApps().addAll(DataObjUtil.fetchAppItems(dataObj, Arrays.asList(
-            "APP_WIFI_TRAFFIC", "APP_TRAFFIC", "TRAFFIC_LAN", "CELLULAR_TYPE",
-            "APP_EVENT_INSTALL", "APP_EVENT_UPDATE", "APP_USAGE_COUNTS",
-            "APP_VERSION_NAME", "APP_NAME", "APP_VERSION_CODE")));
+                "APP_WIFI_TRAFFIC", "APP_TRAFFIC", "TRAFFIC_LAN", "CELLULAR_TYPE",
+                "APP_EVENT_INSTALL", "APP_EVENT_UPDATE", "APP_USAGE_COUNTS",
+                "APP_VERSION_NAME", "APP_NAME", "APP_VERSION_CODE")));
         StatusDevice target = new StatusDevice();
         for (Field field : StatusDevice.class.getDeclaredFields()) {
             DevStatusAnnotation annotation = field.getAnnotation(DevStatusAnnotation.class);
@@ -327,8 +327,8 @@ public class TdasDataUpload {
                 if (item != null) {
                     //对值做格式化处理，并设置到对应的属性中
                     Object val = Optional.ofNullable(DevStatusFormatFactory.getFormat(annotation.formatter()))
-                        .map(format -> format.format(item.getValue(), annotation.maxLen()))
-                        .orElse(item.getValue());
+                            .map(format -> format.format(item.getValue(), annotation.maxLen()))
+                            .orElse(item.getValue());
                     field.setAccessible(true);
                     try {
                         field.set(target, val);

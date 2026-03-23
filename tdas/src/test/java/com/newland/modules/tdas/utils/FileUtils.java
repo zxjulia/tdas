@@ -2,7 +2,9 @@ package com.newland.modules.tdas.utils;
 
 import java.io.IOException;
 import java.nio.file.Files;
+
 import java.nio.file.Path;
+
 import java.nio.file.Paths;
 
 /**
@@ -16,6 +18,7 @@ public class FileUtils {
         return new String(Files.readAllBytes(Paths.get(filePath)));
     }
 
+
     public static String getTxtString(String fileUrl) throws IOException{
         Path filePath = Paths.get(fileUrl);
         String content = "";
@@ -28,4 +31,5 @@ public class FileUtils {
         }
         return content;
     }
+
 }

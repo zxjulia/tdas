@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.datacenter.dao.StatisticNetworkStatsDao">
+    <insert id="batchInsert">
+        INSERT INTO t_statistic_network_stats
+        (oid, imei, device_model, module_manufacturer, module_model,baseband, year_num, year_week, week_num, oos_num, data_stall_num, modem_assert_num, terminal_count, cre_time,boot_duration,lte_duration,umts_duration, gsm_duration,apm_duration )
+        select
+        oid,
+        imei,
+        device_model,
+        module_manufacturer,
+        module_model,
+        baseband,
+        year_num,
+        year_week,
+        week_num,
+        sum(oos_num),
+        sum(data_stall_num),
+        sum(modem_assert_num),
+        count(*),
+        ${creTime},
+        SUM(boot_duration) AS boot_duration,   -- 求和: 开机总时长
+        SUM(lte_duration) AS lte_duration,     -- 求和: LTE(4G)驻留时长
+        SUM(umts_duration) AS umts_duration,   -- 求和: UMTS(3G)驻留时长
+        SUM(gsm_duration) AS gsm_duration,     -- 求和: GSM(2G)驻留时长
+        SUM(apm_duration) AS apm_duration      -- 求和: 飞行模式时长
+        from
+        t_device_network_stats tsdd
+        where
+        tsdd.cre_time &gt;= #{startTime}
+        and tsdd.cre_time &lt;= #{endTime}
+        and not exists (
+        select
+        1
+        from
+        t_statistic_network_stats tsdm
+        where
+        tsdm.oid = tsdd.oid
+        and tsdm.imei = tsdd .imei
+        and tsdm.device_model = tsdd.device_model
+        and tsdm.module_manufacturer = tsdd.module_manufacturer
+        and tsdm.module_model = tsdd.module_model
+        and tsdm.baseband = tsdd.baseband
+        and tsdm.year_week = tsdd.year_week
+        )
+        group by
+        oid,
+        imei,
+        device_model,
+        module_manufacturer,
+        module_model,
+        baseband,
+        year_num,
+        year_week,
+        week_num
+    </insert>
+    <update id="batchUpdate">
+        update
+        t_statistic_network_stats tsdm,
+        (select
+        oid,
+        imei,
+        device_model,
+        module_manufacturer,
+        module_model,
+        baseband,
+        year_num,
+        year_week,
+        week_num,
+        sum(oos_num) oos_num,
+        sum(data_stall_num) data_stall_num,
+        sum(modem_assert_num) modem_assert_num,
+        count(*) terminal_count
+        from
+        t_device_network_stats
+        where
+        cre_time &gt;= #{startTime}
+        and cre_time &lt;= #{endTime}
+        group by
+        oid,
+        imei,
+        device_model,
+        module_manufacturer,
+        module_model,
+        baseband,
+        year_num,
+        year_week,
+        week_num
+        ) tsdd
+        set
+        tsdm.oos_num = tsdm.oos_num + tsdd.oos_num,
+        tsdm.data_stall_num = tsdm.data_stall_num + tsdd.data_stall_num,
+        tsdm.modem_assert_num = tsdm.modem_assert_num + tsdd.modem_assert_num,
+        tsdm.terminal_count = tsdm.terminal_count + tsdd.terminal_count,
+        tsdm.upd_time = ${creTime}
+        where
+        tsdm.oid = tsdd.oid
+        and tsdm.imei = tsdd .imei
+        and tsdm.device_model = tsdd.device_model
+        and tsdm.module_manufacturer = tsdd.module_manufacturer
+        and tsdm.module_model = tsdd.module_model
+        and tsdm.baseband = tsdd.baseband
+        and tsdm.year_week = tsdd.year_week
+    </update>
+</mapper>

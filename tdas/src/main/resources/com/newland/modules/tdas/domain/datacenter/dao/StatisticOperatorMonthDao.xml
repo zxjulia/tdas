@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.datacenter.dao.StatisticOperatorMonthDao">
+
+    <insert id="aggregateMonthlyDataToOperatorTable">
+        INSERT INTO t_statistic_operator_month (
+        oid,
+        org_id,
+        merchant_id,
+        reseller_id,
+        summary_month,
+        os,
+        model_code,
+        device_usage_count,
+        swip_count,
+        contact_count,
+        contactless_count,
+        print_count,
+        print_meters_count,
+        traffic_2g,
+        traffic_3g,
+        traffic_4g,
+        traffic_5g,
+        traffic_wifi,
+        traffic_lan,
+        device_up_time_history,
+        online_one_day_device_num,
+        online_five_day_device_num
+        )
+        SELECT
+        oid,
+        org_id,
+        merchant_id,
+        reseller_id,
+        summary_month,
+        os,
+        model_code,
+        SUM(device_usage_count) AS device_usage_count,
+        SUM(swip_count) AS swip_count,
+        SUM(contact_count) AS contact_count,
+        SUM(contactless_count) AS contactless_count,
+        SUM(print_count) AS print_count,
+        SUM(print_meters_count) AS print_meters_count,
+        SUM(traffic_2g) AS traffic_2g,
+        SUM(traffic_3g) AS traffic_3g,
+        SUM(traffic_4g) AS traffic_4g,
+        SUM(traffic_5g) AS traffic_5g,
+        SUM(traffic_wifi) AS traffic_wifi,
+        SUM(traffic_lan) AS traffic_lan,
+        SUM(device_up_time_history) AS device_up_time_history,
+        -- 统计当月在线一天以上的设备数量
+        SUM(CASE WHEN online_day > 0 THEN 1 ELSE 0 END) AS online_one_day_device_num,
+        -- 统计当月在线五天以上的设备数量
+        SUM(CASE WHEN online_day >= 5 THEN 1 ELSE 0 END) AS online_five_day_device_num
+        FROM
+        t_statistic_dev_month
+        WHERE
+        summary_month = #{summaryMonth}
+        GROUP BY
+        oid,
+        org_id,
+        merchant_id,
+        reseller_id,
+        summary_month,
+        os,
+        model_code
+    </insert>
+
+</mapper>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.datacollection.dao.DeviceNetworkStatsDao">
+
+    <select id="selectByDevSnAndYearWeek" resultType="com.newland.modules.tdas.domain.datacollection.model.DeviceNetworkStats">
+        select * from t_device_network_stats
+        <where>
+            <if test="oid != null and oid != ''">
+                and oid = #{oid}
+            </if>
+            <if test="devSn != null and devSn != ''">
+                and dev_sn = #{devSn}
+            </if>
+            <if test="yearWeek != null and yearWeek != ''">
+                and year_week = #{yearWeek}
+            </if>
+        </where>
+    </select>
+
+</mapper>
