@@ -444,7 +444,11 @@ public class LocalDBV3Service {
             //发送数据给预警平台
             sendStatisticReport(localData, statisticDev, statusDevice, deviceBindInfo, trafficCellular,batteryInfo,deviceOnlineCfgVo);
             //保存终端网络统计数据
-            deviceNetworkStatsService.save(dataObj, oid, deviceOnlineCfgVo);
+            try {
+                deviceNetworkStatsService.save(dataObj, oid, deviceOnlineCfgVo);
+            }catch (Exception e) {
+                log.error(NestedExceptionUtils.buildMessage("device network save failed", e));
+            }
 
             return statusDevice;
         }finally {
