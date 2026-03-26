@@ -100,6 +100,9 @@ public class LocalDBService {
 
     @Autowired
     private GeoConsumerProperties geoConsumerProperties;
+
+    @Autowired
+    private MqPublishService mqPublishService;
     /**
      * 发送定位信息
      *
@@ -213,6 +216,81 @@ public class LocalDBService {
         }
 
 
+    }
+
+
+    /**
+     *
+     * @param oid
+     * @param sn
+     * @param content
+     * @param dataFrom
+     * @param data
+     */
+    public void saveRecordAndNotify(String oid, String sn, String content, String dataFrom,String data) throws AppBizException{
+        {
+            DataObj dataObj = JacksonUtil.str2Obj(content, new TypeReference<DataObj>() {
+            });
+            if (dataObj == null) {
+                log.error("上送数据转换失败: {}", StringUtils.defaultString(content));
+                return;
+            }
+            if (StringUtils.isAnyBlank(dataObj.getOid(), dataObj.getSn())) {
+                log.error("No sn or oid");
+                return;
+            }
+            if (StringUtils.isAnyBlank(oid, sn)) {
+                log.error("No sn or oid");
+                return;
+            }
+            DeviceBindEntity deviceBindInfo = null;
+            try {
+                deviceBindInfo = remoteEstateDeviceApi.getDeviceBindInfo(sn, oid);
+            } catch (Exception e) {
+                log.error(NestedExceptionUtils.buildMessage("Does NOT find binding of device", e));
+            }
+            if (deviceBindInfo == null || deviceBindInfo.getOrgId() == null) {
+                log.error("Does NOT find ORGID binding of device");
+                return;
+            }
+
+            //将数据发送到MQ，Flink接收
+            try {
+                mqPublishService.sendTdasDataToFlink(data,oid,deviceBindInfo);
+            } catch (Exception e) {
+                log.error(NestedExceptionUtils.buildMessage("Tdas data pub to MQ faild", e));
+            }
+
+
+            DataObj localData = filterData(dataObj);
+            //提取定位信息，发送 地理围栏 服务
+            Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG");
+            sendGeoLocation(latLng, sn, oid, deviceBindInfo);
+
+            Boolean lock = distributedLockHandler.tryLock(Const.DISTRIBUTED_LOCK_HEAD + dataObj.getOid()+dataObj.getSn(), Const.DISTRIBUTED_WAIT_TIME, Const.DISTRIBUTED_LOCK_TIME);
+            if(!lock){
+                log.debug("Operator[{}] device[{}] has sync data.",dataObj.getOid(),dataObj.getSn());
+            }
+            try {
+                //存储终端状态
+                StatusDevice statusDevice = saveStatusDevice(localData, deviceBindInfo);
+                //保存终端统计状态项目
+                StatisticDev statisticDev = saveStatisticDevice(localData, deviceBindInfo);
+                // 存储终端上送所在的小时信息
+                deviceOnlineHourDetailService.saveOnlineHourDetail(deviceBindInfo, oid, statusDevice.getLastUpdateTime());
+                //保存应用统计数据
+                saveStatisticApp(localData, deviceBindInfo, dataFrom);
+                //保存系统参数
+                systemParameterService.saveSystemParameter(dataObj, sn, oid, deviceBindInfo);
+
+                //发送数据给预警平台
+                sendStatisticReport(localData, statisticDev, statusDevice, deviceBindInfo);
+            }finally {
+                distributedLockHandler.freeLock(Const.DISTRIBUTED_LOCK_HEAD + dataObj.getOid()+dataObj.getSn());
+            }
+
+
+        }
     }
 
     /**

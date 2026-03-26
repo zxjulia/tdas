@@ -59,7 +59,7 @@ public class TdasDataUploadV4Controller {
             String content = Const.readContentFromZip.apply(dto.getData());
             log.debug("content:{}", content);
             if (StringUtils.isNotBlank(content)) {
-                localDBV3Service.saveRecord(oid, devSn, content, Const.TdasVersion.V2);
+                localDBV3Service.saveRecordAndNotify(oid, devSn, content, Const.TdasVersion.V2,dto.getData());
             }
         }finally {
             distributedLockHandler.freeLock(DISTRIBUTED_LOCK_HEAD_V4 + oid+devSn);

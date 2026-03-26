@@ -79,7 +79,7 @@ public class TdasDataUploadV2Controller {
             }
             log.debug("content:{}",content);
 
-            localDBService.saveRecord(oid, sn, content, Const.TdasVersion.V2);
+            localDBService.saveRecordAndNotify(oid, sn, content, Const.TdasVersion.V2,data);
             return PreviousResult.OK();
         }finally {
             distributedLockHandler.freeLock(DISTRIBUTED_LOCK_HEAD_V2 + oid+sn);
