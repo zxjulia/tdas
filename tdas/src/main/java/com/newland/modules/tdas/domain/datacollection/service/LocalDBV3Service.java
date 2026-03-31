@@ -18,6 +18,7 @@ import com.newland.modules.managementapi.domain.operator.model.CellTower;
 import com.newland.modules.managementapi.domain.operator.model.DeviceGeoLocationRequest;
 import com.newland.modules.managementapi.domain.operator.model.DeviceGeoLocationResponse;
 import com.newland.modules.managementapi.domain.operator.model.WifiAccessPoint;
+import com.newland.modules.reversegeoapi.dto.ReverseGeoDto;
 import com.newland.modules.tdas.common.CollectItemEnum;
 import com.newland.modules.tdas.common.Const;
 import com.newland.modules.tdas.common.ItemEnum;
@@ -50,6 +51,7 @@ import com.newland.modules.tdas.domain.datacollection.model.StorageInfoHistory;
 import com.newland.modules.tdas.feign.battery.BatteryAdminApi;
 import com.newland.modules.tdas.feign.estate.OperatorConfigApi;
 import com.newland.modules.tdas.feign.geo.RemoteGeoApi;
+import com.newland.modules.tdas.feign.reverse.RemoteReverseGeoApi;
 import com.newland.modules.tdas.feign.statistic.RemoteBatteryInfoApi;
 import com.newland.modules.tdas.feign.statistic.RemoteStatisticsReportApi;
 import com.newland.modules.tdas.feign.terminal.DeviceBatteryApiService;
@@ -160,6 +162,9 @@ public class LocalDBV3Service {
     private StorageInfoHistoryDao storageInfoHistoryDao;
 
     @Autowired
+    private DeviceNetworkStatsService deviceNetworkStatsService;
+
+    @Autowired
     private OperatorConfigApi operatorConfigApi;
 
     @Autowired
@@ -167,6 +172,9 @@ public class LocalDBV3Service {
 
     @Autowired
     private BatteryAdminApi batteryAdminApi;
+
+    @Autowired
+    private RemoteReverseGeoApi remoteReverseGeoApi;
 
     /**
      * 发送定位信息
@@ -226,6 +234,12 @@ public class LocalDBV3Service {
                         ));
             }else{
                 remoteGeoApi.uploadLocation(locationDto);
+                ReverseGeoDto reverseGeoDto = new ReverseGeoDto();
+                reverseGeoDto.setSn(sn);
+                reverseGeoDto.setOid(oid);
+                reverseGeoDto.setLat(locationDto.getLat());
+                reverseGeoDto.setLng(locationDto.getLng());
+                remoteReverseGeoApi.reverseGeo(reverseGeoDto);
             }
 
         } catch (Exception e) {
@@ -303,10 +317,6 @@ public class LocalDBV3Service {
             log.error("上送数据转换失败: {}", StringUtils.defaultString(content));
             return;
         }
-        if (StringUtils.isAnyBlank(dataObj.getOid(), dataObj.getSn())) {
-            log.error("No sn or oid");
-            return;
-        }
         if (StringUtils.isAnyBlank(oid, sn)) {
             log.error("No sn or oid");
             return;
@@ -350,7 +360,9 @@ public class LocalDBV3Service {
         }
         try {
             BatteryInfoTerminalDto batteryInfo = null;
+            log.info(String.valueOf(tomsSystemConfiguration.getBattery()));
             if(tomsSystemConfiguration.getBattery() == Const.VLDSTATE_VALID) {
+
                 //存储电池信息
                 batteryInfo = saveBatteryInfo(localData, deviceBindInfo);
             }
@@ -371,6 +383,9 @@ public class LocalDBV3Service {
             systemParameterService.saveSystemParameter(dataObj, sn, oid, deviceBindInfo);
             //发送数据给预警平台
             sendStatisticReport(localData, statisticDev, statusDevice, deviceBindInfo, trafficCellular,batteryInfo,deviceOnlineCfgVo);
+            //保存终端网络统计数据
+            deviceNetworkStatsService.save(dataObj, oid, deviceOnlineCfgVo);
+
             return statusDevice;
         }finally {
             distributedLockHandler.freeLock(Const.DISTRIBUTED_LOCK_HEAD + dataObj.getOid()+dataObj.getSn());

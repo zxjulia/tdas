@@ -15,7 +15,7 @@
     <select id="countOnlineDevByHour" resultType="com.newland.modules.tdas.domain.datacenter.model.StatisticOrganizationHour">
         select operator_id, org_id, count(device_online_hour_detail_id) online_counts, online_hour summary_hour
         from t_device_online_hour_detail${tableHash} where online_hour=#{onlineHour}
-        group by operator_id, org_id
+        group by operator_id, org_id,online_hour
     </select>
 
     <select id="countDevByHourOperator" resultType="com.newland.modules.tdas.domain.datacenter.model.StatisticOrganizationHour">

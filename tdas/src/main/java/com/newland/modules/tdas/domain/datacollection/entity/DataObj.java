@@ -1,6 +1,7 @@
 package com.newland.modules.tdas.domain.datacollection.entity;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.newland.modules.tdas.domain.datacollection.dto.DeviceNetworkStatsDto;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -16,6 +17,10 @@ public class DataObj {
     private List<Item> devices = new LinkedList<>();
     @JsonProperty("org.app")
     private List<AppItem> apps = new LinkedList<>();
+
+    @JsonProperty("org.statistics")
+    private DeviceNetworkStatsDto statistics = new DeviceNetworkStatsDto();
+
     @JsonProperty("org.custom")
     private List customs= new LinkedList<>();
 
@@ -73,5 +78,13 @@ public class DataObj {
 
     public void setCollectionDate(String collectionDate) {
         this.collectionDate = collectionDate;
+    }
+
+
+    public DeviceNetworkStatsDto getStatistics() {
+        return statistics;
+    }
+    public void setStatistics(DeviceNetworkStatsDto statistics) {
+        this.statistics = statistics;
     }
 }

@@ -9,6 +9,7 @@ import com.newland.modules.estatequeryapi.domain.device.model.DeviceStaisticsOsV
 import com.newland.modules.estatequeryapi.domain.device.model.DeviceStatisticsVo;
 import com.newland.modules.managementapi.domain.device.dto.DeviceActivationDateDto;
 import com.newland.modules.tdas.domain.datacenter.dao.*;
+import com.newland.modules.tdas.domain.datacenter.model.StatisticNetworkStats;
 import com.newland.modules.tdas.domain.datacenter.model.StatisticOperatorDaily;
 import com.newland.modules.tdas.domain.datacenter.model.StatisticOperatorMerchantDaily;
 import com.newland.modules.tdas.domain.datacenter.service.StatisticOrganizationHourService;
@@ -30,9 +31,8 @@ import org.springframework.stereotype.Component;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
+import java.time.*;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -79,7 +79,12 @@ public class ScheduleJobs {
     private StatisticDevMonthDao statisticDevMonthDao;
 
     @Autowired
-    private StatisticAppMonthDao statisticAppMonthDao;
+    private StatisticNetworkStatsDao statisticNetworkStatsDao;
+
+    @Autowired
+    private StatisticNetworkStatsEventDao statisticNetworkStatsEventDao;
+
+
     @Autowired
     private StatisticOrganizationHourService statisticOrganizationHourService;
     @Autowired
@@ -88,6 +93,8 @@ public class ScheduleJobs {
     @Autowired
     private DeviceAvtivationDateApiService deviceAvtivationDateApiService;
 
+    @Autowired
+    private StatisticOperatorMonthDao statisticOperatorMonthDao;
     @Scheduled(cron = "${schedule.runbatch.cron.day-statistical}")
     public void dayStatisticalJob() {
         if (verifyHost() == false) {
@@ -211,6 +218,40 @@ public class ScheduleJobs {
 		statisticOrganizationHourService.statisticDeviceOnlineCount(summaryHour);
 	}
 
+    @Scheduled(cron = "${schedule.runbatch.cron.modem-statistical}")
+    public void networkStatsStatisticalJob() throws AppBizException {
+        if(verifyHost() == false){
+            return;
+        }
+        LocalDateTime dateTime = LocalDateTime.now();
+        log.info("modem StatisticalJob======== [{}] 日统计定时任务触发!", dateTime);
+        LocalDateTime yesterday = dateTime.plusDays(-1);
+        Long startTime = DateUtils.toDate(yesterday).getTime()/1000;
+        Long endTime = DateUtils.toDate(dateTime).getTime()/1000;
+        Long creTime = Instant.now().getEpochSecond();
+        statisticNetworkStatsDao.batchInsert(startTime, endTime, creTime);
+        statisticNetworkStatsDao.batchUpdate(startTime, endTime,creTime);
+        statisticNetworkStatsEventDao.batchInsert(startTime, endTime, creTime);
+        statisticNetworkStatsEventDao.batchUpdate(startTime, endTime,creTime);
+
+    }
+
+    /**
+     * 按月统计运营商相关数据
+     */
+    @Scheduled(cron = "${schedule.runbatch.cron.month-statistic-operator}")
+    public void monthStatisticOperator() {
+        if(verifyHost() == false){
+            return;
+        }
+        String lastMonth = calculateLastMonth();
+        log.info("=== monthStatisticOperator ["+lastMonth+"]");
+        statisticOperatorMonthDao.aggregateMonthlyDataToOperatorTable(lastMonth);
+
+    }
+
+
+
     /**
      *数据同步到设备启动时间表
      * @throws AppBizException
@@ -290,5 +331,15 @@ public class ScheduleJobs {
         }
     }
 
+    /**
+     * 计算上一个月的年月字符串
+     * @return 格式为 "YYYYMM" 的上一个月，例如 "202602"
+     */
+    private String calculateLastMonth() {
+        LocalDate now = LocalDate.now();
+        // 获取上一个月的第一天
+        LocalDate firstDayOfLastMonth = now.minusMonths(1).withDayOfMonth(1);
+        return firstDayOfLastMonth.format(DateTimeFormatter.ofPattern("yyyyMM"));
+    }
 
 }

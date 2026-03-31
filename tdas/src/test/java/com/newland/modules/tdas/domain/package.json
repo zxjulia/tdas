@@ -10,6 +10,12 @@
       "message": null
     },
     {
+      "itemkey": "CELLULAR_STATISTICS",
+      "message": null,
+      "timestamp": "20260211160711",
+      "value": "{\"sn\":\"NEC200064073\",\"imei\":\"861534072000423\",\"model\":\"S30\",\"moduleManufacturer\":\"NEWLAND\",\"moduleModel\":\"YS110EM\",\"yearNum\":\"2026\",\"weekNum\":\"1\",\"cellularInfoArrays\":{\"basicDeviceSimNetworkInfo\":{\"baseband\":\"NL01.01.006\",\"startDate\":\"20251229\",\"endDate\":\"20260104\",\"bootDuration\":\"604800\",\"simStatus\":\"1\",\"imsi\":\"460001*********\",\"iccid\":\"898600**************\",\"apnName\":\"3gnet\",\"rplmn\":\"46001\"},\"registeredNetworkTechRatio\":{\"lteDuration\":\"482945\",\"umtsDuration\":\"76320\",\"gsmDuration\":\"22482\",\"apmDuration\":\"23053\",\"lteRatio\":\"79.85%\",\"umtsRatio\":\"12.62%\",\"gsmRatio\":\"3.72%\",\"apmRatio\":\"3.81%\"},\"event\":{\"itemNum\":\"4\",\"items\":[{\"eventType\":\"attachRejectEvent\",\"apnName\":\"cmnet\",\"cause\":\"2\",\"countNum\":\"2\"},{\"eventType\":\"attachRejectEvent\",\"apnName\":\"ctwap\",\"cause\":\"3\",\"countNum\":\"3\"},{\"eventType\":\"pdnRejectEvent\",\"apnName\":\"3gwap\",\"cause\":\"8\",\"countNum\":\"1\"},{\"eventType\":\"pdnRejectEvent\",\"apnName\":\"3gnet\",\"cause\":\"24\",\"countNum\":\"2\"}]},\"oosEvent\":{\"oosNum\":\"1\",\"oosMtbf\":\"168\"},\"dataStallEvent\":{\"dataStallNum\":\"1\",\"datastallMtbf\":\"168\"},\"modemAssertEvent\":{\"itemNum\":\"2\",\"items\":[{\"eventType\":\"modem_assert\",\"cause\":\"191\",\"countNum\":\"2\"},{\"eventType\":\"mpss_fatal\",\"cause\":\"411\",\"countNum\":\"1\"}],\"modemAssertMtbf\":\"56\"}}}"
+    },
+    {
       "itemkey": "STORAGE_MODULE_INFO",
       "value": "{\"fwVersion\":\"0x0500000000000001\",\"lifeTime\":\"0x0b 0x02\",\"manuId\":\"0x000032\",\"manuName\":\"MMC16G\"}",
       "timestamp": "20251229103859",
@@ -30,6 +36,12 @@
     {
       "itemkey": "PUSH_CONNECTED_COUNTS",
       "value": "0",
+      "timestamp": "20251013064005",
+      "message": null
+    },
+    {
+      "itemkey": "SECURITY_TAMPER",
+      "value": "{\"status\":\"0\"}",
       "timestamp": "20251013064005",
       "message": null
     },
@@ -114,19 +126,13 @@
     },
     {
       "itemkey": "BATTERY_INFO",
-      "value": "{\"batteryAvailable\":\"46\",\"batteryChargingTimeLimit\":73,\"batteryProductionDate\":\"2524\",\"batteryQuality\":\"0\",\"batteryRealLevel\":1515870810,\"batterySn\":\"NL130252401912\",\"batteryStatus\":\"1\",\"batteryVerifiedState\":\"0\",\"chargingMethod\":0,\"healthReserve1\":1515870810,\"healthReserve2\":1515870810,\"healthReserve3\":1515870810,\"healthStatus\":2,\"highTempChargingTime\":1515870810,\"internalResistance\":1515870810,\"isCharging\":0,\"isContinueOnline\":0,\"isNeverSleep\":1,\"isProtectionEnabled\":0,\"lastFiveResistance\":\"0,0,0,0,0,0,0,0,0,0,0,0,0,0,0\",\"lowTempChargingTime\":1515870810,\"maxDischargeVol\":1515870810,\"neverSleepScreenDimConfig\":311,\"oneKeyReplaceNum\":12,\"overCurrLimit\":1515870810,\"overVoltageLimit\":8700,\"printerCoolDown\":61,\"printerDetectDelay\":16,\"protectionLowerLimit\":60,\"protectionUpperLimit\":80,\"rechargingLevel\":1,\"rechargingLevelParam\":\"76,84,951,84,93,951,93,101,1601,77,85,952,85,95,952,95,102,1602\",\"redCycleCount\":1001,\"redWarningOn\":0,\"redYellowReason\":100000,\"replaceMode\":2,\"screenPowerSaveEnabled\":0,\"securityLevel\":2,\"status\":4,\"temperature\":35,\"useDays\":0,\"voltErrParam\":\"16,46,8101,8001,1,4,21,24,11,181,17,47,8102,8002,2,5,22,25,12,182\",\"voltage\":7223,\"voltageNow\":1515870810,\"warningChargingTimeParam\":\"1,16,7621,8041,21,16,26,81,7421,7801,25,19,2,17,7701,8121,22,17,27,82,7601,8001,26,20\",\"warningInternalResistanceParam\":\"1,16,601,851,26,81,451,601,2,17,602,852,27,82,451,602\",\"yellowCycleCount\":701,\"yellowWarningOn\":0}",
+      "value": "{\"batteryAvailable\":\"46\",\"batteryChargingTimeLimit\":73,\"batteryProductionDate\":\"2524\",\"batteryQuality\":\"0\",\"batteryRealLevel\":1515870810,\"batterySn\":\"NL130252401909\",\"batteryStatus\":\"1\",\"batteryVerifiedState\":\"0\",\"chargingMethod\":0,\"healthReserve1\":1515870810,\"healthReserve2\":1515870810,\"healthReserve3\":1515870810,\"healthStatus\":2,\"highTempChargingTime\":1515870810,\"internalResistance\":1515870810,\"isCharging\":0,\"isContinueOnline\":0,\"isNeverSleep\":1,\"isProtectionEnabled\":0,\"lastFiveResistance\":\"0,0,0,0,0,0,0,0,0,0,0,0,0,0,0\",\"lowTempChargingTime\":1515870810,\"maxDischargeVol\":1515870810,\"neverSleepScreenDimConfig\":311,\"oneKeyReplaceNum\":12,\"overCurrLimit\":1515870810,\"overVoltageLimit\":8700,\"printerCoolDown\":61,\"printerDetectDelay\":16,\"protectionLowerLimit\":60,\"protectionUpperLimit\":80,\"rechargingLevel\":1,\"rechargingLevelParam\":\"76,84,951,84,93,951,93,101,1601,77,85,952,85,95,952,95,102,1602\",\"redCycleCount\":1001,\"redWarningOn\":0,\"redYellowReason\":100000,\"replaceMode\":2,\"screenPowerSaveEnabled\":0,\"securityLevel\":2,\"status\":4,\"temperature\":35,\"useDays\":0,\"voltErrParam\":\"16,46,8101,8001,1,4,21,24,11,181,17,47,8102,8002,2,5,22,25,12,182\",\"voltage\":7223,\"voltageNow\":1515870810,\"warningChargingTimeParam\":\"1,16,7621,8041,21,16,26,81,7421,7801,25,19,2,17,7701,8121,22,17,27,82,7601,8001,26,20\",\"warningInternalResistanceParam\":\"1,16,601,851,26,81,451,601,2,17,602,852,27,82,451,602\",\"yellowCycleCount\":701,\"yellowWarningOn\":0}",
       "timestamp": "20251013064004",
       "message": null
     },
     {
       "itemkey": "ONLINE_STATUS",
       "value": "ONLINE",
-      "timestamp": "20251013064003",
-      "message": null
-    },
-    {
-      "itemkey": "SECURITY_TAMPER",
-      "value": "{\"status\": \"1\",\"reason\": [\"BATTERY_LOST_POWER\",\"HARDWARE\",\"SOFTWARE\"]}",
       "timestamp": "20251013064003",
       "message": null
     },
@@ -449,236 +455,5 @@
       ]
     }
   ],
-  "org.custom": [],
-  "org.statistics": {
-    "sn": "NEC200064073",
-    "imei": "861534072000423",
-    "model": "N950S",
-    "moduleManufacturer": "NEWLAND",
-    "moduleModel": "YS110EM",
-    "yearNum": "2025",
-    "weekNum": "1",
-    "cellularInfoArrays": {
-      "basicDeviceSimNetworkInfo": {
-        "baseband": "NL01.01.006",
-        "startDate": "20250106",
-        "endDate": "20250112",
-        "bootDuration": "604800",
-        "simStatus": "1",
-        "imsi": "46001123456790",
-        "iccid": "89860112345678901234",
-        "apnName": "uninet",
-        "rplmn": "46001"
-      },
-      "registeredNetworkTechRatio": {
-        "lteDuration": "368877",
-        "umtsDuration": "148059",
-        "gsmDuration": "25317",
-        "apmDuration": "62547",
-        "lteRatio": "60.99%",
-        "umtsRatio": "24.48%",
-        "gsmRatio": "4.19%",
-        "apmRatio": "10.34%"
-      },
-      "oosEvent": {
-        "oosNum": "0",
-        "oosMtbf": "168"
-      },
-      "event": {
-        "itemNum": "31",
-        "items": [
-          {
-            "eventType": "attachRejectEvent",
-            "apnName": "ctwap",
-            "cause": "101",
-            "countNum": "2"
-          },
-          {
-            "eventType": "attachRejectEvent",
-            "apnName": "cmiot",
-            "cause": "96",
-            "countNum": "2"
-          },
-          {
-            "eventType": "attachRejectEvent",
-            "apnName": "ctnet",
-            "cause": "17",
-            "countNum": "2"
-          },
-          {
-            "eventType": "attachRejectEvent",
-            "apnName": "3gwap",
-            "cause": "99",
-            "countNum": "3"
-          },
-          {
-            "eventType": "attachRejectEvent",
-            "apnName": "3gnet",
-            "cause": "15",
-            "countNum": "1"
-          },
-          {
-            "eventType": "attachRejectEvent",
-            "apnName": "ctwap",
-            "cause": "18",
-            "countNum": "1"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "cmiot",
-            "cause": "37",
-            "countNum": "1"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "ctnet",
-            "cause": "103",
-            "countNum": "1"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "cmmtm",
-            "cause": "99",
-            "countNum": "1"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "uniwap",
-            "cause": "95",
-            "countNum": "2"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "unim2m.gzm2mapn",
-            "cause": "99",
-            "countNum": "2"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "ctnet",
-            "cause": "31",
-            "countNum": "2"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "cmmtm",
-            "cause": "108",
-            "countNum": "3"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "uniwap",
-            "cause": "33",
-            "countNum": "1"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "cmiot",
-            "cause": "38",
-            "countNum": "3"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "3gnet",
-            "cause": "43",
-            "countNum": "3"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "unim2m.njm2mapn",
-            "cause": "102",
-            "countNum": "2"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "cmmtm",
-            "cause": "97",
-            "countNum": "2"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "ctwap",
-            "cause": "28",
-            "countNum": "2"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "ctwap",
-            "cause": "98",
-            "countNum": "3"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "3gwap",
-            "cause": "35",
-            "countNum": "1"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "ctwap",
-            "cause": "111",
-            "countNum": "1"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "unim2m.njm2mapn",
-            "cause": "105",
-            "countNum": "2"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "uniwap",
-            "cause": "25",
-            "countNum": "1"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "cmiot",
-            "cause": "109",
-            "countNum": "2"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "cmiot",
-            "cause": "56",
-            "countNum": "2"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "unim2m.njm2mapn",
-            "cause": "101",
-            "countNum": "3"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "cmiot",
-            "cause": "111",
-            "countNum": "2"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "ctwap",
-            "cause": "30",
-            "countNum": "2"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "uninet",
-            "cause": "33",
-            "countNum": "1"
-          },
-          {
-            "eventType": "pdnRejectEvent",
-            "apnName": "uniwap",
-            "cause": "96",
-            "countNum": "1"
-          }
-        ]
-      },
-      "dataStallEvent": {
-        "dataStallNum": "3",
-        "datastallMtbf": "56"
-      }
-    }
-  }
+  "org.custom": []
 }
