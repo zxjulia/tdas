@@ -176,6 +176,9 @@ public class LocalDBV3Service {
     @Autowired
     private RemoteReverseGeoApi remoteReverseGeoApi;
 
+    @Autowired
+    private MqPublishService mqPublishService;
+
     /**
      * 发送定位信息
      *
@@ -352,6 +355,63 @@ public class LocalDBV3Service {
 
     }
 
+    /**
+     *
+     * @param oid
+     * @param sn
+     * @param content
+     * @param dataFrom
+     * @param data
+     */
+    public void saveRecordAndNotify(String oid, String sn, String content, String dataFrom,String data) {
+        DataObj dataObj = JacksonUtil.str2Obj(content, new TypeReference<DataObj>() {
+        });
+        if (dataObj == null) {
+            log.error("上送数据转换失败: {}", StringUtils.defaultString(content));
+            return;
+        }
+        if (StringUtils.isAnyBlank(oid, sn)) {
+            log.error("No sn or oid");
+            return;
+        }
+        DeviceBindEntity deviceBindInfo = null;
+        try {
+            deviceBindInfo = remoteEstateDeviceApi.getDeviceBindInfo(sn, oid);
+        } catch (Exception e) {
+            log.error(NestedExceptionUtils.buildMessage("Does NOT find binding of device", e));
+        }
+        if (deviceBindInfo == null || deviceBindInfo.getOrgId() == null) {
+            log.error("Does NOT find ORGID binding of device");
+            return;
+        }
+
+        //将数据发送到MQ，Flink接收
+        try {
+            mqPublishService.sendTdasDataToFlink(data,oid,deviceBindInfo);
+        } catch (Exception e) {
+            log.error(NestedExceptionUtils.buildMessage("Tdas data pub to MQ faild", e));
+        }
+
+        DataObj localData = filterData(dataObj);
+        DeviceOnlineCfgVo deviceOnlineCfgVo = null;
+        try {
+            deviceOnlineCfgVo = operatorConfigApi.getEO14117Config(deviceBindInfo.getOperatorId(), sn);
+        }catch (Exception e) {
+            log.error(NestedExceptionUtils.buildMessage("Does NOT find config of device", e));
+        }
+        if(deviceOnlineCfgVo == null){
+            log.error("Does NOT find config of device");
+            return;
+        }
+
+        StatusDevice statusDevice = saveData(oid, sn,  dataFrom,dataObj,localData,deviceBindInfo,deviceOnlineCfgVo);
+
+        //提取定位信息，发送 地理围栏 服务
+        sendGeoLocation(dataObj, statusDevice, deviceBindInfo, deviceOnlineCfgVo);
+
+
+    }
+
     public StatusDevice saveData(String oid, String sn, String dataFrom, DataObj dataObj, DataObj localData, DeviceBindEntity deviceBindInfo,DeviceOnlineCfgVo deviceOnlineCfgVo){
 
         Boolean lock = distributedLockHandler.tryLock(Const.DISTRIBUTED_LOCK_HEAD + dataObj.getOid()+dataObj.getSn(), Const.DISTRIBUTED_LOCK_TIME, Const.DISTRIBUTED_LOCK_TIME);
@@ -384,7 +444,11 @@ public class LocalDBV3Service {
             //发送数据给预警平台
             sendStatisticReport(localData, statisticDev, statusDevice, deviceBindInfo, trafficCellular,batteryInfo,deviceOnlineCfgVo);
             //保存终端网络统计数据
-            deviceNetworkStatsService.save(dataObj, oid, deviceOnlineCfgVo);
+            try {
+                deviceNetworkStatsService.save(dataObj, oid, deviceOnlineCfgVo);
+            }catch (Exception e) {
+                log.error(NestedExceptionUtils.buildMessage("device network save failed", e));
+            }
 
             return statusDevice;
         }finally {

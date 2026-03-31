@@ -103,7 +103,7 @@ public class TdasDataUploadV3Controller {
                 log.debug("content:{}", content);
             }
 
-            localDBV3Service.saveRecord(oid, sn, content, Const.TdasVersion.V2);
+            localDBV3Service.saveRecordAndNotify(oid, sn, content, Const.TdasVersion.V2,data);
             return PreviousResult.OK();
         }finally {
             distributedLockHandler.freeLock(DISTRIBUTED_LOCK_HEAD_V3 + oid+sn);
