@@ -83,7 +83,8 @@
             traffic_5g,
             traffic_wifi,
             traffic_lan,
-            device_count
+            device_count,
+            traffic_usage_device_count
         ) SELECT
             oid,
             org_id,
@@ -108,7 +109,8 @@
             sum(traffic_5g),
             sum(traffic_wifi),
             sum(traffic_lan),
-            0
+            0,
+            sum(case when traffic_2g+traffic_3g+traffic_4g+traffic_5g+traffic_wifi+traffic_lan>0 then 1 else 0 end)
             from t_statistic_dev_daily${tableHash}
             where summary_date=#{collectionDate}
             group by oid,org_id,reseller_id,summary_date,os,model_code
