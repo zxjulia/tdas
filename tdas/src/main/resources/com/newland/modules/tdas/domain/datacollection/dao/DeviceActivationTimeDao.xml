@@ -19,7 +19,7 @@
     <insert id="syncDeviceActivationTime" >
         INSERT INTO t_device_activation_time (dev_sn, activation_time)
         SELECT
-        s.dev_sn,
+        DISTINCT s.dev_sn,
         s.collection_date
         FROM
         (
