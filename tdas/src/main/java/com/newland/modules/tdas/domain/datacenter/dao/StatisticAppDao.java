@@ -120,6 +120,14 @@ public interface StatisticAppDao extends DefaultMapper<StatisticApp> {
 
 	void deleteByDay(@Param("tableHash")int tableHash,
 									 @Param("collectionDateList")List<String> collectionDateList);
+
+	void createPartition(@Param("tableHash")int tableHash,@Param("partitionName") String partitionName, @Param("values") String values);
+
+
+	void deletePartition(@Param("tableHash")int tableHash,@Param("partitionName") String partitionName);
+
+	List<String> getAllPartition(@Param("tableHash")int tableHash,String dbName);
+
 }
 
 
