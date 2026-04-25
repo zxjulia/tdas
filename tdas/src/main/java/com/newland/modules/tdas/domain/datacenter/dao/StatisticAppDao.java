@@ -40,7 +40,8 @@ public interface StatisticAppDao extends DefaultMapper<StatisticApp> {
 	 */
 	List<StatisticApp> findAllStatisticApp(@Param("tableHash")int tableHash,
 											   @Param("oid")String oid,
-											   @Param("devSn")String devSn);
+											   @Param("devSn")String devSn,
+										   @Param("collectDate")String collectDate);
 
 	/**
 	 * 查找设备应用最后一天的状态统计数据
