@@ -40,7 +40,8 @@ public interface StatisticAppDao extends DefaultMapper<StatisticApp> {
 	 */
 	List<StatisticApp> findAllStatisticApp(@Param("tableHash")int tableHash,
 											   @Param("oid")String oid,
-											   @Param("devSn")String devSn);
+											   @Param("devSn")String devSn,
+										   @Param("collectDate")String collectDate);
 
 	/**
 	 * 查找设备应用最后一天的状态统计数据
@@ -120,6 +121,14 @@ public interface StatisticAppDao extends DefaultMapper<StatisticApp> {
 
 	void deleteByDay(@Param("tableHash")int tableHash,
 									 @Param("collectionDateList")List<String> collectionDateList);
+
+	void createPartition(@Param("tableHash")int tableHash,@Param("partitionName") String partitionName, @Param("values") String values);
+
+
+	void deletePartition(@Param("tableHash")int tableHash,@Param("partitionName") String partitionName);
+
+	List<String> getAllPartition(@Param("tableHash")int tableHash,String dbName);
+
 }
 
 

@@ -88,7 +88,8 @@
             resultType="com.newland.modules.tdas.domain.datacenter.model.StatisticApp">
         select * from t_statistic_app${tableHash}
         <where>
-            oid = #{oid}
+            collection_date = #{collectDate}
+            and oid = #{oid}
             and dev_sn = #{devSn}
         </where>
     </select>
@@ -179,4 +180,17 @@
             </foreach>
         </if>
     </delete>
+
+    <insert id="createPartition">
+        alter table t_statistic_app${tableHash} add partition (partition ${partitionName} VALUES LESS THAN  ('${values}'))
+    </insert>
+
+    <delete id="deletePartition">
+        alter table t_statistic_app${tableHash} drop partition ${partitionName}
+    </delete>
+
+    <select id="getAllPartition" resultType="java.lang.String">
+        SELECT PARTITION_NAME FROM information_schema.PARTITIONS
+        WHERE TABLE_SCHEMA = #{dbName} AND TABLE_NAME = 't_statistic_app${tableHash}';
+    </select>
 </mapper>
