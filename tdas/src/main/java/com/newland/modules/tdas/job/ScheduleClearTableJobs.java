@@ -102,15 +102,48 @@ public class ScheduleClearTableJobs {
 			return;
 		}
 		log.info("Clear online detail,start.");
-		LocalDateTime timeAgo = LocalDateTime.now().minusHours(tdasProperties.getOnlineHourDetailRetainHour());
-		Long dayTimestamp = Timestamp.valueOf(timeAgo).getTime() / 1000;
-		log.info("Clear online detail data before timestamp: " + dayTimestamp);
-		for(int i  = 0;i < 16;i++) {
-			Long detailId = deviceOnlineHourDetailDao.getMaxIdByTime(i, dayTimestamp);
-			if(detailId != null) {
-                deviceOnlineHourDetailDao.deleteDataBeforeId(i, detailId);
+//		LocalDateTime timeAgo = LocalDateTime.now().minusHours(tdasProperties.getOnlineHourDetailRetainHour());
+//		Long dayTimestamp = Timestamp.valueOf(timeAgo).getTime() / 1000;
+//		log.info("Clear online detail data before timestamp: " + dayTimestamp);
+//		for(int i  = 0;i < 16;i++) {
+//			Long detailId = deviceOnlineHourDetailDao.getMaxIdByTime(i, dayTimestamp);
+//			if(detailId != null) {
+//                deviceOnlineHourDetailDao.deleteDataBeforeId(i, detailId);
+//            }
+//		}
+
+        // 当前库中 t_device_online_hour_detail 的所有分区
+        for(int i= 0;i < 16;i++) {
+            List<String> partitionList = deviceOnlineHourDetailDao.getAllPartition(i,Const.DB_NAME);
+            // 需要删除的分区名称, 需要删除当前日期往前推4天的对应的分区名称，
+            int dayDelta = -tdasProperties.getOnlineHourDetailRetainHour();
+            LocalDateTime lastYear = DateUtils.hoursDelta(dayDelta);
+            String lastYearDay = DateUtils.format(lastYear, "yyyyMMddHH");
+            String yearAgoPartition = Const.PARTITION_NAME_PREFIX + lastYearDay;
+            long yearAgoPartitionNum = Long.valueOf(lastYearDay);
+            for(int j = 0;j < partitionList.size();j++){
+                long partitionNum = Long.valueOf(partitionList.get(j).substring(Const.PARTITION_NAME_PREFIX.length()));
+                if (partitionNum <= yearAgoPartitionNum) {
+                    log.info("Delete t_device_online_hour_detail partition: " + yearAgoPartition);
+                    deviceOnlineHourDetailDao.deletePartition(i,yearAgoPartition);
+                }
             }
-		}
+
+            // 需要创建的分区名称,当前月的分区名称和下一个月的分区的名称
+            for(int j = 1;j < 24;j++) {
+                LocalDateTime nextDay = DateUtils.hoursDelta(j);
+                String nextDayStr = DateUtils.format(nextDay, "yyyyMMddHH");
+                String nextDayPartition = Const.PARTITION_NAME_PREFIX + nextDayStr;
+                LocalDateTime lessNextDay = DateUtils.hoursDelta(j+1);
+                String lessNextDayStr = DateUtils.format(lessNextDay, "yyyyMMddHH");
+                Long nextDayNum = Long.valueOf(lessNextDayStr);
+                if (!partitionList.contains(nextDayPartition)) {
+                    log.info("Create t_device_online_hour_detail partition: " + nextDayPartition);
+                    deviceOnlineHourDetailDao.createPartition(i, nextDayPartition, lessNextDayStr);
+                }
+            }
+        }
+
 		log.info("Clear online detail,end.");
 	}
     private void clearStatisticOrgHour(){
