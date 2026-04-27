@@ -88,7 +88,8 @@
             resultType="com.newland.modules.tdas.domain.datacenter.model.StatisticApp">
         select * from t_statistic_app${tableHash}
         <where>
-            oid = #{oid}
+            collection_date = #{collectDate}
+            and oid = #{oid}
             and dev_sn = #{devSn}
         </where>
     </select>
