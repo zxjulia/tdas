@@ -90,6 +90,9 @@ import org.springframework.util.CollectionUtils;
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -678,7 +681,6 @@ public class LocalDBV3Service {
            target.setOid(dataObj.getOid());
            target.setDevSn(dataObj.getSn());
        } else {
-           lastUploadTime = oldData.getUpdEpochsecond();
            BeanUtils.copyProperties(oldData, target);
            target.setLastUpdateTime(oldData.getUpdEpochsecond());
            //兼容旧终端电池信息是放在外面的
@@ -1125,7 +1127,19 @@ public class LocalDBV3Service {
                 statisticAppDao.updateStatisticApp(tableHash, statApp);
             }
         };
-        List<StatisticApp> statisticApps = statisticAppDao.findAllStatisticApp(tableHash, oid, sn);
+        List<StatisticApp> statisticApps = null;
+        LocalDateTime endTime = org.fty.web.base.util.DateUtils.toZonedLocalDateTime(lastUploadTime, ZoneId.systemDefault().getId());
+        String endDate = org.fty.web.base.util.DateUtils.format(endTime, "yyyyMMdd");
+        LocalDateTime beginTime = org.fty.web.base.util.DateUtils.daysDelta(1-tdasProperties.getDataRetentionTime().getStatisticApp());
+        String beginDate = org.fty.web.base.util.DateUtils.format(beginTime, "yyyyMMdd");
+        List<String> days = DateUtils.dayslist(beginDate, endDate);
+        for(int i=days.size()-1;i>=0;i--){
+            String day = days.get(i);
+            statisticApps = statisticAppDao.findAllStatisticApp(tableHash, oid, sn, day);
+            if(!CollectionUtils.isEmpty(statisticApps)){
+                break;
+            }
+        }
         List<AppItem> appItemList = dataObj.getApps();
         for (AppItem appItem : appItemList) {
             String appVersion = appItem.getStatItems().stream()
