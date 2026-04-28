@@ -38,7 +38,7 @@ public interface DeviceActivationTimeDao extends DefaultMapper<DeviceActivationT
     /**
      * 定时任务同步设备启动时间
      */
-    void syncDeviceActivationTime(@Param("activationTime") Long activationTime,@Param("tableIndexes") List<Integer> tableIndexes);
+    void syncDeviceActivationTime(@Param("activationTime") Long activationTime,@Param("tableIndex") int tableIndex);
 
     /**
      * 查找昨天启用的设备

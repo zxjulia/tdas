@@ -71,12 +71,6 @@ public class ScheduleClearTableJobs {
         if (verifyHost() == false) {
             return;
         }
-        // 清理 t_statistic_dev 和 t_statistic_app 表
-        try{
-            this.clearStatisticDev();
-        } catch (Exception e) {
-            log.error(e.getMessage(), e);
-        }
         // 清理 t_statistic_organization_hour 表
         try{
             this.clearStatisticOrgHour();
@@ -93,7 +87,12 @@ public class ScheduleClearTableJobs {
         } catch (Exception e) {
             log.error(e.getMessage(), e);
         }
-
+        // 清理 t_statistic_dev 和 t_statistic_app 表
+        try{
+            createStatisticDevPartition();
+        } catch (Exception e) {
+            log.error(e.getMessage(), e);
+        }
         try {
             createStatisticAppPartition();
         }catch (Exception e){
@@ -225,6 +224,42 @@ public class ScheduleClearTableJobs {
         String lastYearMonth = DateUtils.format(lastYear, "yyyyMM");
         log.info("Clear t_statistic_dev_month, summary_month before " + lastYearMonth);
         statisticDevMonthDao.deleteByMonth(lastYearMonth);
+    }
+
+    private void createStatisticDevPartition(){
+        log.info("Check t_statistic_dev partition of " + Const.DB_NAME);
+
+        // 当前库中 t_statistic_app 的所有分区
+        for(int i= 0;i < 16;i++) {
+            List<String> partitionList = statisticDevDao.getAllPartition(i,Const.DB_NAME);
+            // 需要删除的分区名称, 需要删除当前日期往前推4天的对应的分区名称，
+            int dayDelta = -tdasProperties.getDataRetentionTime().getStatisticDev();
+            LocalDateTime lastYear = DateUtils.daysDelta(dayDelta);
+            String lastYearDay = DateUtils.format(lastYear, "yyyyMMdd");
+            String yearAgoPartition = Const.PARTITION_NAME_PREFIX + lastYearDay;
+            long yearAgoPartitionNum = Long.valueOf(lastYearDay);
+            for(int j = 0;j < partitionList.size();j++){
+                long partitionNum = Long.valueOf(partitionList.get(j).substring(Const.PARTITION_NAME_PREFIX.length()));
+                if (partitionNum <= yearAgoPartitionNum) {
+                    log.info("Delete t_statistic_dev partition: " + yearAgoPartition);
+                    statisticDevDao.deletePartition(i,yearAgoPartition);
+                }
+            }
+
+            // 需要创建的分区名称,当前月的分区名称和下一个月的分区的名称
+            for(int j = 1;j < 15;j++) {
+                LocalDateTime nextDay = DateUtils.daysDelta(j);
+                String nextDayStr = DateUtils.format(nextDay, "yyyyMMdd");
+                String nextDayPartition = Const.PARTITION_NAME_PREFIX + nextDayStr;
+                LocalDateTime lessNextDay = DateUtils.daysDelta(j+1);
+                String lessNextDayStr = DateUtils.format(lessNextDay, "yyyyMMdd");
+                Long nextDayNum = Long.valueOf(lessNextDayStr);
+                if (!partitionList.contains(nextDayPartition)) {
+                    log.info("Create t_statistic_app partition: " + nextDayPartition);
+                    statisticDevDao.createPartition(i, nextDayPartition, lessNextDayStr);
+                }
+            }
+        }
     }
 
     private void createStatisticAppPartition(){

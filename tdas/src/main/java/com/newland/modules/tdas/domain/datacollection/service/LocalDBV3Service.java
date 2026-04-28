@@ -521,9 +521,20 @@ public class LocalDBV3Service {
         if (StringUtils.isBlank(collectDate)) {
             collectDate = DateUtils.zeroZoneDate();
         }
-        List<String> dayList = DateUtils.dayslist(collectDate, 2);
+        StatisticDev statisticDev = null;
         int tableHash = DatabaseTableSplit.getTableIndex(oid);
-        StatisticDev statisticDev = statisticDevDao.findStatisticDevByDevSn(tableHash, oid, sn,dayList);
+        LocalDateTime endTime = org.fty.web.base.util.DateUtils.toZonedLocalDateTime(lastUploadTime, ZoneId.systemDefault().getId());
+        String endDate = org.fty.web.base.util.DateUtils.format(endTime, "yyyyMMdd");
+        LocalDateTime beginTime = org.fty.web.base.util.DateUtils.daysDelta(1-tdasProperties.getDataRetentionTime().getStatisticDev());
+        String beginDate = org.fty.web.base.util.DateUtils.format(beginTime, "yyyyMMdd");
+        List<String> days = DateUtils.dayslist(beginDate, endDate);
+        for(int i=days.size()-1;i>=0;i--){
+            String day = days.get(i);
+            statisticDev = statisticDevDao.findStatisticDev(tableHash, oid, sn,day);
+            if(statisticDev != null){
+                break;
+            }
+        }
         //
         if (statisticDev == null || !collectDate.equals(statisticDev.getCollectionDate())) {
             //写表

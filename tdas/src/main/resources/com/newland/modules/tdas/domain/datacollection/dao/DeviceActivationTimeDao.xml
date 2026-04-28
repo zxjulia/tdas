@@ -19,18 +19,16 @@
     <insert id="syncDeviceActivationTime" >
         INSERT INTO t_device_activation_time (dev_sn, activation_time)
         SELECT
-        DISTINCT s.dev_sn,
+        s.dev_sn,
         s.collection_date
         FROM
         (
-        <foreach collection="tableIndexes" index="index" item="i" separator="UNION ALL">
-            SELECT DISTINCT dev_sn, collection_date
-            FROM t_statistic_dev${i}
+        SELECT DISTINCT dev_sn, collection_date
+            FROM t_statistic_dev${tableIndex}
             WHERE
             collection_date = #{activationTime}
             AND device_up_time_history > 1440 * 60
             AND device_up_time_history != 999999999999999999
-        </foreach>
         ) AS s
         LEFT JOIN
         t_device_activation_time dat ON s.dev_sn = dat.dev_sn
