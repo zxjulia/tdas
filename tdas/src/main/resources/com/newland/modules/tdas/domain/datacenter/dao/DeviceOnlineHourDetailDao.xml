@@ -53,4 +53,17 @@
             #{item}
         </foreach>
     </select>
+
+    <insert id="createPartition">
+        alter table t_device_online_hour_detail${tableHash} add partition (partition ${partitionName} VALUES LESS THAN  ('${values}'))
+    </insert>
+
+    <delete id="deletePartition">
+        alter table t_device_online_hour_detail${tableHash} drop partition ${partitionName}
+    </delete>
+
+    <select id="getAllPartition" resultType="java.lang.String">
+        SELECT PARTITION_NAME FROM information_schema.PARTITIONS
+        WHERE TABLE_SCHEMA = #{dbName} AND TABLE_NAME = 't_device_online_hour_detail${tableHash}';
+    </select>
 </mapper>

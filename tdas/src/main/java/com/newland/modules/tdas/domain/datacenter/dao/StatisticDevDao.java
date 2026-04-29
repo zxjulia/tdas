@@ -96,6 +96,13 @@ public interface StatisticDevDao extends DefaultMapper<StatisticDev> {
 									   @Param("devSn") String devSn,
 									   @Param("groupBySimOperator") int groupBySimOperator,
 									   @Param("dateList")List<String> dateList);
+
+	void createPartition(@Param("tableHash")int tableHash,@Param("partitionName") String partitionName, @Param("values") String values);
+
+
+	void deletePartition(@Param("tableHash")int tableHash,@Param("partitionName") String partitionName);
+
+	List<String> getAllPartition(@Param("tableHash")int tableHash,String dbName);
 }
 
 
