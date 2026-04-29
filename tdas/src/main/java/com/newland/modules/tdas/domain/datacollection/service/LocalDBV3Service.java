@@ -182,6 +182,9 @@ public class LocalDBV3Service {
     @Autowired
     private MqPublishService mqPublishService;
 
+    @Autowired
+    private MapSdkUsageStatsService mapSdkUsageStatsService;
+
     /**
      * 发送定位信息
      *
@@ -413,6 +416,12 @@ public class LocalDBV3Service {
         sendGeoLocation(dataObj, statusDevice, deviceBindInfo, deviceOnlineCfgVo);
 
 
+        //设备地图sdk使用统计数据处理
+        try {
+        mapSdkUsageStatsService.saveMapSdkUsage(dataObj,sn,oid,deviceBindInfo);
+        }catch (Exception e) {
+            log.error(NestedExceptionUtils.buildMessage("get device map sdk stats error", e));
+        }
     }
 
     public StatusDevice saveData(String oid, String sn, String dataFrom, DataObj dataObj, DataObj localData, DeviceBindEntity deviceBindInfo,DeviceOnlineCfgVo deviceOnlineCfgVo){
