@@ -118,21 +118,8 @@ public class ScheduleClearTableJobs {
 
         // 当前库中 t_device_online_hour_detail 的所有分区
         for(int i= 0;i < 16;i++) {
-            List<String> partitionList = deviceOnlineHourDetailDao.getAllPartition(i,Const.DB_NAME);
-            // 需要删除的分区名称, 需要删除当前日期往前推4天的对应的分区名称，
-            int dayDelta = -tdasProperties.getOnlineHourDetailRetainHour();
-            LocalDateTime lastYear = DateUtils.hoursDelta(dayDelta);
-            String lastYearDay = DateUtils.format(lastYear, "yyyyMMddHH");
-            String yearAgoPartition = Const.PARTITION_NAME_PREFIX + lastYearDay;
-            long yearAgoPartitionNum = Long.valueOf(lastYearDay);
-            for(int j = 0;j < partitionList.size();j++){
-                long partitionNum = Long.valueOf(partitionList.get(j).substring(Const.PARTITION_NAME_PREFIX.length()));
-                if (partitionNum <= yearAgoPartitionNum) {
-                    log.info("Delete t_device_online_hour_detail partition: " + yearAgoPartition);
-                    deviceOnlineHourDetailDao.deletePartition(i,yearAgoPartition);
-                }
-            }
 
+            List<String> partitionList = deviceOnlineHourDetailDao.getAllPartition(i,Const.DB_NAME);
             // 需要创建的分区名称,当前月的分区名称和下一个月的分区的名称
             for(int j = 1;j < 24;j++) {
                 LocalDateTime nextDay = DateUtils.hoursDelta(j);
@@ -146,6 +133,22 @@ public class ScheduleClearTableJobs {
                     deviceOnlineHourDetailDao.createPartition(i, nextDayPartition, lessNextDayStr);
                 }
             }
+
+            // 需要删除的分区名称, 需要删除当前日期往前推4天的对应的分区名称，
+            int dayDelta = -tdasProperties.getOnlineHourDetailRetainHour();
+            LocalDateTime lastYear = DateUtils.hoursDelta(dayDelta);
+            String lastYearDay = DateUtils.format(lastYear, "yyyyMMddHH");
+            String yearAgoPartition = Const.PARTITION_NAME_PREFIX + lastYearDay;
+            long yearAgoPartitionNum = Long.valueOf(lastYearDay);
+            for(int j = 0;j < partitionList.size();j++){
+                long partitionNum = Long.valueOf(partitionList.get(j).substring(Const.PARTITION_NAME_PREFIX.length()));
+                if (partitionNum <= yearAgoPartitionNum) {
+                    log.info("Delete t_device_online_hour_detail partition: " + yearAgoPartition);
+                    deviceOnlineHourDetailDao.deletePartition(i,partitionList.get(j));
+                }
+            }
+
+
         }
 
 		log.info("Clear online detail,end.");
@@ -242,7 +245,7 @@ public class ScheduleClearTableJobs {
                 long partitionNum = Long.valueOf(partitionList.get(j).substring(Const.PARTITION_NAME_PREFIX.length()));
                 if (partitionNum <= yearAgoPartitionNum) {
                     log.info("Delete t_statistic_dev partition: " + yearAgoPartition);
-                    statisticDevDao.deletePartition(i,yearAgoPartition);
+                    statisticDevDao.deletePartition(i,partitionList.get(j));
                 }
             }
 
@@ -278,7 +281,7 @@ public class ScheduleClearTableJobs {
                 long partitionNum = Long.valueOf(partitionList.get(j).substring(Const.PARTITION_NAME_PREFIX.length()));
                 if (partitionNum <= yearAgoPartitionNum) {
                     log.info("Delete t_statistic_app partition: " + yearAgoPartition);
-                    statisticAppDao.deletePartition(i,yearAgoPartition);
+                    statisticAppDao.deletePartition(i,partitionList.get(j));
                 }
             }
 
