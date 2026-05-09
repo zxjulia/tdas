@@ -71,12 +71,6 @@ public class ScheduleClearTableJobs {
         if (verifyHost() == false) {
             return;
         }
-        // 清理 t_statistic_dev 和 t_statistic_app 表
-        try{
-            this.clearStatisticDev();
-        } catch (Exception e) {
-            log.error(e.getMessage(), e);
-        }
         // 清理 t_statistic_organization_hour 表
         try{
             this.clearStatisticOrgHour();
@@ -93,7 +87,12 @@ public class ScheduleClearTableJobs {
         } catch (Exception e) {
             log.error(e.getMessage(), e);
         }
-
+        // 清理 t_statistic_dev 和 t_statistic_app 表
+        try{
+            createStatisticDevPartition();
+        } catch (Exception e) {
+            log.error(e.getMessage(), e);
+        }
         try {
             createStatisticAppPartition();
         }catch (Exception e){
@@ -107,15 +106,51 @@ public class ScheduleClearTableJobs {
 			return;
 		}
 		log.info("Clear online detail,start.");
-		LocalDateTime timeAgo = LocalDateTime.now().minusHours(tdasProperties.getOnlineHourDetailRetainHour());
-		Long dayTimestamp = Timestamp.valueOf(timeAgo).getTime() / 1000;
-		log.info("Clear online detail data before timestamp: " + dayTimestamp);
-		for(int i  = 0;i < 16;i++) {
-			Long detailId = deviceOnlineHourDetailDao.getMaxIdByTime(i, dayTimestamp);
-			if(detailId != null) {
-                deviceOnlineHourDetailDao.deleteDataBeforeId(i, detailId);
+//		LocalDateTime timeAgo = LocalDateTime.now().minusHours(tdasProperties.getOnlineHourDetailRetainHour());
+//		Long dayTimestamp = Timestamp.valueOf(timeAgo).getTime() / 1000;
+//		log.info("Clear online detail data before timestamp: " + dayTimestamp);
+//		for(int i  = 0;i < 16;i++) {
+//			Long detailId = deviceOnlineHourDetailDao.getMaxIdByTime(i, dayTimestamp);
+//			if(detailId != null) {
+//                deviceOnlineHourDetailDao.deleteDataBeforeId(i, detailId);
+//            }
+//		}
+
+        // 当前库中 t_device_online_hour_detail 的所有分区
+        for(int i= 0;i < 16;i++) {
+
+            List<String> partitionList = deviceOnlineHourDetailDao.getAllPartition(i,Const.DB_NAME);
+            // 需要创建的分区名称,当前月的分区名称和下一个月的分区的名称
+            for(int j = 1;j < 24;j++) {
+                LocalDateTime nextDay = DateUtils.hoursDelta(j);
+                String nextDayStr = DateUtils.format(nextDay, "yyyyMMddHH");
+                String nextDayPartition = Const.PARTITION_NAME_PREFIX + nextDayStr;
+                LocalDateTime lessNextDay = DateUtils.hoursDelta(j+1);
+                String lessNextDayStr = DateUtils.format(lessNextDay, "yyyyMMddHH");
+                Long nextDayNum = Long.valueOf(lessNextDayStr);
+                if (!partitionList.contains(nextDayPartition)) {
+                    log.info("Create t_device_online_hour_detail partition: " + nextDayPartition);
+                    deviceOnlineHourDetailDao.createPartition(i, nextDayPartition, lessNextDayStr);
+                }
             }
-		}
+
+            // 需要删除的分区名称, 需要删除当前日期往前推4天的对应的分区名称，
+            int dayDelta = -tdasProperties.getOnlineHourDetailRetainHour();
+            LocalDateTime lastYear = DateUtils.hoursDelta(dayDelta);
+            String lastYearDay = DateUtils.format(lastYear, "yyyyMMddHH");
+            String yearAgoPartition = Const.PARTITION_NAME_PREFIX + lastYearDay;
+            long yearAgoPartitionNum = Long.valueOf(lastYearDay);
+            for(int j = 0;j < partitionList.size();j++){
+                long partitionNum = Long.valueOf(partitionList.get(j).substring(Const.PARTITION_NAME_PREFIX.length()));
+                if (partitionNum <= yearAgoPartitionNum) {
+                    log.info("Delete t_device_online_hour_detail partition: " + yearAgoPartition);
+                    deviceOnlineHourDetailDao.deletePartition(i,partitionList.get(j));
+                }
+            }
+
+
+        }
+
 		log.info("Clear online detail,end.");
 	}
     private void clearStatisticOrgHour(){
@@ -194,6 +229,42 @@ public class ScheduleClearTableJobs {
         statisticDevMonthDao.deleteByMonth(lastYearMonth);
     }
 
+    private void createStatisticDevPartition(){
+        log.info("Check t_statistic_dev partition of " + Const.DB_NAME);
+
+        // 当前库中 t_statistic_app 的所有分区
+        for(int i= 0;i < 16;i++) {
+            List<String> partitionList = statisticDevDao.getAllPartition(i,Const.DB_NAME);
+            // 需要删除的分区名称, 需要删除当前日期往前推4天的对应的分区名称，
+            int dayDelta = -tdasProperties.getDataRetentionTime().getStatisticDev();
+            LocalDateTime lastYear = DateUtils.daysDelta(dayDelta);
+            String lastYearDay = DateUtils.format(lastYear, "yyyyMMdd");
+            String yearAgoPartition = Const.PARTITION_NAME_PREFIX + lastYearDay;
+            long yearAgoPartitionNum = Long.valueOf(lastYearDay);
+            for(int j = 0;j < partitionList.size();j++){
+                long partitionNum = Long.valueOf(partitionList.get(j).substring(Const.PARTITION_NAME_PREFIX.length()));
+                if (partitionNum <= yearAgoPartitionNum) {
+                    log.info("Delete t_statistic_dev partition: " + yearAgoPartition);
+                    statisticDevDao.deletePartition(i,partitionList.get(j));
+                }
+            }
+
+            // 需要创建的分区名称,当前月的分区名称和下一个月的分区的名称
+            for(int j = 1;j < 15;j++) {
+                LocalDateTime nextDay = DateUtils.daysDelta(j);
+                String nextDayStr = DateUtils.format(nextDay, "yyyyMMdd");
+                String nextDayPartition = Const.PARTITION_NAME_PREFIX + nextDayStr;
+                LocalDateTime lessNextDay = DateUtils.daysDelta(j+1);
+                String lessNextDayStr = DateUtils.format(lessNextDay, "yyyyMMdd");
+                Long nextDayNum = Long.valueOf(lessNextDayStr);
+                if (!partitionList.contains(nextDayPartition)) {
+                    log.info("Create t_statistic_app partition: " + nextDayPartition);
+                    statisticDevDao.createPartition(i, nextDayPartition, lessNextDayStr);
+                }
+            }
+        }
+    }
+
     private void createStatisticAppPartition(){
         log.info("Check t_statistic_app partition of " + Const.DB_NAME);
 
@@ -210,7 +281,7 @@ public class ScheduleClearTableJobs {
                 long partitionNum = Long.valueOf(partitionList.get(j).substring(Const.PARTITION_NAME_PREFIX.length()));
                 if (partitionNum <= yearAgoPartitionNum) {
                     log.info("Delete t_statistic_app partition: " + yearAgoPartition);
-                    statisticAppDao.deletePartition(i,yearAgoPartition);
+                    statisticAppDao.deletePartition(i,partitionList.get(j));
                 }
             }
 

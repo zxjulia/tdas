@@ -182,6 +182,9 @@ public class LocalDBV3Service {
     @Autowired
     private MqPublishService mqPublishService;
 
+    @Autowired
+    private MapSdkUsageStatsService mapSdkUsageStatsService;
+
     /**
      * 发送定位信息
      *
@@ -413,6 +416,12 @@ public class LocalDBV3Service {
         sendGeoLocation(dataObj, statusDevice, deviceBindInfo, deviceOnlineCfgVo);
 
 
+        //设备地图sdk使用统计数据处理
+        try {
+        mapSdkUsageStatsService.saveMapSdkUsage(dataObj,sn,oid,deviceBindInfo);
+        }catch (Exception e) {
+            log.error(NestedExceptionUtils.buildMessage("get device map sdk stats error", e));
+        }
     }
 
     public StatusDevice saveData(String oid, String sn, String dataFrom, DataObj dataObj, DataObj localData, DeviceBindEntity deviceBindInfo,DeviceOnlineCfgVo deviceOnlineCfgVo){
@@ -463,7 +472,7 @@ public class LocalDBV3Service {
 
     public void sendGeoLocation(DataObj dataObj,StatusDevice statusDevice, DeviceBindEntity deviceBindInfo, DeviceOnlineCfgVo deviceOnlineCfgVo){
         Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG",deviceOnlineCfgVo);
-        boolean latlngEnabled = DataObjUtil.getEnabled(deviceOnlineCfgVo, "LAT_LNG");
+        boolean latlngEnabled = DataObjUtil.getEnabled(deviceOnlineCfgVo, CollectItemEnum.LOCATION_MODE.getDesc());
         if (statusDevice != null && latlngEnabled) {
             if(StringUtils.isBlank(statusDevice.getLatLng())){
                 statusDevice.setLatLng(latLngFmt.format("-1","-1"));
@@ -521,9 +530,20 @@ public class LocalDBV3Service {
         if (StringUtils.isBlank(collectDate)) {
             collectDate = DateUtils.zeroZoneDate();
         }
-        List<String> dayList = DateUtils.dayslist(collectDate, 2);
+        StatisticDev statisticDev = null;
         int tableHash = DatabaseTableSplit.getTableIndex(oid);
-        StatisticDev statisticDev = statisticDevDao.findStatisticDevByDevSn(tableHash, oid, sn,dayList);
+        LocalDateTime endTime = org.fty.web.base.util.DateUtils.toZonedLocalDateTime(lastUploadTime, ZoneId.systemDefault().getId());
+        String endDate = org.fty.web.base.util.DateUtils.format(endTime, "yyyyMMdd");
+        LocalDateTime beginTime = org.fty.web.base.util.DateUtils.daysDelta(1-tdasProperties.getDataRetentionTime().getStatisticDev());
+        String beginDate = org.fty.web.base.util.DateUtils.format(beginTime, "yyyyMMdd");
+        List<String> days = DateUtils.dayslist(beginDate, endDate);
+        for(int i=days.size()-1;i>=0;i--){
+            String day = days.get(i);
+            statisticDev = statisticDevDao.findStatisticDev(tableHash, oid, sn,day);
+            if(statisticDev != null){
+                break;
+            }
+        }
         //
         if (statisticDev == null || !collectDate.equals(statisticDev.getCollectionDate())) {
             //写表
@@ -752,6 +772,13 @@ public class LocalDBV3Service {
 
         //设置wifi信息
         setWifiInfo(dataObj,target,deviceOnlineCfgVo);
+
+        //新增DF5C 判断是否存储经纬度信息
+        try {
+        setLatLngInfo(dataObj,target,deviceOnlineCfgVo);
+        } catch (Exception e) {
+            log.error("setLatLngInfo error!");
+        }
 
         //获取存储信息
         Item storageModuleInfoItem = DataObjUtil.fetchDeviceItem(dataObj, "STORAGE_MODULE_INFO",deviceOnlineCfgVo);
@@ -1777,6 +1804,21 @@ public class LocalDBV3Service {
             target.setSimNum2(entity.getNum());
         }
     }
+    private void setLatLngInfo(DataObj dataObj,StatusDevice statusDevice,DeviceOnlineCfgVo deviceOnlineCfgVo){
+        if(getEnabled(deviceOnlineCfgVo,CollectItemEnum.LOCATION_MODE.getDesc())){
+            Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG");
+            if(latLng != null){
+                if(StringUtils.isBlank(latLng.getValue())){
+                    statusDevice.setLatLng(latLngFmt.format("-1","-1"));
+                }else{
+                    String latLngValue = latLngFmt.format(latLng.getValue(),16);
+                    statusDevice.setLatLng(latLngValue);
+                }
+
+            }
+        }
+    }
+
 
     private void setWifiInfo(DataObj dataObj,StatusDevice statusDevice,DeviceOnlineCfgVo deviceOnlineCfgVo){
         Item wifiConnected = DataObjUtil.fetchDeviceItem(dataObj, "WIFI_CONNECTED",deviceOnlineCfgVo);

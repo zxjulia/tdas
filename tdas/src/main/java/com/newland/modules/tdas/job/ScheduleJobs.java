@@ -121,18 +121,6 @@ public class ScheduleJobs {
             statisticOperatorMerchantDailyDao.batchInsert(collectionDate, tableHash);
         }
 
-//        for(int i=0; i<16;i++){
-//            int tableHash = i;
-//            try {
-//                //汇总设备应用月统计数据
-//                statisticAppMonthDao.batchInsert(collectionDate, collectionDate.substring(0, 6), tableHash);
-//                statisticAppMonthDao.batchUpdate(collectionDate, collectionDate.substring(0, 6), tableHash);
-//            }catch (Exception e){
-//                log.info("汇总设备应用月统计数据失败,表:{},日期:{}", tableHash, collectionDate);
-//                log.info(e.getMessage());
-//            }
-//
-//        }
 
         //查询所有运营商
         NlPageInfo<OperatorEntity> operatorPageInfo = remoteOperatorApiService.query(null, null, null, 1, null, null, 0, 800);
@@ -271,8 +259,9 @@ public class ScheduleJobs {
      * 同步数据到设备启用时间表
      */
     private void syncDeviceActivation(Long activationTime){
-        List<Integer> tableIndexes = Arrays.asList(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
-        deviceActivationTimeDao.syncDeviceActivationTime(activationTime,tableIndexes);
+        for(int tableIndex = 0; tableIndex < 16; tableIndex++) {
+            deviceActivationTimeDao.syncDeviceActivationTime(activationTime, tableIndex);
+        }
     }
 
     /**

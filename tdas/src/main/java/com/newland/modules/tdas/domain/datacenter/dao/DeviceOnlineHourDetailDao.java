@@ -44,4 +44,12 @@ public interface DeviceOnlineHourDetailDao extends DefaultMapper<DeviceOnlineHou
                                                              @Param("operatorId") Long operatorId,
                                                              @Param("orgIds") List<Long> orgIds,
                                                              @Param("queryProperties") QueryProperties queryProperties);
+
+
+    void createPartition(@Param("tableHash")int tableHash,@Param("partitionName") String partitionName, @Param("values") String values);
+
+
+    void deletePartition(@Param("tableHash")int tableHash,@Param("partitionName") String partitionName);
+
+    List<String> getAllPartition(@Param("tableHash")int tableHash,String dbName);
 }
