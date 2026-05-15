@@ -276,6 +276,43 @@ public class Const {
     private static final String CERT_CN_KEY = "CN";
     static final String CHAR_EQUAL = "=";
 
+
+    public static class LocationType {
+        /**
+         * API
+         */
+        public static final String API = "api";
+
+        /**
+         * SDK
+         */
+        public static final String SDK = "sdk";
+    }
+    public static class LocationProvider {
+        /**
+         * API
+         */
+        public static final String QUALCOMM = "qualcomm";
+
+        /**
+         * SDK
+         */
+        public static final String GOOGLE = "google";
+    }
+
+    public static class LocationResult {
+        /**
+         * API
+         */
+        public static final int SUCCESS = 0;
+
+        /**
+         * SDK
+         */
+        public static final int FAILD = 1;
+    }
+
+
     public static final Function<String, String> cnInSubjectDNFunc = subjectInfo -> {
         X500NameTokenizer tokenizer = new X500NameTokenizer(subjectInfo);
         String cn = "";

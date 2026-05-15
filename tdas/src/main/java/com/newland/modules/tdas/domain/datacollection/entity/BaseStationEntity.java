@@ -20,4 +20,9 @@ public class BaseStationEntity {
      *移动网络号码
      */
     private int mnc;
+
+    /**
+     * 信号强度值
+     */
+    private String level;
 }

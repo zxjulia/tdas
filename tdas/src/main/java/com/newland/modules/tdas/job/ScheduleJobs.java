@@ -5,19 +5,23 @@ import com.newland.modules.authorizationapi.common.CharacterEnum;
 import com.newland.modules.authorizationapi.common.NlPageInfo;
 import com.newland.modules.authorizationapi.entity.OperatorEntity;
 import com.newland.modules.authorizationapi.entity.OrganizationEntity;
+import com.newland.modules.domain.geo.dto.MonthlyStatResult;
+import com.newland.modules.domain.geo.dto.TimeStatResult;
 import com.newland.modules.estatequeryapi.domain.device.model.DeviceStaisticsOsVo;
 import com.newland.modules.estatequeryapi.domain.device.model.DeviceStatisticsVo;
 import com.newland.modules.managementapi.domain.device.dto.DeviceActivationDateDto;
+import com.newland.modules.tdas.common.Const;
 import com.newland.modules.tdas.domain.datacenter.dao.*;
-import com.newland.modules.tdas.domain.datacenter.model.StatisticNetworkStats;
-import com.newland.modules.tdas.domain.datacenter.model.StatisticOperatorDaily;
-import com.newland.modules.tdas.domain.datacenter.model.StatisticOperatorMerchantDaily;
+import com.newland.modules.tdas.domain.datacenter.model.*;
 import com.newland.modules.tdas.domain.datacenter.service.StatisticOrganizationHourService;
+import com.newland.modules.tdas.domain.datacenter.vo.OidActiveDevStatVO;
 import com.newland.modules.tdas.domain.datacollection.dao.DeviceActivationTimeDao;
 import com.newland.modules.tdas.domain.datacollection.entity.DeviceActivationEntity;
 import com.newland.modules.tdas.feign.authorization.RemoteOrganizationApiService;
 import com.newland.modules.tdas.feign.authorization.RemoteOperatorApiService;
+import com.newland.modules.tdas.feign.geo.RemoteGeoApi;
 import com.newland.modules.tdas.feign.statistic.RemoteEstateDeviceStatisticApi;
+import com.newland.modules.tdas.feign.statistic.RemoteGeoLocationApi;
 import com.newland.modules.tdas.feign.terminal.DeviceAvtivationDateApiService;
 import lombok.extern.slf4j.Slf4j;
 import org.fty.web.base.exception.AppBizException;
@@ -33,6 +37,7 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -95,6 +100,20 @@ public class ScheduleJobs {
 
     @Autowired
     private StatisticOperatorMonthDao statisticOperatorMonthDao;
+    @Autowired
+    private LocationActDevMonthlyDao locationActDevMonthlyDao;
+    @Autowired
+    private AdminActDevMonthlyDao adminActDevMonthlyDao;
+    @Autowired
+    private OperatorActDevMonthlyDao operatorActDevMonthlyDao;
+
+    @Autowired
+    private RemoteGeoLocationApi remoteGeoLocationApi;
+    @Autowired
+    private ApiLocationStatsDailyDao apiLocationStatsDailyDao;
+    @Autowired
+    private OperatorLocationStatsMonthDao operatorLocationStatsMonthDao;
+
     @Scheduled(cron = "${schedule.runbatch.cron.day-statistical}")
     public void dayStatisticalJob() {
         if (verifyHost() == false) {
@@ -236,6 +255,7 @@ public class ScheduleJobs {
         log.info("=== monthStatisticOperator ["+lastMonth+"]");
         statisticOperatorMonthDao.aggregateMonthlyDataToOperatorTable(lastMonth);
 
+
     }
 
 
@@ -254,6 +274,132 @@ public class ScheduleJobs {
         syncDeviceActivation(date);
         syncActivationToTomsMars(date);
     }
+
+
+    /**
+     * 按月终端定位统计活跃度和api定位次数
+     */
+    @Scheduled(cron = "${schedule.runbatch.cron.month-statistic-location-active-device}")
+    public void statisticsLocationActiveDeviceTimeJob()  {
+        if(verifyHost() == false){
+            return;
+        }
+        String lastMonth = calculateLastMonth();
+        log.info("statisticsLocationActiveDeviceTimeJob======== [{}] 月统计定时任务触发!", lastMonth);
+
+        try{
+            //按月创建分区
+            String yearMonth = com.newland.modules.tdas.utils.DateUtils.getNextYearMonth()+"";
+            String nextMonthPartition = "p" + yearMonth;
+
+            int partitionSize = locationActDevMonthlyDao.findPartition(nextMonthPartition);
+            if (partitionSize == 0) {
+                locationActDevMonthlyDao.createPartition(yearMonth);
+                log.info("Success to create partition[{}]!!!", nextMonthPartition+" "+ nextMonthPartition);
+            } else {
+                log.info("The partition[{}] is existed", nextMonthPartition);
+            }
+
+            //保留最新4月数据
+            LocalDate next4Month = LocalDate.now().minusMonths(4);
+            String next4MonthPartition =  "p" + com.newland.modules.tdas.utils.DateUtils.getYearMonth(next4Month);
+            int oldPartitionSize = locationActDevMonthlyDao.findPartition(next4MonthPartition);
+            if (oldPartitionSize > 0){
+                locationActDevMonthlyDao.dropOldPartition(next4MonthPartition);
+                log.info("Success to drop partition[{}]!!!", next4MonthPartition);
+            } else {
+                log.info("Partition[{}] does not exist, skip deletion.", next4MonthPartition);
+            }
+        }catch (Exception e){
+
+            log.error("Error processing partition[{}]: {}", lastMonth, e.getMessage(), e);
+        }
+
+        //统计上个月，使用sdk的活跃终端数
+
+        Integer sdkCount = locationActDevMonthlyDao.selectSdkActiveDevCountByMonth(lastMonth, Const.LocationProvider.QUALCOMM);
+
+        AdminActDevMonthly adminActDevMonthly = new AdminActDevMonthly();
+        adminActDevMonthly.setDevicesCount(Long.valueOf(sdkCount));
+        adminActDevMonthly.setLocationProvider(Const.LocationProvider.QUALCOMM);
+        adminActDevMonthly.setLocationType(Const.LocationType.SDK);
+        adminActDevMonthly.setStatisticMonth(Long.valueOf(lastMonth));
+        adminActDevMonthly.setCreTime(Instant.now().getEpochSecond());
+        adminActDevMonthlyDao.insert(adminActDevMonthly);
+
+       //统计上个月，各运营商对应的活跃终端数
+        List<OperatorActDevMonthly> oidActiveDevStatVOList = locationActDevMonthlyDao.selectAllOidActiveDevStatsByMonth(lastMonth);
+
+        if(oidActiveDevStatVOList != null&&!oidActiveDevStatVOList.isEmpty()){
+            operatorActDevMonthlyDao.batchInsert(oidActiveDevStatVOList);
+        }
+
+        //按月统计运营商定位成功率
+        List<MonthlyStatResult> monthlyStatResults = remoteGeoLocationApi.summaryByMonth(lastMonth);
+
+        List<OperatorLocationStatsMonth> sdkResultList = monthlyStatResults.stream()
+                .map(r -> {
+                    OperatorLocationStatsMonth entity = new OperatorLocationStatsMonth();
+                    entity.setOid(r.getOid());
+                    entity.setStatisticMonth(Long.valueOf(lastMonth));
+                    entity.setSuccessCount(r.getSuccessCount());
+                    entity.setFailCount(r.getFailCount());
+                    entity.setLocationProvider(Const.LocationProvider.QUALCOMM);
+                    entity.setLocationType(Const.LocationType.SDK);
+                    entity.setCreTime(Instant.now().getEpochSecond());
+                    entity.setUpdateTime(Instant.now().getEpochSecond());
+                    return entity;
+                })
+                .collect(Collectors.toList());
+
+        List<MonthlyStatResult> monthlyApiStatResults = remoteGeoLocationApi.summaryDetailByMonth(lastMonth);
+        List<OperatorLocationStatsMonth> apiResultList = monthlyApiStatResults.stream()
+                .map(r -> {
+                    OperatorLocationStatsMonth entity = new OperatorLocationStatsMonth();
+                    entity.setOid(r.getOid());
+                    entity.setStatisticMonth(Long.valueOf(lastMonth));
+                    entity.setSuccessCount(r.getSuccessCount());
+                    entity.setFailCount(r.getFailCount());
+                    entity.setLocationProvider(Const.LocationProvider.GOOGLE);
+                    entity.setLocationType(Const.LocationType.API);
+                    entity.setCreTime(Instant.now().getEpochSecond());
+                    entity.setUpdateTime(Instant.now().getEpochSecond());
+                    return entity;
+                })
+                .collect(Collectors.toList());
+        List<OperatorLocationStatsMonth> allList = new ArrayList<>();
+        allList.addAll(sdkResultList);
+        allList.addAll(apiResultList);
+        operatorLocationStatsMonthDao.batchInsert(allList);
+    }
+    /**
+     * 按天统计api定位的次数
+     */
+    @Scheduled(cron = "${schedule.runbatch.cron.day-statistic-location-api-counts}")
+    public void statisticsLocationApiDailyTimeJob()  {
+        if(verifyHost() == false){
+            return;
+        }
+        long lastDay = com.newland.modules.tdas.utils.DateUtils.getYesterdayAsLong();
+        log.info("statisticsLocationApiDailyTimeJob======== [{}] 日统计定时任务触发!", lastDay);
+        TimeStatResult timeStatResult =  remoteGeoLocationApi.summaryDetailByTime(com.newland.modules.tdas.utils.DateUtils.getYesterdayStartTimestamp(),com.newland.modules.tdas.utils.DateUtils.getTodayStartTimestamp());
+        if(timeStatResult == null){
+            return ;
+        }
+        ApiLocationStatsDaily apiLocationStatsDaily = new ApiLocationStatsDaily();
+        apiLocationStatsDaily.setLocationProvider(Const.LocationProvider.GOOGLE);
+        apiLocationStatsDaily.setLocationType(Const.LocationType.API);
+        apiLocationStatsDaily.setFailCount(timeStatResult.getFailCount());
+        apiLocationStatsDaily.setSuccessCount(timeStatResult.getSuccessCount());
+        apiLocationStatsDaily.setStatisticDay(lastDay);
+        apiLocationStatsDaily.setCreTime(com.newland.modules.tdas.utils.DateUtils.getCurrentDayAsLong());
+        apiLocationStatsDailyDao.insert(apiLocationStatsDaily);
+
+
+    }
+
+
+
 
     /**
      * 同步数据到设备启用时间表
