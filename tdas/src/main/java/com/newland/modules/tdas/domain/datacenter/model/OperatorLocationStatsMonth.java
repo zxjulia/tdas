@@ -41,6 +41,9 @@ public class OperatorLocationStatsMonth implements Serializable {
     @Column(name = "`statistic_month`")
     private Long statisticMonth;
 
+    @Column(name = "`total`")
+    private Long total;
+
     @Column(name = "`cre_time`")
     private Long creTime;
 

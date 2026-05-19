@@ -4,7 +4,9 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.newland.modules.domain.geo.dto.LocationResult;
 import com.newland.modules.domain.geo.dto.MapApiUsageDetail;
 import com.newland.modules.tdas.common.Const;
+import com.newland.modules.tdas.domain.datacenter.dao.OperatorLocationStatsMonthDao;
 import com.newland.modules.tdas.domain.datacenter.model.LocationActDevMonthly;
+import com.newland.modules.tdas.domain.datacenter.model.OperatorLocationStatsMonth;
 import com.newland.modules.tdas.domain.datacenter.service.LocationActDevMonthlyService;
 import com.newland.modules.tdas.domain.datacollection.entity.BaseStationEntity;
 import com.newland.modules.tdas.feign.statistic.RemoteGeoLocationApi;
@@ -37,11 +39,24 @@ public class SyncLocationActTest {
     private RemoteGeoLocationApi remoteGeoLocationApi;
     @Autowired
     private LocationActDevMonthlyService locationActDevMonthlyService;
+    @Autowired
+    private OperatorLocationStatsMonthDao operatorLocationStatsMonthDao;
     @Test
     public void syncDeviceActivationTimeJob(){
+        List<OperatorLocationStatsMonth> apiResultList = new ArrayList<>();
+        OperatorLocationStatsMonth operatorLocationStatsMonth = new OperatorLocationStatsMonth();
+        operatorLocationStatsMonth.setTotal(222l);
+        operatorLocationStatsMonth.setLocationType("sdk");
+        operatorLocationStatsMonth.setLocationProvider("google");
+        operatorLocationStatsMonth.setFailCount(1l);
+        operatorLocationStatsMonth.setSuccessCount(3l);
+        operatorLocationStatsMonth.setStatisticMonth(202606l);
+        apiResultList.add(operatorLocationStatsMonth);
+
+        operatorLocationStatsMonthDao.batchInsert(apiResultList);
 
 //        jobs.statisticsLocationActiveDeviceTimeJob();
-        jobs.statisticsLocationApiDailyTimeJob();
+//        jobs.statisticsLocationApiDailyTimeJob();
 
 //        LocationResult locationResult =  remoteGeoLocationApi.selectLastLocationByDevSn("sdfsfsw");
 //        System.out.println(locationResult.toString());

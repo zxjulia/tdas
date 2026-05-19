@@ -37,10 +37,7 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -289,16 +286,25 @@ public class ScheduleJobs {
 
         try{
             //按月创建分区
-            String yearMonth = com.newland.modules.tdas.utils.DateUtils.getNextYearMonth()+"";
-            String nextMonthPartition = "p" + yearMonth;
+//            String nextMonth = com.newland.modules.tdas.utils.DateUtils.getNextYearMonth()+"";
+            LocalDate nextMonth = LocalDate.now().plusMonths(1);
+            LocalDate next2Month = LocalDate.now().plusMonths(2);
+            List<LocalDate> localDates = new ArrayList<>();
+            localDates.add(nextMonth);
+            localDates.add(next2Month);
+            for(LocalDate localDate:localDates){
 
-            int partitionSize = locationActDevMonthlyDao.findPartition(nextMonthPartition);
-            if (partitionSize == 0) {
-                locationActDevMonthlyDao.createPartition(yearMonth);
-                log.info("Success to create partition[{}]!!!", nextMonthPartition+" "+ nextMonthPartition);
-            } else {
-                log.info("The partition[{}] is existed", nextMonthPartition);
+                String month = com.newland.modules.tdas.utils.DateUtils.getYearMonth(localDate)+"";
+                String nextMonthPartition = "p"+month;
+                int partitionSize = locationActDevMonthlyDao.findPartition(nextMonthPartition);
+                if (partitionSize == 0) {
+                    locationActDevMonthlyDao.createPartition(month);
+                    log.info("Success to create partition[{}]!!!", nextMonthPartition+" "+ nextMonthPartition);
+                } else {
+                    log.info("The partition[{}] is existed", nextMonthPartition);
+                }
             }
+
 
             //保留最新4月数据
             LocalDate next4Month = LocalDate.now().minusMonths(4);
@@ -316,7 +322,7 @@ public class ScheduleJobs {
         }
 
         //统计上个月，使用sdk的活跃终端数
-
+        try{
         Integer sdkCount = locationActDevMonthlyDao.selectSdkActiveDevCountByMonth(lastMonth, Const.LocationProvider.QUALCOMM);
 
         AdminActDevMonthly adminActDevMonthly = new AdminActDevMonthly();
@@ -333,6 +339,10 @@ public class ScheduleJobs {
         if(oidActiveDevStatVOList != null&&!oidActiveDevStatVOList.isEmpty()){
             operatorActDevMonthlyDao.batchInsert(oidActiveDevStatVOList);
         }
+        }catch (Exception e){
+
+            log.error("selectSdkActiveDevCountByMonth[{}]: {}", lastMonth, e.getMessage(), e);
+        }
 
         //按月统计运营商定位成功率
         List<MonthlyStatResult> monthlyStatResults = remoteGeoLocationApi.summaryByMonth(lastMonth);
@@ -344,6 +354,7 @@ public class ScheduleJobs {
                     entity.setStatisticMonth(Long.valueOf(lastMonth));
                     entity.setSuccessCount(r.getSuccessCount());
                     entity.setFailCount(r.getFailCount());
+                    entity.setTotal(r.getSuccessCount()+r.getFailCount());
                     entity.setLocationProvider(Const.LocationProvider.QUALCOMM);
                     entity.setLocationType(Const.LocationType.SDK);
                     entity.setCreTime(Instant.now().getEpochSecond());
@@ -362,6 +373,7 @@ public class ScheduleJobs {
                     entity.setFailCount(r.getFailCount());
                     entity.setLocationProvider(Const.LocationProvider.GOOGLE);
                     entity.setLocationType(Const.LocationType.API);
+                    entity.setTotal(r.getSuccessCount()+r.getFailCount());
                     entity.setCreTime(Instant.now().getEpochSecond());
                     entity.setUpdateTime(Instant.now().getEpochSecond());
                     return entity;
@@ -392,7 +404,7 @@ public class ScheduleJobs {
         apiLocationStatsDaily.setFailCount(timeStatResult.getFailCount());
         apiLocationStatsDaily.setSuccessCount(timeStatResult.getSuccessCount());
         apiLocationStatsDaily.setStatisticDay(lastDay);
-        apiLocationStatsDaily.setCreTime(com.newland.modules.tdas.utils.DateUtils.getCurrentDayAsLong());
+        apiLocationStatsDaily.setCreTime(System.currentTimeMillis()/1000);
         apiLocationStatsDailyDao.insert(apiLocationStatsDaily);
 
 

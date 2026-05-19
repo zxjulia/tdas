@@ -550,16 +550,19 @@ public class LocalDBV3Service {
         }
         StatisticDev statisticDev = null;
         int tableHash = DatabaseTableSplit.getTableIndex(oid);
-        LocalDateTime endTime = org.fty.web.base.util.DateUtils.toZonedLocalDateTime(lastUploadTime, ZoneId.systemDefault().getId());
-        String endDate = org.fty.web.base.util.DateUtils.format(endTime, "yyyyMMdd");
-        LocalDateTime beginTime = org.fty.web.base.util.DateUtils.daysDelta(1-tdasProperties.getDataRetentionTime().getStatisticDev());
-        String beginDate = org.fty.web.base.util.DateUtils.format(beginTime, "yyyyMMdd");
-        List<String> days = DateUtils.dayslist(beginDate, endDate);
-        for(int i=days.size()-1;i>=0;i--){
-            String day = days.get(i);
-            statisticDev = statisticDevDao.findStatisticDev(tableHash, oid, sn,day);
-            if(statisticDev != null){
-                break;
+
+        if(lastUploadTime != null) {
+            LocalDateTime endTime = org.fty.web.base.util.DateUtils.toZonedLocalDateTime(lastUploadTime, ZoneId.systemDefault().getId());
+            String endDate = org.fty.web.base.util.DateUtils.format(endTime, "yyyyMMdd");
+            LocalDateTime beginTime = org.fty.web.base.util.DateUtils.daysDelta(1 - tdasProperties.getDataRetentionTime().getStatisticDev());
+            String beginDate = org.fty.web.base.util.DateUtils.format(beginTime, "yyyyMMdd");
+            List<String> days = DateUtils.dayslist(beginDate, endDate);
+            for (int i = days.size() - 1; i >= 0; i--) {
+                String day = days.get(i);
+                statisticDev = statisticDevDao.findStatisticDev(tableHash, oid, sn, day);
+                if (statisticDev != null) {
+                    break;
+                }
             }
         }
         //
@@ -784,8 +787,11 @@ public class LocalDBV3Service {
 
         // 处理终端的经纬度信息
 //        processGeoLocation(target, dataObj, bindOperatorId, devSn,deviceOnlineCfgVo);
-        processGeoLocationEnhanced(oldData, dataObj, bindOperatorId, devSn,deviceOnlineCfgVo,deviceInfo);
-
+        try {
+        processGeoLocationEnhanced(target, dataObj, bindOperatorId, devSn,deviceOnlineCfgVo,deviceInfo);
+        } catch (Exception e) {
+            log.error(NestedExceptionUtils.buildMessage("Error processGeoLocationEnhanced", e));
+        }
         //将sim卡数据转化拼接
         setSimInfomation(dataObj,target,deviceOnlineCfgVo);
 
@@ -1068,7 +1074,7 @@ public class LocalDBV3Service {
         locationActDevMonthly.setModelCode(deviceInfo.getModelCode());
         locationActDevMonthly.setMonth(DateUtils.getCurrentYearMonth());
         locationActDevMonthly.setOrgId(deviceInfo.getOrgId());
-        locationActDevMonthly.setOid(statusDevice.getOid());
+        locationActDevMonthly.setOid(dataObj.getOid());
         locationActDevMonthly.setMerchantId(deviceInfo.getMerchantId() != null ? deviceInfo.getMerchantId() : -1L);
 //        OperatorEntity entity = operatorApiService.findById(operatorId);
 
@@ -1077,7 +1083,7 @@ public class LocalDBV3Service {
         MapApiUsageDetail mapApiUsageDetail = new MapApiUsageDetail();
         mapApiUsageDetail.setApiType(Const.LocationProvider.GOOGLE);
         mapApiUsageDetail.setDevSn(devSn);
-        mapApiUsageDetail.setOid(statusDevice.getOid());
+        mapApiUsageDetail.setOid(dataObj.getOid());
         mapApiUsageDetail.setOrgId(deviceInfo.getOrgId());
         mapApiUsageDetail.setMerchantId(deviceInfo.getMerchantId());
         mapApiUsageDetail.setMerchantId(deviceInfo.getMerchantId() != null ? deviceInfo.getMerchantId() : -1L);
@@ -1276,11 +1282,11 @@ public class LocalDBV3Service {
     private void enableOptimizationAlgorithm(StatusDevice statusDevice, DataObj dataObj, boolean hasValidLatLng, DeviceOnlineCfgVo deviceOnlineCfgVo, String devSn ,Long operatorId,LocationActDevMonthly locationActDevMonthly,MapApiUsageDetail mapApiUsageDetail) {
 
         // 一天限制一次api定位
-//        Long lastValidGpsTime = statusDevice.getLastValidGpsTime();
-//        if (isSameDay(lastValidGpsTime)) {
-//            log.debug("Last valid GPS time is today, skip location to save energy");
-//            return ;
-//        }
+        Long lastValidGpsTime = statusDevice.getLastValidGpsTime();
+        if (isSameDay(lastValidGpsTime)) {
+            log.debug("Last valid GPS time is today, skip location to save energy");
+            return ;
+        }
 
         if (hasValidLatLng) {
             log.debug("Has valid latitude and longitude, skip google location");
@@ -1402,6 +1408,16 @@ public class LocalDBV3Service {
                        mapApiUsageDetail.setWifiInfo(wifiInfoJson);
                    } else {
                        mapApiUsageDetail.setResultStatus(Const.LocationResult.FAILD);
+                       if(!currentBaseStationKeys.isEmpty()){
+                           String cellInfoJson = JacksonUtil.obj2Str(currentBaseStationKeys);
+                           mapApiUsageDetail.setCellInfo(cellInfoJson);
+                       }
+                       if(!currentWifiKeys.isEmpty()){
+                           String wifiInfoJson = JacksonUtil.obj2Str(currentWifiKeys);
+                           mapApiUsageDetail.setWifiInfo(wifiInfoJson);
+                       }
+
+
                        log.warn("Get location by base station and wifi, response is null");
                    }
 
@@ -1628,16 +1644,18 @@ public class LocalDBV3Service {
             }
         };
         List<StatisticApp> statisticApps = null;
-        LocalDateTime endTime = org.fty.web.base.util.DateUtils.toZonedLocalDateTime(lastUploadTime, ZoneId.systemDefault().getId());
-        String endDate = org.fty.web.base.util.DateUtils.format(endTime, "yyyyMMdd");
-        LocalDateTime beginTime = org.fty.web.base.util.DateUtils.daysDelta(1-tdasProperties.getDataRetentionTime().getStatisticApp());
-        String beginDate = org.fty.web.base.util.DateUtils.format(beginTime, "yyyyMMdd");
-        List<String> days = DateUtils.dayslist(beginDate, endDate);
-        for(int i=days.size()-1;i>=0;i--){
-            String day = days.get(i);
-            statisticApps = statisticAppDao.findAllStatisticApp(tableHash, oid, sn, day);
-            if(!CollectionUtils.isEmpty(statisticApps)){
-                break;
+        if(lastUploadTime != null) {
+            LocalDateTime endTime = org.fty.web.base.util.DateUtils.toZonedLocalDateTime(lastUploadTime, ZoneId.systemDefault().getId());
+            String endDate = org.fty.web.base.util.DateUtils.format(endTime, "yyyyMMdd");
+            LocalDateTime beginTime = org.fty.web.base.util.DateUtils.daysDelta(1 - tdasProperties.getDataRetentionTime().getStatisticApp());
+            String beginDate = org.fty.web.base.util.DateUtils.format(beginTime, "yyyyMMdd");
+            List<String> days = DateUtils.dayslist(beginDate, endDate);
+            for (int i = days.size() - 1; i >= 0; i--) {
+                String day = days.get(i);
+                statisticApps = statisticAppDao.findAllStatisticApp(tableHash, oid, sn, day);
+                if (!CollectionUtils.isEmpty(statisticApps)) {
+                    break;
+                }
             }
         }
         List<AppItem> appItemList = dataObj.getApps();
