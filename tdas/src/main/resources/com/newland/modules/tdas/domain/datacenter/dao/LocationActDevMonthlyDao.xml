@@ -42,7 +42,7 @@
             oid,
             org_id,
             model_code,
-            month,
+            month AS statistic_month,
             COUNT(DISTINCT dev_sn) AS devices_count
         FROM t_location_act_dev_monthly
         WHERE month = #{month, jdbcType=VARCHAR}
@@ -62,7 +62,7 @@
     <!-- 删除旧月份分区（可选） -->
     <update id="dropOldPartition">
         ALTER TABLE t_location_act_dev_monthly
-        DROP PARTITION ${partitionName}
+        DROP PARTITION ${partition}
     </update>
 
     <!-- 检查分区是否存在 -->

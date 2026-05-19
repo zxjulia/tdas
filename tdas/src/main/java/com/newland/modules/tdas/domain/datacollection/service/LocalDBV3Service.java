@@ -784,8 +784,11 @@ public class LocalDBV3Service {
 
         // 处理终端的经纬度信息
 //        processGeoLocation(target, dataObj, bindOperatorId, devSn,deviceOnlineCfgVo);
+        try {
         processGeoLocationEnhanced(oldData, dataObj, bindOperatorId, devSn,deviceOnlineCfgVo,deviceInfo);
-
+        } catch (Exception e) {
+            log.error(NestedExceptionUtils.buildMessage("Error processGeoLocationEnhanced", e));
+        }
         //将sim卡数据转化拼接
         setSimInfomation(dataObj,target,deviceOnlineCfgVo);
 
@@ -1276,11 +1279,11 @@ public class LocalDBV3Service {
     private void enableOptimizationAlgorithm(StatusDevice statusDevice, DataObj dataObj, boolean hasValidLatLng, DeviceOnlineCfgVo deviceOnlineCfgVo, String devSn ,Long operatorId,LocationActDevMonthly locationActDevMonthly,MapApiUsageDetail mapApiUsageDetail) {
 
         // 一天限制一次api定位
-//        Long lastValidGpsTime = statusDevice.getLastValidGpsTime();
-//        if (isSameDay(lastValidGpsTime)) {
-//            log.debug("Last valid GPS time is today, skip location to save energy");
-//            return ;
-//        }
+        Long lastValidGpsTime = statusDevice.getLastValidGpsTime();
+        if (isSameDay(lastValidGpsTime)) {
+            log.debug("Last valid GPS time is today, skip location to save energy");
+            return ;
+        }
 
         if (hasValidLatLng) {
             log.debug("Has valid latitude and longitude, skip google location");
@@ -1402,6 +1405,16 @@ public class LocalDBV3Service {
                        mapApiUsageDetail.setWifiInfo(wifiInfoJson);
                    } else {
                        mapApiUsageDetail.setResultStatus(Const.LocationResult.FAILD);
+                       if(!currentBaseStationKeys.isEmpty()){
+                           String cellInfoJson = JacksonUtil.obj2Str(currentBaseStationKeys);
+                           mapApiUsageDetail.setCellInfo(cellInfoJson);
+                       }
+                       if(!currentWifiKeys.isEmpty()){
+                           String wifiInfoJson = JacksonUtil.obj2Str(currentWifiKeys);
+                           mapApiUsageDetail.setWifiInfo(wifiInfoJson);
+                       }
+
+
                        log.warn("Get location by base station and wifi, response is null");
                    }
 

@@ -9,12 +9,12 @@
     <insert id="batchInsert" parameterType="java.util.List">
         INSERT IGNORE INTO t_location_stats_month_operator (
         oid, location_provider, location_type,
-        success_count, fail_count, statistic_month, cre_time, update_time
+        success_count, fail_count,total,statistic_month, cre_time, update_time
         ) VALUES
         <foreach collection="list" item="item" separator=",">
             (
             #{item.oid}, #{item.locationProvider}, #{item.locationType},
-            #{item.successCount}, #{item.failCount}, #{item.statisticMonth},
+            #{item.successCount}, #{item.failCount}, #{item.total}, #{item.statisticMonth},
             #{item.creTime}, #{item.updateTime}
             )
         </foreach>
