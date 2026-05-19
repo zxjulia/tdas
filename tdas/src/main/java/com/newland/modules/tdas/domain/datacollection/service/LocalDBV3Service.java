@@ -980,7 +980,7 @@ public class LocalDBV3Service {
             statusDevice.setGpsStatus(Const.VLDSTATE_INVALID);
         }
         log.debug("Process geo location, device origin location:" + statusDevice.getLatLng());
-        if (sendLocationIsNull&&DataObjUtil.getEnabled(deviceOnlineCfgVo, Const.PRE_DATA_COLL+CollectItemEnum.AIDED_POSITIONING.getDesc())) {
+        if (sendLocationIsNull&&DataObjUtil.getEnabled(deviceOnlineCfgVo, CollectItemEnum.AIDED_POSITIONING.getDesc())) {
             log.debug("The geographic location information provided by the device is empty, and the geographic location information of the base station is taken.");
             Item baseStation = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.BASE_STATION.getKey(),deviceOnlineCfgVo);
             Item wifiScan = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.WIFI_SCAN.getKey(),deviceOnlineCfgVo);
@@ -1163,7 +1163,7 @@ public class LocalDBV3Service {
                if(needImprove){
                    List<String> currentBaseStationKeys = new ArrayList<>();
                    List<String> currentWifiKeys = new ArrayList<>();
-                   if(DataObjUtil.getEnabled(deviceOnlineCfgVo, Const.PRE_DATA_COLL+CollectItemEnum.AIDED_POSITIONING.getDesc())) {
+                   if(DataObjUtil.getEnabled(deviceOnlineCfgVo, CollectItemEnum.AIDED_POSITIONING.getDesc())) {
                        Item baseStation = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.BASE_STATION.getKey(), deviceOnlineCfgVo);
                        Item wifiScan = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.WIFI_SCAN.getKey(), deviceOnlineCfgVo);
                        if (baseStation != null || wifiScan != null) {
