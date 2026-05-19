@@ -1287,8 +1287,8 @@ public class LocalDBV3Service {
             return ;
         }
 
-        if (!hasValidLatLng&&DataObjUtil.getEnabled(deviceOnlineCfgVo, Const.PRE_DATA_COLL+CollectItemEnum.AIDED_POSITIONING.getDesc())) {
-
+        if (!hasValidLatLng&&DataObjUtil.getEnabled(deviceOnlineCfgVo, CollectItemEnum.AIDED_POSITIONING.getDesc())) {
+            log.debug("No valid latitude and longitude, try to get location by base station and wifi");
             Item baseStation = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.BASE_STATION.getKey(), deviceOnlineCfgVo);
             Item wifiScan = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.WIFI_SCAN.getKey(), deviceOnlineCfgVo);
             List<String> currentBaseStationKeys = new ArrayList<>();
