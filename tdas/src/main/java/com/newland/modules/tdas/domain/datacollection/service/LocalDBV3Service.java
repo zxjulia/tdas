@@ -462,6 +462,11 @@ public class LocalDBV3Service {
             StatusDevice statusDevice = saveStatusDevice(localData, deviceBindInfo, sn, batteryInfo,deviceOnlineCfgVo ,lastUploadTime);
             if(statusDevice != null) {
                 lastUploadTime = statusDevice.getLastUpdateTime();
+                //若设备sn为空，则将statusDevice放空
+                if(StringUtils.isBlank(statusDevice.getDevSn())){
+                    statusDevice = null;
+                }
+
             }
             // 存储终端上送所在的小时信息
             deviceOnlineHourDetailService.saveOnlineHourDetail(deviceBindInfo, oid, lastUploadTime);
@@ -710,12 +715,16 @@ public class LocalDBV3Service {
      */
     private StatusDevice saveStatusDevice(DataObj dataObj, DeviceBindEntity deviceInfo, String devSn, BatteryInfoTerminalDto batteryInfo, DeviceOnlineCfgVo deviceOnlineCfgVo,Long lastUploadTime) {
         Long bindOperatorId = deviceInfo.getOperatorId();
+        //先从库中取出数据，如果有
+        StatusDevice oldData = statusDeviceDao.findDeviceStatus(dataObj.getSn(), dataObj.getOid());
         if (CollectionUtils.isEmpty(dataObj.getDevices())) {
-            return null;
+            StatusDevice statusDevice = new StatusDevice();
+            statusDevice.setLastUpdateTime(oldData.getUpdEpochsecond());
+            return statusDevice;
         }
+
         StatusDevice target = new StatusDevice();
-       //先从库中取出数据，如果有
-       StatusDevice oldData = statusDeviceDao.findDeviceStatus(dataObj.getSn(), dataObj.getOid());
+
 
        Long now  = Instant.now().getEpochSecond();
        if (oldData == null) {
