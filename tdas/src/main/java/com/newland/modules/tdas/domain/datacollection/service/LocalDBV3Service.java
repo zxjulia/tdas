@@ -2305,7 +2305,7 @@ public class LocalDBV3Service {
         }
     }
     private void setLatLngInfo(DataObj dataObj,StatusDevice statusDevice,DeviceOnlineCfgVo deviceOnlineCfgVo){
-        if(getEnabled(deviceOnlineCfgVo,CollectItemEnum.LOCATION_MODE.getDesc())){
+        if(getEnabled(deviceOnlineCfgVo,CollectItemEnum.LOCATION_MODE.getDesc())||getEnabled(deviceOnlineCfgVo,CollectItemEnum.AIDED_POSITIONING.getDesc())){
             Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG");
             if(latLng != null){
                 if(StringUtils.isBlank(latLng.getValue())){
