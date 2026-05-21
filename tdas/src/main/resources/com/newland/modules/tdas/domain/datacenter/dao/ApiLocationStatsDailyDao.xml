@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.datacenter.dao.ApiLocationStatsDailyDao">
+
+
+    <insert id="insert" parameterType="com.newland.modules.tdas.domain.datacenter.model.ApiLocationStatsDaily"
+            useGeneratedKeys="true" keyProperty="apiLocationStatsDailyId">
+        INSERT INTO t_location_stats_api_daily (
+             location_provider, location_type,
+            success_count, fail_count, statistic_day, cre_time
+        ) VALUES (
+                     #{locationProvider}, #{locationType},
+                     #{successCount}, #{failCount}, #{statisticDay}, #{creTime}
+                 )
+    </insert>
+
+
+    <!-- 导出指定月份的统计数据（含成功率） -->
+    <select id="exportByMonth" resultType="com.newland.modules.tdas.domain.datacenter.vo.ApiLocationStatsMonthlyVO">
+        SELECT
+            oid,
+            location_provider,
+            location_type,
+            success_count,
+            fail_count,
+            statistic_day
+        FROM t_location_stats_api_daily
+        WHERE statistic_day BETWEEN #{statisticMonth}00 AND #{statisticMonth}31
+        ORDER BY statistic_day, oid, location_provider, location_type
+    </select>
+</mapper>

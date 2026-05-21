@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.datacenter.dao.OperatorActDevMonthlyDao">
+
+
+
+    <!-- 插入数据 -->
+    <insert id="insert" parameterType="com.newland.modules.tdas.domain.datacenter.model.OperatorActDevMonthly"
+            useGeneratedKeys="true" keyProperty="operatorActDevMonthlyId"
+            keyColumn="operator_act_dev_monthly_id">
+        INSERT INTO t_location_act_dev_statistic_operator (
+            model_code, org_id, oid, devices_count,
+            statistic_month, cre_time, update_time
+        ) VALUES (
+                     #{modelCode, jdbcType=VARCHAR},
+                     #{orgId, jdbcType=BIGINT},
+                     #{oid, jdbcType=VARCHAR},
+                     #{devicesCount, jdbcType=BIGINT},
+                     #{statisticMonth, jdbcType=BIGINT},
+                     #{creTime, jdbcType=BIGINT},
+                     #{updateTime, jdbcType=BIGINT}
+                 )
+    </insert>
+
+    <!-- 批量插入（使用 ON DUPLICATE KEY UPDATE 处理唯一约束冲突） -->
+    <insert id="batchInsert" parameterType="list">
+        INSERT IGNORE INTO t_location_act_dev_statistic_operator (
+        model_code, org_id, oid, devices_count,
+        statistic_month, cre_time, update_time
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.modelCode, jdbcType=VARCHAR},
+            #{item.orgId, jdbcType=BIGINT},
+            #{item.oid, jdbcType=VARCHAR},
+            #{item.devicesCount, jdbcType=BIGINT},
+            #{item.statisticMonth, jdbcType=BIGINT},
+            #{item.creTime, jdbcType=BIGINT},
+            #{item.updateTime, jdbcType=BIGINT}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 按月查询某个运营商的活跃终端数 -->
+    <select id="selectTotalDevicesCountByMonthAndOid" resultType="java.lang.Long">
+        SELECT
+            SUM(devices_count) AS total_devices_count
+        FROM t_location_act_dev_statistic_operator
+        WHERE statistic_month = #{statisticMonth, jdbcType=BIGINT}
+          AND oid = #{oid, jdbcType=VARCHAR}
+    </select>
+
+    <!-- 按月查询指定运营商的各设备型号活跃终端数 -->
+    <select id="selectOperatorModelStatsByMonthAndOid" resultType="com.newland.modules.tdas.domain.datacenter.vo.OperatorModelActiveDevVO">
+        SELECT
+            oid,
+            model_code,
+            statistic_month,
+            SUM(devices_count) AS devices_count
+        FROM t_location_act_dev_statistic_operator
+        WHERE statistic_month = #{statisticMonth, jdbcType=BIGINT}
+          AND oid = #{oid, jdbcType=VARCHAR}
+        GROUP BY oid, model_code, statistic_month
+        ORDER BY devices_count DESC
+    </select>
+
+    <!-- 查询某一年、某个运营商的每个月的活跃终端数（折线图数据） -->
+    <select id="selectMonthlyActiveDevsByOidAndYear" resultType="com.newland.modules.tdas.domain.datacenter.vo.MonthlyOperatorActiveDevVO">
+        SELECT
+            statistic_month,
+            SUM(devices_count) AS total_devices_count
+        FROM t_location_act_dev_statistic_operator
+        WHERE oid = #{oid, jdbcType=VARCHAR}
+          AND statistic_month BETWEEN #{startMonth, jdbcType=BIGINT} AND #{endMonth, jdbcType=BIGINT}
+        GROUP BY statistic_month
+        ORDER BY statistic_month
+    </select>
+</mapper>

@@ -6,9 +6,14 @@ import com.newland.modules.alarmapi.dto.alarm.DataReportWrapper;
 import com.newland.modules.alarmapi.dto.alarm.ReportDataDto;
 import com.newland.modules.alarmapi.dto.alarm.strategy.TargetTagsDto;
 import com.newland.modules.alarmapi.enums.AlarmModelEnum;
+import com.newland.modules.authorizationapi.api.OperatorApiService;
+import com.newland.modules.authorizationapi.entity.OperatorEntity;
 import com.newland.modules.batteryadminapi.dto.BatteryChangeDto;
 import com.newland.modules.domain.battery.dto.BatteryInfoDto;
+import com.newland.modules.domain.geo.dto.LocationResult;
+import com.newland.modules.domain.geo.dto.MapApiUsageDetail;
 import com.newland.modules.estatequeryapi.domain.device.model.DeviceBindEntity;
+import com.newland.modules.estatequeryapi.domain.device.model.DeviceInfo;
 import com.newland.modules.estatequeryapi.domain.operator.vo.DeviceOnlineCfgVo;
 import com.newland.modules.geoapi.dto.GeoLocationRequest;
 import com.newland.modules.geoapi.dto.LocationDto;
@@ -27,9 +32,11 @@ import com.newland.modules.tdas.common.tlv.TLVPackage;
 import com.newland.modules.tdas.domain.datacenter.dao.StatisticAppDao;
 import com.newland.modules.tdas.domain.datacenter.dao.StatisticDevDao;
 import com.newland.modules.tdas.domain.datacenter.dao.StatisticDevMonthDao;
+import com.newland.modules.tdas.domain.datacenter.model.LocationActDevMonthly;
 import com.newland.modules.tdas.domain.datacenter.model.StatisticApp;
 import com.newland.modules.tdas.domain.datacenter.model.StatisticDev;
 import com.newland.modules.tdas.domain.datacenter.service.DeviceOnlineHourDetailService;
+import com.newland.modules.tdas.domain.datacenter.service.LocationActDevMonthlyService;
 import com.newland.modules.tdas.domain.datacenter.service.SystemParameterService;
 import com.newland.modules.tdas.domain.datacollection.dao.BatteryInfoDao;
 import com.newland.modules.tdas.domain.datacollection.dao.ExceptionInfoDao;
@@ -53,6 +60,7 @@ import com.newland.modules.tdas.feign.estate.OperatorConfigApi;
 import com.newland.modules.tdas.feign.geo.RemoteGeoApi;
 import com.newland.modules.tdas.feign.reverse.RemoteReverseGeoApi;
 import com.newland.modules.tdas.feign.statistic.RemoteBatteryInfoApi;
+import com.newland.modules.tdas.feign.statistic.RemoteGeoLocationApi;
 import com.newland.modules.tdas.feign.statistic.RemoteStatisticsReportApi;
 import com.newland.modules.tdas.feign.terminal.DeviceBatteryApiService;
 import com.newland.modules.tdas.feign.terminal.OperatorDeviceServiceApi;
@@ -184,6 +192,16 @@ public class LocalDBV3Service {
 
     @Autowired
     private MapSdkUsageStatsService mapSdkUsageStatsService;
+
+    @Autowired
+    private RemoteGeoLocationApi remoteGeoLocationApi;
+
+    @Autowired
+    private LocationActDevMonthlyService locationActDevMonthlyService;
+
+    @Autowired
+    private OperatorApiService operatorApiService;
+
 
     /**
      * 发送定位信息
@@ -444,6 +462,11 @@ public class LocalDBV3Service {
             StatusDevice statusDevice = saveStatusDevice(localData, deviceBindInfo, sn, batteryInfo,deviceOnlineCfgVo ,lastUploadTime);
             if(statusDevice != null) {
                 lastUploadTime = statusDevice.getLastUpdateTime();
+                //若设备sn为空，则将statusDevice放空
+                if(StringUtils.isBlank(statusDevice.getDevSn())){
+                    statusDevice = null;
+                }
+
             }
             // 存储终端上送所在的小时信息
             deviceOnlineHourDetailService.saveOnlineHourDetail(deviceBindInfo, oid, lastUploadTime);
@@ -532,16 +555,19 @@ public class LocalDBV3Service {
         }
         StatisticDev statisticDev = null;
         int tableHash = DatabaseTableSplit.getTableIndex(oid);
-        LocalDateTime endTime = org.fty.web.base.util.DateUtils.toZonedLocalDateTime(lastUploadTime, ZoneId.systemDefault().getId());
-        String endDate = org.fty.web.base.util.DateUtils.format(endTime, "yyyyMMdd");
-        LocalDateTime beginTime = org.fty.web.base.util.DateUtils.daysDelta(1-tdasProperties.getDataRetentionTime().getStatisticDev());
-        String beginDate = org.fty.web.base.util.DateUtils.format(beginTime, "yyyyMMdd");
-        List<String> days = DateUtils.dayslist(beginDate, endDate);
-        for(int i=days.size()-1;i>=0;i--){
-            String day = days.get(i);
-            statisticDev = statisticDevDao.findStatisticDev(tableHash, oid, sn,day);
-            if(statisticDev != null){
-                break;
+
+        if(lastUploadTime != null) {
+            LocalDateTime endTime = org.fty.web.base.util.DateUtils.toZonedLocalDateTime(lastUploadTime, ZoneId.systemDefault().getId());
+            String endDate = org.fty.web.base.util.DateUtils.format(endTime, "yyyyMMdd");
+            LocalDateTime beginTime = org.fty.web.base.util.DateUtils.daysDelta(1 - tdasProperties.getDataRetentionTime().getStatisticDev());
+            String beginDate = org.fty.web.base.util.DateUtils.format(beginTime, "yyyyMMdd");
+            List<String> days = DateUtils.dayslist(beginDate, endDate);
+            for (int i = days.size() - 1; i >= 0; i--) {
+                String day = days.get(i);
+                statisticDev = statisticDevDao.findStatisticDev(tableHash, oid, sn, day);
+                if (statisticDev != null) {
+                    break;
+                }
             }
         }
         //
@@ -689,12 +715,16 @@ public class LocalDBV3Service {
      */
     private StatusDevice saveStatusDevice(DataObj dataObj, DeviceBindEntity deviceInfo, String devSn, BatteryInfoTerminalDto batteryInfo, DeviceOnlineCfgVo deviceOnlineCfgVo,Long lastUploadTime) {
         Long bindOperatorId = deviceInfo.getOperatorId();
+        //先从库中取出数据，如果有
+        StatusDevice oldData = statusDeviceDao.findDeviceStatus(dataObj.getSn(), dataObj.getOid());
         if (CollectionUtils.isEmpty(dataObj.getDevices())) {
-            return null;
+            StatusDevice statusDevice = new StatusDevice();
+            statusDevice.setLastUpdateTime(oldData.getUpdEpochsecond());
+            return statusDevice;
         }
+
         StatusDevice target = new StatusDevice();
-       //先从库中取出数据，如果有
-       StatusDevice oldData = statusDeviceDao.findDeviceStatus(dataObj.getSn(), dataObj.getOid());
+
 
        Long now  = Instant.now().getEpochSecond();
        if (oldData == null) {
@@ -765,8 +795,12 @@ public class LocalDBV3Service {
 
 
         // 处理终端的经纬度信息
-        processGeoLocation(target, dataObj, bindOperatorId, devSn,deviceOnlineCfgVo);
-
+//        processGeoLocation(target, dataObj, bindOperatorId, devSn,deviceOnlineCfgVo);
+        try {
+        processGeoLocationEnhanced(target, dataObj, bindOperatorId, devSn,deviceOnlineCfgVo,deviceInfo);
+        } catch (Exception e) {
+            log.error(NestedExceptionUtils.buildMessage("Error processGeoLocationEnhanced", e));
+        }
         //将sim卡数据转化拼接
         setSimInfomation(dataObj,target,deviceOnlineCfgVo);
 
@@ -955,7 +989,7 @@ public class LocalDBV3Service {
             statusDevice.setGpsStatus(Const.VLDSTATE_INVALID);
         }
         log.debug("Process geo location, device origin location:" + statusDevice.getLatLng());
-        if (sendLocationIsNull&&DataObjUtil.getEnabled(deviceOnlineCfgVo, Const.PRE_DATA_COLL+CollectItemEnum.AIDED_POSITIONING.getDesc())) {
+        if (sendLocationIsNull&&DataObjUtil.getEnabled(deviceOnlineCfgVo, CollectItemEnum.AIDED_POSITIONING.getDesc())) {
             log.debug("The geographic location information provided by the device is empty, and the geographic location information of the base station is taken.");
             Item baseStation = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.BASE_STATION.getKey(),deviceOnlineCfgVo);
             Item wifiScan = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.WIFI_SCAN.getKey(),deviceOnlineCfgVo);
@@ -1006,6 +1040,470 @@ public class LocalDBV3Service {
             }
         }
     }
+
+    /**
+     *   * TOMS 2.5.08 新增内容
+     *      * DF4E = 1, DF5C=1        终端百度定位+ 辅助提升精度（谷歌 API）
+     *      * DF4E = 1, DF5C=0        根据上送的辅助定位信息，谷歌api定位,节能算法
+     *      *
+     * @param statusDevice
+     * @param dataObj
+     * @param operatorId
+     * @param devSn
+     * @param deviceOnlineCfgVo
+     */
+
+    private void processGeoLocationEnhanced(StatusDevice statusDevice, DataObj dataObj, Long operatorId, String devSn, DeviceOnlineCfgVo deviceOnlineCfgVo, DeviceBindEntity deviceInfo) {
+        Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG",deviceOnlineCfgVo);
+        boolean hasValidLatLng = latLng != null && StringUtils.isNotBlank(latLng.getValue());
+        if(latLng != null && StringUtils.isNotBlank(latLng.getValue())){
+            statusDevice.setLastValidGpsTime(Instant.now().getEpochSecond());
+            statusDevice.setGpsStatus(Const.VLDSTATE_VALID);
+        }else{
+            statusDevice.setGpsStatus(Const.VLDSTATE_INVALID);
+        }
+        log.debug("Process geo location, device origin location:" + statusDevice.getLatLng());
+
+        boolean aidedPositioningEnabled = DataObjUtil.getEnabled(deviceOnlineCfgVo,
+                CollectItemEnum.AIDED_POSITIONING.getDesc());
+       log.debug(deviceOnlineCfgVo.getDataCollect());
+        boolean locationModeEnabled = DataObjUtil.getEnabled(deviceOnlineCfgVo,
+                 CollectItemEnum.LOCATION_MODE.getDesc());
+
+
+
+        log.debug("Process geo location, device origin location: {}, aidedEnabled: {}, locationModeEnabled: {}",
+                statusDevice.getLatLng(), aidedPositioningEnabled, locationModeEnabled);
+
+        //记录api的月活跃
+        LocationActDevMonthly locationActDevMonthly = new LocationActDevMonthly();
+        locationActDevMonthly.setLocationType(Const.LocationType.API);
+        locationActDevMonthly.setLocationProvider(Const.LocationProvider.GOOGLE);
+        locationActDevMonthly.setDevSn(devSn);
+        locationActDevMonthly.setModelCode(deviceInfo.getModelCode());
+        locationActDevMonthly.setMonth(DateUtils.getCurrentYearMonth());
+        locationActDevMonthly.setOrgId(deviceInfo.getOrgId());
+        locationActDevMonthly.setOid(dataObj.getOid());
+        locationActDevMonthly.setMerchantId(deviceInfo.getMerchantId() != null ? deviceInfo.getMerchantId() : -1L);
+//        OperatorEntity entity = operatorApiService.findById(operatorId);
+
+
+        //api调用流水记录
+        MapApiUsageDetail mapApiUsageDetail = new MapApiUsageDetail();
+        mapApiUsageDetail.setApiType(Const.LocationProvider.GOOGLE);
+        mapApiUsageDetail.setDevSn(devSn);
+        mapApiUsageDetail.setOid(dataObj.getOid());
+        mapApiUsageDetail.setOrgId(deviceInfo.getOrgId());
+        mapApiUsageDetail.setMerchantId(deviceInfo.getMerchantId());
+        mapApiUsageDetail.setMerchantId(deviceInfo.getMerchantId() != null ? deviceInfo.getMerchantId() : -1L);
+        mapApiUsageDetail.setModelCode(deviceInfo.getModelCode());
+
+
+        if (aidedPositioningEnabled && locationModeEnabled) {
+            //是否开启提升精度
+            enableImproveAccuracy(statusDevice,latLng,deviceOnlineCfgVo,dataObj,devSn,operatorId,locationActDevMonthly,mapApiUsageDetail);
+
+        } else if (aidedPositioningEnabled && !locationModeEnabled) {
+            // 场景2: 是否通过优化算法判断
+            enableOptimizationAlgorithm(statusDevice, dataObj, hasValidLatLng,deviceOnlineCfgVo,devSn,operatorId,locationActDevMonthly,mapApiUsageDetail);
+
+        }
+
+    }
+
+
+    /**
+     *
+     * * 判断是否开启提升精度
+     * 场景: AIDED_POSITIONING=true, LOCATION_MODE=true
+     * @return
+    */
+    private void enableImproveAccuracy(StatusDevice statusDevice,Item latLng, DeviceOnlineCfgVo deviceOnlineCfgVo, DataObj dataObj, String devSn ,Long operatorId,LocationActDevMonthly locationActDevMonthly,MapApiUsageDetail mapApiUsageDetail) {
+        log.debug("Check whether to enable improve accuracy: AIDED_POSITIONING=true, LOCATION_MODE=true");
+
+        if(!tdasProperties.isEnablePrecisionEnhancement()){
+            log.info("isEnablePrecisionEnhancement: {}", tdasProperties.isEnablePrecisionEnhancement());
+            return ;
+        }
+
+        boolean hasValidLatLng = latLng != null && StringUtils.isNotBlank(latLng.getValue());
+
+        if (hasValidLatLng) {
+            // 解析新上送的经纬度
+            LatLngEntity newLatLngEntity = JacksonUtil.str2Obj(latLng.getValue(), new TypeReference<LatLngEntity>() {});
+            if (newLatLngEntity == null || StringUtils.isBlank(newLatLngEntity.getLat()) || StringUtils.isBlank(newLatLngEntity.getLng())) {
+                log.debug("Failed to parse new uploaded latitude and longitude, need to get location");
+                return ;
+            }
+
+            double newLat = Double.parseDouble(newLatLngEntity.getLat());
+            double newLng = Double.parseDouble(newLatLngEntity.getLng());
+
+            // 获取数据库中存储的旧经纬度数据 (格式: "lat,lng")
+            String oldLatLngStr = statusDevice.getLatLng();
+            if (StringUtils.isBlank(oldLatLngStr)) {
+                // 数据库中没有旧数据，直接覆盖
+                log.debug("No historical latitude and longitude in database");
+                statusDevice.setLatLng(latLngFmt.format(newLatLngEntity.getLat(), newLatLngEntity.getLng()));
+                statusDevice.setLastValidGpsTime(Instant.now().getEpochSecond());
+                return ;
+            }
+
+            // 解析旧经纬度
+            String[] oldLatLngArray = oldLatLngStr.split(",");
+            if (oldLatLngArray.length < 2) {
+                log.debug("Invalid historical latitude and longitude format in database: {}", oldLatLngStr);
+                return ;
+            }
+
+            try {
+                double oldLat = Double.parseDouble(oldLatLngArray[0].trim());
+                double oldLng = Double.parseDouble(oldLatLngArray[1].trim());
+
+                // 计算经纬度偏差
+                double latDiff = Math.abs(newLat - oldLat);
+                double lngDiff = Math.abs(newLng - oldLng);
+
+                // 判断偏差是否超过0.002°，超过则需要提升精度
+                boolean needImprove = latDiff > 0.002 || lngDiff > 0.002;
+
+                log.debug("Old location in DB: ({}, {}), New uploaded location: ({}, {}), Lat diff: {}, Lng diff: {}, Need improve accuracy: {}",
+                        oldLat, oldLng, newLat, newLng, latDiff, lngDiff, needImprove);
+               if(needImprove){
+                   List<String> currentBaseStationKeys = new ArrayList<>();
+                   List<String> currentWifiKeys = new ArrayList<>();
+                   if(DataObjUtil.getEnabled(deviceOnlineCfgVo, CollectItemEnum.AIDED_POSITIONING.getDesc())) {
+                       Item baseStation = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.BASE_STATION.getKey(), deviceOnlineCfgVo);
+                       Item wifiScan = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.WIFI_SCAN.getKey(), deviceOnlineCfgVo);
+                       if (baseStation != null || wifiScan != null) {
+                           DeviceGeoLocationRequest request = new DeviceGeoLocationRequest();
+                           request.setDevSn(devSn);
+                           if (baseStation != null) {
+                               List<BaseStationEntity> baseStationEntities = JacksonUtil.str2Obj(baseStation.getValue(), new TypeReference<List<BaseStationEntity>>() {
+                               });
+
+
+                               if (baseStationEntities != null && baseStationEntities.size() > 0) {
+
+                                   List<CellTower> cellTowers = new ArrayList<>();
+                                   baseStationEntities.forEach(entity -> {
+                                       CellTower tower = new CellTower();
+                                       tower.setCellId(entity.getCid());
+                                       tower.setLocationAreaCode(entity.getLac());
+                                       tower.setMobileCountryCode(entity.getMcc());
+                                       tower.setMobileNetworkCode(entity.getMnc());
+                                       cellTowers.add(tower);
+                                   });
+                                   request.setCellTowers(cellTowers);
+
+                                   baseStationEntities.sort((a, b) -> {
+                                       int levelA = parseSignalLevel(a.getLevel());
+                                       int levelB = parseSignalLevel(b.getLevel());
+                                       return Integer.compare(levelB, levelA);
+                                   });
+                                   //转成存储数据
+                                   for (BaseStationEntity station : baseStationEntities) {
+                                       String key = String.format("%d:%d:%d:%d",
+                                               station.getMcc(), station.getMnc(), station.getLac(), station.getCid());
+                                       currentBaseStationKeys.add(key);
+                                   }
+
+                               }
+                           }
+                           if (wifiScan != null) {
+                               List<WifiScanEntity> wifiScanEntities = JacksonUtil.str2Obj(wifiScan.getValue(), new TypeReference<List<WifiScanEntity>>() {
+                               });
+
+                               if (wifiScanEntities != null && wifiScanEntities.size() > 0) {
+                                   List<WifiAccessPoint> wifiAccessPoints = new ArrayList<>();
+                                   wifiScanEntities.forEach(entity -> {
+                                       WifiAccessPoint point = new WifiAccessPoint();
+                                       point.setMacAddress(entity.getMac());
+                                       wifiAccessPoints.add(point);
+                                   });
+                                   request.setWifiAccessPoints(wifiAccessPoints);
+
+                                   //按信号强度排序
+                                   wifiScanEntities.sort((a, b) -> {
+                                       int levelA = parseSignalLevel(a.getLevel());
+                                       int levelB = parseSignalLevel(b.getLevel());
+                                       return Integer.compare(levelB, levelA);
+                                   });
+
+                                   // 转换为字符串数组（MAC地址）
+                                   int count = 0;
+                                   for (WifiScanEntity wifi : wifiScanEntities) {
+                                       if (count >= 5) break;
+                                       currentWifiKeys.add(wifi.getMac());
+                                       count++;
+                                   }
+
+                               }
+                           }
+
+                           DeviceGeoLocationResponse response = operatorDeviceServiceApi.getDeviceGeoLocation(operatorId, request);
+
+                           if (response != null) {
+                               log.debug("Get location by base station and wifi, response: " + response.toString());
+                               statusDevice.setLocationFromStation(true);
+                               statusDevice.setLatLng(latLngFmt.format(response.getLat(), response.getLng()));
+                               statusDevice.setLastValidGpsTime(Instant.now().getEpochSecond());
+                               statusDevice.setGpsStatus(Const.VLDSTATE_VALID);
+
+                               //填充流水信息
+                               mapApiUsageDetail.setResultStatus(Const.LocationResult.SUCCESS);
+                               String cellInfoJson = JacksonUtil.obj2Str(currentBaseStationKeys);
+                               String wifiInfoJson = JacksonUtil.obj2Str(currentWifiKeys);
+                               mapApiUsageDetail.setCellInfo(cellInfoJson);
+                               mapApiUsageDetail.setWifiInfo(wifiInfoJson);
+
+                           } else {
+                               mapApiUsageDetail.setResultStatus(Const.LocationResult.FAILD);
+                               log.warn("Get location by base station and wifi, response is null");
+                           }
+                           //记录月活跃
+                           locationActDevMonthlyService.insert(locationActDevMonthly);
+                           //记录流水
+                           List<MapApiUsageDetail> list = new ArrayList<>();
+                           list.add(mapApiUsageDetail);
+                           remoteGeoLocationApi.saveDetail(list);
+
+                       }
+                   }
+               }
+
+
+            } catch (NumberFormatException e) {
+                log.error("Failed to parse historical latitude and longitude: {}", oldLatLngStr, e);
+
+            }
+
+        }
+
+
+    }
+
+    /**
+     * 免费模式，节能算法
+     * 场景: AIDED_POSITIONING=true, LOCATION_MODE=false
+     * @return true-需要调用谷歌定位（节能算法后决定），false-不调用
+     */
+    private void enableOptimizationAlgorithm(StatusDevice statusDevice, DataObj dataObj, boolean hasValidLatLng, DeviceOnlineCfgVo deviceOnlineCfgVo, String devSn ,Long operatorId,LocationActDevMonthly locationActDevMonthly,MapApiUsageDetail mapApiUsageDetail) {
+
+        // 一天限制一次api定位
+        Long lastValidGpsTime = statusDevice.getLastValidGpsTime();
+        if (isSameDay(lastValidGpsTime)) {
+            log.debug("Last valid GPS time is today, skip location to save energy");
+            return ;
+        }
+
+        if (hasValidLatLng) {
+            log.debug("Has valid latitude and longitude, skip google location");
+            return ;
+        }
+
+        if (!hasValidLatLng&&DataObjUtil.getEnabled(deviceOnlineCfgVo, CollectItemEnum.AIDED_POSITIONING.getDesc())) {
+            log.debug("No valid latitude and longitude, try to get location by base station and wifi");
+            Item baseStation = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.BASE_STATION.getKey(), deviceOnlineCfgVo);
+            Item wifiScan = DataObjUtil.fetchDeviceItem(dataObj, ItemEnum.WIFI_SCAN.getKey(), deviceOnlineCfgVo);
+            List<String> currentBaseStationKeys = new ArrayList<>();
+            List<String> currentWifiKeys = new ArrayList<>();
+            if (baseStation != null || wifiScan != null) {
+                DeviceGeoLocationRequest request = new DeviceGeoLocationRequest();
+                request.setDevSn(devSn);
+                if (baseStation != null) {
+                    List<BaseStationEntity> baseStationEntities = JacksonUtil.str2Obj(baseStation.getValue(), new TypeReference<List<BaseStationEntity>>() {
+                    });
+
+
+                    if (baseStationEntities != null && baseStationEntities.size() > 0) {
+                        List<CellTower> cellTowers = new ArrayList<>();
+                        baseStationEntities.forEach(entity -> {
+                            CellTower tower = new CellTower();
+                            tower.setCellId(entity.getCid());
+                            tower.setLocationAreaCode(entity.getLac());
+                            tower.setMobileCountryCode(entity.getMcc());
+                            tower.setMobileNetworkCode(entity.getMnc());
+                            cellTowers.add(tower);
+                        });
+                        request.setCellTowers(cellTowers);
+
+                        baseStationEntities.sort((a, b) -> {
+                            int levelA = parseSignalLevel(a.getLevel());
+                            int levelB = parseSignalLevel(b.getLevel());
+                            return Integer.compare(levelB, levelA);
+                        });
+                        //转成存储数据
+                        for (BaseStationEntity station : baseStationEntities) {
+                            String key = String.format("%d:%d:%d:%d",
+                                    station.getMcc(), station.getMnc(), station.getLac(), station.getCid());
+                            currentBaseStationKeys.add(key);
+                        }
+
+                    }
+                }
+                if (wifiScan != null) {
+                    List<WifiScanEntity> wifiScanEntities = JacksonUtil.str2Obj(wifiScan.getValue(), new TypeReference<List<WifiScanEntity>>() {
+                    });
+
+                    if (wifiScanEntities != null && wifiScanEntities.size() > 0) {
+                        List<WifiAccessPoint> wifiAccessPoints = new ArrayList<>();
+                        wifiScanEntities.forEach(entity -> {
+                            WifiAccessPoint point = new WifiAccessPoint();
+                            point.setMacAddress(entity.getMac());
+                            wifiAccessPoints.add(point);
+                        });
+                        request.setWifiAccessPoints(wifiAccessPoints);
+                       //按信号强度排序
+                        wifiScanEntities.sort((a, b) -> {
+                            int levelA = parseSignalLevel(a.getLevel());
+                            int levelB = parseSignalLevel(b.getLevel());
+                            return Integer.compare(levelB, levelA);
+                        });
+
+                        // 转换为字符串数组（MAC地址）
+                        int count = 0;
+                        for (WifiScanEntity wifi : wifiScanEntities) {
+                            if (count >= 5) break;
+                            currentWifiKeys.add(wifi.getMac());
+                            count++;
+                        }
+                    }
+                }
+
+                //判断存储的基站和wifi信息是否存在,不存在直接做api定位
+                LocationResult locationResult =  remoteGeoLocationApi.selectLastLocationByDevSn(devSn);
+                boolean needGoogleLocation = true;
+                if(StringUtils.isNotBlank(locationResult.getCellInfo())&&StringUtils.isNotBlank(locationResult.getWifiInfo())){
+                    // 获取数据库中上一次保存的基站信息（存储格式：["460:1:54110:12345678", "460:1:54110:87654321"]）
+                    List<String> lastBaseStationKeys = JacksonUtil.str2Obj(locationResult.getCellInfo(), new TypeReference<List<String>>() {});
+
+                    // 获取数据库中上一次保存的WiFi信息（存储格式：["AA:BB:CC:DD:EE:01", "AA:BB:CC:DD:EE:02"]）
+                    List<String> lastWifiKeys = JacksonUtil.str2Obj(locationResult.getWifiInfo(), new TypeReference<List<String>>() {});
+                    // 计算基站匹配率（直接比较字符串数组）
+                    double baseStationMatchRate = calculateMatchRate(lastBaseStationKeys, currentBaseStationKeys);
+
+                    // 计算WiFi匹配率（直接比较字符串数组）
+                    double wifiMatchRate = calculateMatchRate(lastWifiKeys, currentWifiKeys);
+
+                    log.debug("Base station match rate: {}% (last: {}, current: {}), WiFi match rate: {}% (last: {}, current: {})",
+                            String.format("%.2f", baseStationMatchRate * 100),
+                            lastBaseStationKeys != null ? lastBaseStationKeys.size() : 0,
+                            currentBaseStationKeys.size(),
+                            String.format("%.2f", wifiMatchRate * 100),
+                            lastWifiKeys != null ? lastWifiKeys.size() : 0,
+                            currentWifiKeys.size());
+
+                    // 节能算法：匹配率越高，说明设备移动较小，越不需要重新定位
+                    // 基站匹配率 > 70% 且 WiFi匹配率 > 60% 时，认为位置变化不大，不调用定位
+                     needGoogleLocation = !(baseStationMatchRate > 0.7 && wifiMatchRate > 0.6);
+
+                }
+
+               if(needGoogleLocation){
+                   DeviceGeoLocationResponse response = operatorDeviceServiceApi.getDeviceGeoLocation(operatorId, request);
+                   if (response != null) {
+                       log.debug("Get location by base station and wifi, response: " + response.toString());
+                       statusDevice.setLocationFromStation(true);
+                       statusDevice.setLatLng(latLngFmt.format(response.getLat(), response.getLng()));
+                       statusDevice.setLastValidGpsTime(Instant.now().getEpochSecond());
+                       statusDevice.setGpsStatus(Const.VLDSTATE_VALID);
+
+                       //填充流水信息
+                       mapApiUsageDetail.setResultStatus(Const.LocationResult.SUCCESS);
+                       String cellInfoJson = JacksonUtil.obj2Str(currentBaseStationKeys);
+                       String wifiInfoJson = JacksonUtil.obj2Str(currentWifiKeys);
+                       mapApiUsageDetail.setCellInfo(cellInfoJson);
+                       mapApiUsageDetail.setWifiInfo(wifiInfoJson);
+                   } else {
+                       mapApiUsageDetail.setResultStatus(Const.LocationResult.FAILD);
+                       if(!currentBaseStationKeys.isEmpty()){
+                           String cellInfoJson = JacksonUtil.obj2Str(currentBaseStationKeys);
+                           mapApiUsageDetail.setCellInfo(cellInfoJson);
+                       }
+                       if(!currentWifiKeys.isEmpty()){
+                           String wifiInfoJson = JacksonUtil.obj2Str(currentWifiKeys);
+                           mapApiUsageDetail.setWifiInfo(wifiInfoJson);
+                       }
+
+
+                       log.warn("Get location by base station and wifi, response is null");
+                   }
+
+                   //记录月活跃
+                   locationActDevMonthlyService.insert(locationActDevMonthly);
+                   //记录流水
+                   List<MapApiUsageDetail> list = new ArrayList<>();
+                   list.add(mapApiUsageDetail);
+                   remoteGeoLocationApi.saveDetail(list);
+               }
+            }
+        }
+    }
+
+    /**
+     * 计算匹配率
+     * @param lastList 上次保存的字符串列表
+     * @param currentList 当前上送的字符串列表
+     * @return 匹配率 (0.0 ~ 1.0)
+     */
+    private double calculateMatchRate(List<String> lastList, List<String> currentList) {
+        // 如果上次没有数据，返回0（需要定位）
+        if (lastList == null || lastList.isEmpty()) {
+            return 0.0;
+        }
+
+        // 如果当前没有数据，返回0（需要定位）
+        if (currentList == null || currentList.isEmpty()) {
+            return 0.0;
+        }
+
+        // 构建当前数据的Set，用于快速查找
+        Set<String> currentSet = new HashSet<>(currentList);
+
+        // 按顺序逐位比较前N个（取上次列表的长度）
+        int matchCount = 0;
+        int compareCount = Math.min(lastList.size(), currentList.size());
+
+        for (int i = 0; i < compareCount; i++) {
+            String lastItem = lastList.get(i);
+            if (currentSet.contains(lastItem)) {
+                matchCount++;
+            }
+        }
+
+        // 匹配率 = 匹配数量 ÷ 上次数据总数 × 100%
+        return (double) matchCount / lastList.size();
+    }
+
+    /**
+     * 解析信号强度值
+     */
+    private int parseSignalLevel(String level) {
+        if (StringUtils.isBlank(level)) {
+            return -100;
+        }
+        try {
+            String numericLevel = level.replaceAll("[^0-9-]", "");
+            return Integer.parseInt(numericLevel);
+        } catch (NumberFormatException e) {
+            return -100;
+        }
+    }
+
+    /**
+     * 判断是否为同一天
+     */
+    private boolean isSameDay(Long timestamp) {
+        if (timestamp == null) {
+            return false;
+        }
+        Instant instant = Instant.ofEpochSecond(timestamp);
+        LocalDateTime lastTime = LocalDateTime.ofInstant(instant, ZoneId.systemDefault());
+        LocalDateTime now = LocalDateTime.now();
+        return lastTime.toLocalDate().equals(now.toLocalDate());
+    }
+
 
     /**
      * 保存设备应用信息
@@ -1155,16 +1653,18 @@ public class LocalDBV3Service {
             }
         };
         List<StatisticApp> statisticApps = null;
-        LocalDateTime endTime = org.fty.web.base.util.DateUtils.toZonedLocalDateTime(lastUploadTime, ZoneId.systemDefault().getId());
-        String endDate = org.fty.web.base.util.DateUtils.format(endTime, "yyyyMMdd");
-        LocalDateTime beginTime = org.fty.web.base.util.DateUtils.daysDelta(1-tdasProperties.getDataRetentionTime().getStatisticApp());
-        String beginDate = org.fty.web.base.util.DateUtils.format(beginTime, "yyyyMMdd");
-        List<String> days = DateUtils.dayslist(beginDate, endDate);
-        for(int i=days.size()-1;i>=0;i--){
-            String day = days.get(i);
-            statisticApps = statisticAppDao.findAllStatisticApp(tableHash, oid, sn, day);
-            if(!CollectionUtils.isEmpty(statisticApps)){
-                break;
+        if(lastUploadTime != null) {
+            LocalDateTime endTime = org.fty.web.base.util.DateUtils.toZonedLocalDateTime(lastUploadTime, ZoneId.systemDefault().getId());
+            String endDate = org.fty.web.base.util.DateUtils.format(endTime, "yyyyMMdd");
+            LocalDateTime beginTime = org.fty.web.base.util.DateUtils.daysDelta(1 - tdasProperties.getDataRetentionTime().getStatisticApp());
+            String beginDate = org.fty.web.base.util.DateUtils.format(beginTime, "yyyyMMdd");
+            List<String> days = DateUtils.dayslist(beginDate, endDate);
+            for (int i = days.size() - 1; i >= 0; i--) {
+                String day = days.get(i);
+                statisticApps = statisticAppDao.findAllStatisticApp(tableHash, oid, sn, day);
+                if (!CollectionUtils.isEmpty(statisticApps)) {
+                    break;
+                }
             }
         }
         List<AppItem> appItemList = dataObj.getApps();
@@ -1805,7 +2305,7 @@ public class LocalDBV3Service {
         }
     }
     private void setLatLngInfo(DataObj dataObj,StatusDevice statusDevice,DeviceOnlineCfgVo deviceOnlineCfgVo){
-        if(getEnabled(deviceOnlineCfgVo,CollectItemEnum.LOCATION_MODE.getDesc())){
+        if(getEnabled(deviceOnlineCfgVo,CollectItemEnum.LOCATION_MODE.getDesc())||getEnabled(deviceOnlineCfgVo,CollectItemEnum.AIDED_POSITIONING.getDesc())){
             Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG");
             if(latLng != null){
                 if(StringUtils.isBlank(latLng.getValue())){

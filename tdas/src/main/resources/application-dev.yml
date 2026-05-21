@@ -2,8 +2,8 @@ profile.env: dev
 database:
   ip-port: toms.opennl-dev.com:48007
   db: datacenter-mars
-  username: root
-  password: woxs3WEXFai
+  username: dev_user
+  password: Newland123
   minimum-idle: 3
   maximum-pool-size: 3
 
@@ -46,6 +46,8 @@ schedule:
       hour-clear-table-statistical: 0 10 0/1 * * ?
       day-sync-activation: 0 0 1 * * ?
       month-statistic-operator: 0 0 1 * * ?
+      month-statistic-location-active-device: 0 15 1 1 * ?"
+      day-statistic-location-api-counts: "0 25 1 * * ?"
 device:
   fixKey: 25UHXevyH2udtI1tILTrow==
   delta:
@@ -89,35 +91,35 @@ tdas-properties:
 
 toms-system-config:
   battery : 1
-rocketmq:
-  producer:
-    endpoints: 192.168.33.192:9887
-    max-attempts: 1
-    ssl-enabled: false
-
-message-queue:
-  enable: false
-mq:
-  geo-consumer:
-    endpoint: ${rocketmq.producer.endpoints}
-    topic: TOMS_BUSINESS_DATA
-    consumer-group: GEO_CONSUMER
-    tags:
-      - name: location
-        consumption-thread-count: 18
-  tdas-consumer:
-    endpoint: ${rocketmq.producer.endpoints}
-    topic: TOMS_BUSINESS_DATA
-    consumer-group: TDAS_CONSUMER
-    tags:
-      - name: deviceinfo
-        consumption-thread-count: 18
-  alarm-consumer:
-    endpoint: ${rocketmq.producer.endpoints}
-    topic: TOMS_BUSINESS_DATA
-    consumer-group: ALARM_CONSUMER
-    tags:
-      - name: alarmreport
-        consumption-thread-count: 30
+#rocketmq:
+#  producer:
+#    endpoints: 192.168.33.192:9887
+#    max-attempts: 1
+#    ssl-enabled: false
+#
+#message-queue:
+#  enable: false
+#mq:
+#  geo-consumer:
+#    endpoint: ${rocketmq.producer.endpoints}
+#    topic: TOMS_BUSINESS_DATA
+#    consumer-group: GEO_CONSUMER
+#    tags:
+#      - name: location
+#        consumption-thread-count: 18
+#  tdas-consumer:
+#    endpoint: ${rocketmq.producer.endpoints}
+#    topic: TOMS_BUSINESS_DATA
+#    consumer-group: TDAS_CONSUMER
+#    tags:
+#      - name: deviceinfo
+#        consumption-thread-count: 18
+#  alarm-consumer:
+#    endpoint: ${rocketmq.producer.endpoints}
+#    topic: TOMS_BUSINESS_DATA
+#    consumer-group: ALARM_CONSUMER
+#    tags:
+#      - name: alarmreport
+#        consumption-thread-count: 30
 
 
