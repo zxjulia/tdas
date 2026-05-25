@@ -1378,7 +1378,7 @@ public class LocalDBV3Service {
                 //判断存储的基站和wifi信息是否存在,不存在直接做api定位
                 LocationResult locationResult =  remoteGeoLocationApi.selectLastLocationByDevSn(devSn);
                 boolean needGoogleLocation = true;
-                if(StringUtils.isNotBlank(locationResult.getCellInfo())&&StringUtils.isNotBlank(locationResult.getWifiInfo())){
+                if(locationResult != null&&StringUtils.isNotBlank(locationResult.getCellInfo())&&StringUtils.isNotBlank(locationResult.getWifiInfo())){
                     // 获取数据库中上一次保存的基站信息（存储格式：["460:1:54110:12345678", "460:1:54110:87654321"]）
                     List<String> lastBaseStationKeys = JacksonUtil.str2Obj(locationResult.getCellInfo(), new TypeReference<List<String>>() {});
 
