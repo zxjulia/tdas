@@ -289,9 +289,11 @@ public class ScheduleJobs {
 //            String nextMonth = com.newland.modules.tdas.utils.DateUtils.getNextYearMonth()+"";
             LocalDate nextMonth = LocalDate.now().plusMonths(1);
             LocalDate next2Month = LocalDate.now().plusMonths(2);
+            LocalDate next3Month = LocalDate.now().plusMonths(3);
             List<LocalDate> localDates = new ArrayList<>();
             localDates.add(nextMonth);
             localDates.add(next2Month);
+            localDates.add(next3Month);
             for(LocalDate localDate:localDates){
 
                 String month = com.newland.modules.tdas.utils.DateUtils.getYearMonth(localDate)+"";
@@ -299,7 +301,7 @@ public class ScheduleJobs {
                 int partitionSize = locationActDevMonthlyDao.findPartition(nextMonthPartition);
                 if (partitionSize == 0) {
                     locationActDevMonthlyDao.createPartition(month);
-                    log.info("Success to create partition[{}]!!!", nextMonthPartition+" "+ nextMonthPartition);
+                    log.info("Success to create partition[{}]!!!", month+" "+ nextMonthPartition);
                 } else {
                     log.info("The partition[{}] is existed", nextMonthPartition);
                 }
