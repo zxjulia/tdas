@@ -780,6 +780,9 @@ public class LocalDBV3Service {
            }
        }
        target.setUpdEpochsecond(Instant.now().getEpochSecond());
+       //需要记录 旧的经纬度信息，用于跟新上送的比对
+        String oldLatLng = target.getLatLng();
+
        /**
         * 反射 DevStatus的属性，带有注解 DevStatusAnnotation 的字段，需要去上传的属性里寻找数据填充
         *
@@ -797,7 +800,7 @@ public class LocalDBV3Service {
         // 处理终端的经纬度信息
 //        processGeoLocation(target, dataObj, bindOperatorId, devSn,deviceOnlineCfgVo);
         try {
-        processGeoLocationEnhanced(target, dataObj, bindOperatorId, devSn,deviceOnlineCfgVo,deviceInfo);
+        processGeoLocationEnhanced(target, dataObj, bindOperatorId, devSn,deviceOnlineCfgVo,deviceInfo,oldLatLng);
         } catch (Exception e) {
             log.error(NestedExceptionUtils.buildMessage("Error processGeoLocationEnhanced", e));
         }
@@ -1053,7 +1056,7 @@ public class LocalDBV3Service {
      * @param deviceOnlineCfgVo
      */
 
-    private void processGeoLocationEnhanced(StatusDevice statusDevice, DataObj dataObj, Long operatorId, String devSn, DeviceOnlineCfgVo deviceOnlineCfgVo, DeviceBindEntity deviceInfo) {
+    private void processGeoLocationEnhanced(StatusDevice statusDevice, DataObj dataObj, Long operatorId, String devSn, DeviceOnlineCfgVo deviceOnlineCfgVo, DeviceBindEntity deviceInfo,String oldLatLng) {
         Item latLng = DataObjUtil.fetchDeviceItem(dataObj, "LAT_LNG",deviceOnlineCfgVo);
         boolean hasValidLatLng = latLng != null && StringUtils.isNotBlank(latLng.getValue());
         if(latLng != null && StringUtils.isNotBlank(latLng.getValue())){
@@ -1101,7 +1104,7 @@ public class LocalDBV3Service {
 
         if (aidedPositioningEnabled && locationModeEnabled) {
             //是否开启提升精度
-            enableImproveAccuracy(statusDevice,latLng,deviceOnlineCfgVo,dataObj,devSn,operatorId,locationActDevMonthly,mapApiUsageDetail);
+            enableImproveAccuracy(statusDevice,latLng,deviceOnlineCfgVo,dataObj,devSn,operatorId,locationActDevMonthly,mapApiUsageDetail,oldLatLng);
 
         } else if (aidedPositioningEnabled && !locationModeEnabled) {
             // 场景2: 是否通过优化算法判断
@@ -1118,7 +1121,7 @@ public class LocalDBV3Service {
      * 场景: AIDED_POSITIONING=true, LOCATION_MODE=true
      * @return
     */
-    private void enableImproveAccuracy(StatusDevice statusDevice,Item latLng, DeviceOnlineCfgVo deviceOnlineCfgVo, DataObj dataObj, String devSn ,Long operatorId,LocationActDevMonthly locationActDevMonthly,MapApiUsageDetail mapApiUsageDetail) {
+    private void enableImproveAccuracy(StatusDevice statusDevice,Item latLng, DeviceOnlineCfgVo deviceOnlineCfgVo, DataObj dataObj, String devSn ,Long operatorId,LocationActDevMonthly locationActDevMonthly,MapApiUsageDetail mapApiUsageDetail,String oldLatLngStr) {
         log.debug("Check whether to enable improve accuracy: AIDED_POSITIONING=true, LOCATION_MODE=true");
 
         if(!tdasProperties.isEnablePrecisionEnhancement()){
@@ -1140,7 +1143,8 @@ public class LocalDBV3Service {
             double newLng = Double.parseDouble(newLatLngEntity.getLng());
 
             // 获取数据库中存储的旧经纬度数据 (格式: "lat,lng")
-            String oldLatLngStr = statusDevice.getLatLng();
+//            String oldLatLngStr = statusDevice.getLatLng();
+//              String oldLatLngStr = oldLatLng;
             if (StringUtils.isBlank(oldLatLngStr)) {
                 // 数据库中没有旧数据，直接覆盖
                 log.debug("No historical latitude and longitude in database");
@@ -1374,7 +1378,7 @@ public class LocalDBV3Service {
                 //判断存储的基站和wifi信息是否存在,不存在直接做api定位
                 LocationResult locationResult =  remoteGeoLocationApi.selectLastLocationByDevSn(devSn);
                 boolean needGoogleLocation = true;
-                if(StringUtils.isNotBlank(locationResult.getCellInfo())&&StringUtils.isNotBlank(locationResult.getWifiInfo())){
+                if(locationResult != null&&StringUtils.isNotBlank(locationResult.getCellInfo())&&StringUtils.isNotBlank(locationResult.getWifiInfo())){
                     // 获取数据库中上一次保存的基站信息（存储格式：["460:1:54110:12345678", "460:1:54110:87654321"]）
                     List<String> lastBaseStationKeys = JacksonUtil.str2Obj(locationResult.getCellInfo(), new TypeReference<List<String>>() {});
 
