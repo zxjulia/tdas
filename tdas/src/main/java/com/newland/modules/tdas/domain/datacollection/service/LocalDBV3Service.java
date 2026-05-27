@@ -719,7 +719,9 @@ public class LocalDBV3Service {
         StatusDevice oldData = statusDeviceDao.findDeviceStatus(dataObj.getSn(), dataObj.getOid());
         if (CollectionUtils.isEmpty(dataObj.getDevices())) {
             StatusDevice statusDevice = new StatusDevice();
-            statusDevice.setLastUpdateTime(oldData.getUpdEpochsecond());
+            if(oldData != null){
+                statusDevice.setLastUpdateTime(oldData.getUpdEpochsecond());
+            }
             return statusDevice;
         }
 
