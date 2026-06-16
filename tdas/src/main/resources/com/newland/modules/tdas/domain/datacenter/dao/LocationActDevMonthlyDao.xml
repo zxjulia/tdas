@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.newland.modules.tdas.domain.datacenter.dao.LocationActDevMonthlyDao">
+
+    <!-- 插入 -->
+    <insert id="insert" parameterType="com.newland.modules.tdas.domain.datacenter.model.LocationActDevMonthly"
+            useGeneratedKeys="true" keyProperty="locationActDevMonthlyId" keyColumn="location_act_dev_monthly_id">
+        INSERT IGNORE INTO t_location_act_dev_monthly (
+            dev_sn, org_id, merchant_id, location_provider, location_type,
+            model_code, oid, month, cre_time
+        ) VALUES (
+                     #{devSn, jdbcType=VARCHAR},
+                     #{orgId, jdbcType=BIGINT},
+                     #{merchantId, jdbcType=BIGINT},
+                     #{locationProvider, jdbcType=VARCHAR},
+                     #{locationType, jdbcType=VARCHAR},
+                     #{modelCode, jdbcType=VARCHAR},
+                     #{oid, jdbcType=VARCHAR},
+                     #{month, jdbcType=VARCHAR},
+                     #{creTime, jdbcType=BIGINT}
+                 )
+    </insert>
+
+
+    <!-- 查询指定月份的SDK活跃终端数 -->
+    <select id="selectSdkActiveDevCountByMonth" resultType="java.lang.Integer">
+        SELECT
+        COUNT(DISTINCT dev_sn) AS sdk_active_dev_count
+        FROM t_location_act_dev_monthly
+        WHERE location_type = 'sdk'
+        AND month = #{month, jdbcType=VARCHAR}
+        <if test="locationProvider != null and locationProvider != ''">
+            AND location_provider = #{locationProvider, jdbcType=VARCHAR}
+        </if>
+    </select>
+
+    <!-- 查询某个月所有运营商的活跃终端数统计 -->
+    <select id="selectAllOidActiveDevStatsByMonth" resultType="com.newland.modules.tdas.domain.datacenter.model.OperatorActDevMonthly">
+        SELECT
+            oid,
+            org_id,
+            model_code,
+            month AS statistic_month,
+            COUNT(DISTINCT dev_sn) AS devices_count
+        FROM t_location_act_dev_monthly
+        WHERE month = #{month, jdbcType=VARCHAR}
+        GROUP BY oid, model_code, month
+        ORDER BY oid, model_code DESC
+    </select>
+
+    <!-- 添加新月份分区 -->
+    <update id="createPartition">
+        ALTER TABLE t_location_act_dev_monthly
+            REORGANIZE PARTITION p_future INTO (
+            PARTITION p${month} VALUES IN ('${month}'),
+            PARTITION p_future VALUES IN ('999999')
+            )
+    </update>
+
+    <!-- 删除旧月份分区（可选） -->
+    <update id="dropOldPartition">
+        ALTER TABLE t_location_act_dev_monthly
+        DROP PARTITION ${partition}
+    </update>
+
+    <!-- 检查分区是否存在 -->
+    <select id="findPartition" resultType="java.lang.Integer">
+        SELECT
+            COUNT(*)
+        FROM
+            INFORMATION_SCHEMA.PARTITIONS
+        WHERE
+            TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 't_location_act_dev_monthly'
+          AND PARTITION_NAME = #{partition}
+    </select>
+
+
+</mapper>

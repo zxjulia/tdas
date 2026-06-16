@@ -266,6 +266,7 @@ public class DateUtils {
 		return Long.parseLong(formattedDate);
 	}
 
+
 	public static long getYesterdayAsLong() {
 		// 获取昨天的日期
 		LocalDate yesterday = LocalDate.now().minusDays(1);
@@ -273,5 +274,41 @@ public class DateUtils {
 		String formattedDate = yesterday.format(FMT_DAY_SHORT);
 		// 将字符串转换为 long 类型并返回
 		return Long.parseLong(formattedDate);
+	}
+
+
+	public static long getCurrentYearMonth() {
+		LocalDate now = LocalDate.now();
+		DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMM");
+		return Long.parseLong(now.format(formatter));
+	}
+
+	public static long getNextYearMonth() {
+		LocalDate nextMonth = LocalDate.now().plusMonths(1);
+		DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMM");
+		return Long.parseLong(nextMonth.format(formatter));
+	}
+
+	public static long getYearMonth(LocalDate month) {
+		DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMM");
+		return Long.parseLong(month.format(formatter));
+	}
+
+	/**
+	 * 获取昨天开始时间戳（昨天 00:00:00）
+	 */
+	public static Long getYesterdayStartTimestamp() {
+		LocalDate yesterday = LocalDate.now().minusDays(1);
+		LocalDateTime startOfDay = yesterday.atStartOfDay();
+		return startOfDay.atZone(ZoneId.systemDefault()).toInstant().getEpochSecond();
+	}
+
+	/**
+	 * 获取今天0点时间戳（今天 00:00:00）
+	 */
+	public static Long getTodayStartTimestamp() {
+		LocalDate today = LocalDate.now();
+		LocalDateTime startOfDay = today.atStartOfDay();
+		return startOfDay.atZone(ZoneId.systemDefault()).toInstant().getEpochSecond();
 	}
 }

@@ -3,11 +3,15 @@ package com.newland.modules.tdas.domain.datacollection.service.impl;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.newland.modules.domain.geo.dto.MapSdkUsageDailyDto;
 import com.newland.modules.estatequeryapi.domain.device.model.DeviceBindEntity;
+import com.newland.modules.tdas.common.Const;
+import com.newland.modules.tdas.domain.datacenter.model.LocationActDevMonthly;
+import com.newland.modules.tdas.domain.datacenter.service.LocationActDevMonthlyService;
 import com.newland.modules.tdas.domain.datacollection.entity.DataObj;
 import com.newland.modules.tdas.domain.datacollection.entity.DataObjUtil;
 import com.newland.modules.tdas.domain.datacollection.entity.Item;
 import com.newland.modules.tdas.domain.datacollection.service.MapSdkUsageStatsService;
 import com.newland.modules.tdas.feign.statistic.RemoteGeoLocationApi;
+import com.newland.modules.tdas.utils.DateUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.fty.web.base.util.JacksonUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +33,9 @@ public class MapSdkUsageStatsServiceImpl implements MapSdkUsageStatsService {
 
     @Autowired
     private RemoteGeoLocationApi remoteGeoLocationApi;
+
+    @Autowired
+    private LocationActDevMonthlyService locationActDevMonthlyService;
     @Override
     public void saveMapSdkUsage(DataObj dataObj, String sn, String oid, DeviceBindEntity deviceBindInfo) {
 
@@ -78,7 +85,21 @@ public class MapSdkUsageStatsServiceImpl implements MapSdkUsageStatsService {
                     }
                 }
 
+
+
                 remoteGeoLocationApi.save(dailyList);
+
+                //记录sdk定位的月活跃
+                LocationActDevMonthly locationActDevMonthly = new LocationActDevMonthly();
+                locationActDevMonthly.setLocationType(Const.LocationType.SDK);
+                locationActDevMonthly.setLocationProvider(Const.LocationProvider.QUALCOMM);
+                locationActDevMonthly.setDevSn(sn);
+                locationActDevMonthly.setModelCode(deviceBindInfo.getModelCode());
+                locationActDevMonthly.setMonth(DateUtils.getCurrentYearMonth());
+                locationActDevMonthly.setOrgId(deviceBindInfo.getOrgId());
+                locationActDevMonthly.setOid(oid);
+                locationActDevMonthly.setMerchantId(deviceBindInfo.getMerchantId() != null ? deviceBindInfo.getMerchantId() : -1L);
+                locationActDevMonthlyService.insert(locationActDevMonthly);
             }
 
         }

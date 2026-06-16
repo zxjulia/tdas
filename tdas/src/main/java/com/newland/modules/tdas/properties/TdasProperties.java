@@ -21,6 +21,8 @@ public class TdasProperties {
     }};
     // 终端在线小时的 SN 明细数据保留小时数
     private Integer onlineHourDetailRetainHour = 13;
+
+    private boolean enablePrecisionEnhancement = true;
     /**
      * 查询属性配置
      */
