@@ -801,6 +801,14 @@ public class LocalDBV3Service {
 
         // 处理终端的经纬度信息
 //        processGeoLocation(target, dataObj, bindOperatorId, devSn,deviceOnlineCfgVo);
+
+        //新增DF5C 判断是否存储经纬度信息
+        try {
+            setLatLngInfo(dataObj,target,deviceOnlineCfgVo);
+        } catch (Exception e) {
+            log.error("setLatLngInfo error!");
+        }
+
         try {
         processGeoLocationEnhanced(target, dataObj, bindOperatorId, devSn,deviceOnlineCfgVo,deviceInfo,oldLatLng);
         } catch (Exception e) {
@@ -812,12 +820,7 @@ public class LocalDBV3Service {
         //设置wifi信息
         setWifiInfo(dataObj,target,deviceOnlineCfgVo);
 
-        //新增DF5C 判断是否存储经纬度信息
-        try {
-        setLatLngInfo(dataObj,target,deviceOnlineCfgVo);
-        } catch (Exception e) {
-            log.error("setLatLngInfo error!");
-        }
+
 
         //获取存储信息
         Item storageModuleInfoItem = DataObjUtil.fetchDeviceItem(dataObj, "STORAGE_MODULE_INFO",deviceOnlineCfgVo);
