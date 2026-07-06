@@ -1921,7 +1921,6 @@ public class LocalDBV3Service {
      * @return
      */
     Long calLastDeviceUpTime(Long last, Long newlast,Long lastUploadTime){
-        Long currentTime = Instant.now().getEpochSecond();
         if(last.longValue() == Const.DEFAULT_NULL_NUMBER){
             return newlast;
         }
@@ -1930,9 +1929,7 @@ public class LocalDBV3Service {
             return last;
         }
         //如果出现两次上送时间间隔 小于 终端使用时长，则代表终端上送数据有问题，舍弃掉这回上送的数据，这个问题通常有可能是终端修改了时间导致的
-        if(currentTime -lastUploadTime < newlast - last){
-            return last;
-        }else if (last > newlast) {
+        if (last > newlast) {
             return last;
         } else {
             return newlast;
@@ -1952,33 +1949,103 @@ public class LocalDBV3Service {
 
     }
 
-    Long calNewFirstAppUsageTime(Long last, Long newlast,Long lastUploadTime){
-        Long currentTime = Instant.now().getEpochSecond();
-        if(currentTime -lastUploadTime < newlast - last){
+    // 优化：使用 lastUploadTime 进行异常检测
+    Long calNewFirstAppUsageTime(Long last, Long newlast, Long lastUploadTime){
+        // 1. 空值处理
+        if (newlast == null || newlast.longValue() == Const.DEFAULT_NULL_NUMBER) {
+            return Const.DEFAULT_NULL_NUMBER;
+        }
+
+        if (last == null || last.longValue() == Const.DEFAULT_NULL_NUMBER) {
             return newlast;
-        }  else {
-            if(last > newlast){
+        }
+
+        // 2. 设备重启或累计值变小：使用新值
+        if (last > newlast) {
+            return newlast;
+        }
+
+        // 3. 长时间未上报（超过48小时），重新校准
+        if (lastUploadTime != null) {
+            Long currentTime = Instant.now().getEpochSecond();
+            long idleSeconds = currentTime - lastUploadTime;
+            if (idleSeconds > 48 * 3600) {
+                log.debug("App usage long time no report: {} hours, reset start value",
+                    idleSeconds / 3600);
                 return newlast;
             }
-            return last;
         }
+
+        // 4. 正常情况：保持起始值不变
+        return last;
     }
 
-    Long calNewFirstDeviceUpTime(Long last, Long newlast,Long lastUploadTime) {
-        //若本次未上送该字段，则填空值
-        if(newlast.longValue() == Const.DEFAULT_NULL_NUMBER){
-            return newlast;
+//    Long calNewFirstAppUsageTime(Long last, Long newlast,Long lastUploadTime){
+//        if(newlast.longValue() == Const.DEFAULT_NULL_NUMBER){
+//            return newlast;
+//        }
+//        if(last > newlast){
+//            return newlast;
+//        }
+//        return last;
+//    }
+
+    /**
+     * 计算设备运行时长今日起始值
+     *
+     * 设计思路：使用前一天的起始值作为今天的起始值（跨天复用）
+     *
+     * @param lastCumulative 上次累计运行时长
+     * @param newCumulative  本次累计运行时长
+     * @param lastUploadTime 上次上报时间戳
+     * @return 今日起始累计值
+     */
+    Long calNewFirstDeviceUpTime(Long lastCumulative, Long newCumulative, Long lastUploadTime) {
+        // 1. 空值处理
+        if (newCumulative == null || newCumulative.longValue() == Const.DEFAULT_NULL_NUMBER) {
+            return Const.DEFAULT_NULL_NUMBER;
         }
-        Long currentTime = Instant.now().getEpochSecond();
-        if(currentTime -lastUploadTime < newlast - last){
-            return newlast;
-        }  else {
-            if(last > newlast){
-                return newlast;
+
+        if (lastCumulative == null || lastCumulative.longValue() == Const.DEFAULT_NULL_NUMBER) {
+            // 首次上报：起始值 = 当前累计值
+            return newCumulative;
+        }
+
+        // 2. 设备重启：累计值变小，起始值更新为新值
+        if (lastCumulative > newCumulative) {
+            log.info("Device reboot detected: last={}, new={}, reset start value",
+                lastCumulative, newCumulative);
+            return newCumulative;
+        }
+
+        // 3. 长时间未上报（超过48小时），重新校准
+        if (lastUploadTime != null) {
+            Long currentTime = Instant.now().getEpochSecond();
+            long idleSeconds = currentTime - lastUploadTime;
+            if (idleSeconds > 48 * 3600) {
+                log.info("Device long time no report: {} hours, reset start value",
+                    idleSeconds / 3600);
+                return newCumulative;
             }
-            return last;
         }
+
+
+        // 4. 正常情况：保持起始值不变（跨天时自然延续）
+        return lastCumulative;
     }
+
+//    Long calNewFirstDeviceUpTime(Long last, Long newlast,Long lastUploadTime) {
+//        //若本次未上送该字段，则填空值
+//        if(newlast.longValue() == Const.DEFAULT_NULL_NUMBER){
+//            return newlast;
+//        }
+//
+//        if(last > newlast){
+//            return newlast;
+//        }
+//        return last;
+//
+//    }
 
 
     private void sendManagement(StatusDevice oldObj, StatusDevice newObj) throws AppBizException {
