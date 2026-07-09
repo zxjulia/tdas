@@ -24,6 +24,7 @@ public interface BatteryInfoDao extends DefaultMapper<BatteryInfo> {
     public BatteryInfo findBatteryInfo(@Param("devSn") String devSn,
                                        @Param("oid") String oid);
 
+
     public List<BatteryInfoVo> findBatteryInfoList(@Param("batteryInfoDto") BatteryInfoDto batteryInfoDto);
 
     BatterySummaryWarnedVo summaryBatteryInfoByWarned(@Param("batteryInfoDto") BatteryInfoDto batteryInfoDto);

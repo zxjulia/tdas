@@ -63,6 +63,12 @@ public interface StatisticAppDao extends DefaultMapper<StatisticApp> {
 	void saveStatisticApp(@Param("tableHash")int tableHash,
 												@Param("statisticApp") StatisticApp statisticApp);
 
+	void batchInsertStatisticApp(@Param("tableHash") int tableHash,
+								 @Param("list") List<StatisticApp> list);
+
+	void batchUpdateStatisticApp(@Param("tableHash") int tableHash,
+								 @Param("list") List<StatisticApp> list);
+
 	/**
 	 * 更新终端状态值统计对象
 	 * @param tableHash

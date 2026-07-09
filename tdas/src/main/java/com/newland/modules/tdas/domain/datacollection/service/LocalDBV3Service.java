@@ -1677,6 +1677,8 @@ public class LocalDBV3Service {
             }
         }
         List<AppItem> appItemList = dataObj.getApps();
+        List<StatisticApp> statisticAppList = new ArrayList<>();
+        List<StatisticApp> updateList = new ArrayList<>();
         for (AppItem appItem : appItemList) {
             String appVersion = appItem.getStatItems().stream()
                     .filter(item -> item.getItemkey().equalsIgnoreCase("APP_VERSION_NAME"))
@@ -1690,25 +1692,157 @@ public class LocalDBV3Service {
             StatisticApp statisticApp = findLatestDataByPackage(statisticApps, appItem.getPckgName());
             if (statisticApp == null || (!collectDate.equals(statisticApp.getCollectionDate()))) {
                 //写表
-                saveAppItemConsumer.accept(statisticApp, appItem);
+                StatisticApp statisticApp1 =buildNewStatisticApp(oid,sn,collectDate,cellularType,deviceBindInfo,appItem,statisticApp,lastUploadTime);
+                statisticAppList.add(statisticApp1);
+//                saveAppItemConsumer.accept(statisticApp, appItem);
             } else {
-//                if (oldApp == null) {
-//                    oldApp = statisticApp;
-//                } else {
-//                    oldApp.setAppUsageFirst(statisticApp.getAppUsageFirst());
-//                    oldApp.setAppUsageLast(statisticApp.getAppUsageLast());
-//                    oldApp.setTrafficCellularFirst(statisticApp.getTrafficCellularFirst());
-//                    oldApp.setTrafficCellularLast(statisticApp.getTrafficCellularLast());
-//                    oldApp.setTrafficWifiFirst(statisticApp.getTrafficWifiFirst());
-//                    oldApp.setTrafficWifiLast(statisticApp.getTrafficWifiLast());
-//                    oldApp.setTrafficLanFirst(statisticApp.getTrafficLanFirst());
-//                    oldApp.setTrafficLanLast(statisticApp.getTrafficLanLast());
-//                }
                 //更新表
-                updateAppItemConsumer.accept(statisticApp, appItem);
+                updateStatisticApp(statisticApp,appItem,lastUploadTime,cellularType);
+                updateList.add(statisticApp);
+
+//                updateAppItemConsumer.accept(statisticApp, appItem);
             }
         }
+        if(!CollectionUtils.isEmpty(statisticAppList)){
+            statisticAppDao.batchInsertStatisticApp(tableHash,statisticAppList);
+        }
+        if(!CollectionUtils.isEmpty(updateList)){
+            statisticAppDao.batchUpdateStatisticApp(tableHash,updateList);
+        }
         return trafficCellularSum;
+    }
+
+    /**
+     * 构建新的 StatisticApp 对象
+     */
+    private StatisticApp buildNewStatisticApp(String oid, String sn, String collectDate, String cellularType,
+                                              DeviceBindEntity deviceBindEntity, AppItem appItem,
+                                              StatisticApp statApp, Long lastUploadTime) {
+        StatisticApp statisticApp = new StatisticApp();
+        statisticApp.setOid(oid);
+        statisticApp.setOrgId(deviceBindEntity.getOrgId());
+        //若商户为空，则填值为-1
+        statisticApp.setMerchantId(deviceBindEntity.getMerchantId() != null ? deviceBindEntity.getMerchantId() : -1L);
+        //若代理商为空，则填值为-1
+        statisticApp.setResellerId(-1L);
+        statisticApp.setOs(deviceBindEntity.getOs());
+        statisticApp.setModelCode(deviceBindEntity.getModelCode());
+        statisticApp.setDevSn(sn);
+        //statisticApp.setAppName("");
+        statisticApp.setAppPackageName(appItem.getPckgName());
+        statisticApp.setCollectionDate(collectDate);
+        statisticApp.setCellularType(cellularType);
+        if (statApp != null) {
+            Long todayLast = Long.valueOf(appItem.getStatItems().stream()
+                .filter(item -> item.getItemkey().equalsIgnoreCase("APP_USAGE_COUNTS"))
+                .findFirst()
+                .map(Item::getValue).orElse("0"));
+            Long todayFirst = statApp.getAppUsageFirst();
+            Long todayEnd = Instant.now().getEpochSecond();
+            Long todayBegin = DateUtils.getTodayStartTime();
+            if (todayLast - todayFirst > todayEnd - todayBegin) {
+                statApp = null;
+            }
+
+        }
+        //初始化，以防止终端未上送字段
+        if(statApp != null){
+            statisticApp.setAppUsageFirst(statApp.getAppUsageLast());
+            statisticApp.setAppUsageLast(statApp.getAppUsageLast());
+            statisticApp.setTrafficCellularFirst(statApp.getTrafficCellularLast());
+            statisticApp.setTrafficCellularLast(statApp.getTrafficCellularLast());
+            statisticApp.setTrafficWifiFirst(statApp.getTrafficWifiLast());
+            statisticApp.setTrafficWifiLast(statApp.getTrafficWifiLast());
+            statisticApp.setTrafficLanFirst(statApp.getTrafficLanLast());
+            statisticApp.setTrafficLanLast(statApp.getTrafficLanLast());
+        }else{
+            statisticApp.setAppUsageFirst(Const.DEFAULT_NULL_NUMBER);
+            statisticApp.setAppUsageLast(Const.DEFAULT_NULL_NUMBER);
+            statisticApp.setTrafficCellularFirst(Const.DEFAULT_NULL_NUMBER);
+            statisticApp.setTrafficCellularLast(Const.DEFAULT_NULL_NUMBER);
+            statisticApp.setTrafficWifiFirst(Const.DEFAULT_NULL_NUMBER);
+            statisticApp.setTrafficWifiLast(Const.DEFAULT_NULL_NUMBER);
+            statisticApp.setTrafficLanFirst(Const.DEFAULT_NULL_NUMBER);
+            statisticApp.setTrafficLanLast(Const.DEFAULT_NULL_NUMBER);
+        }
+        if (!CollectionUtils.isEmpty(appItem.getStatItems())) {
+            for (Item statItem : appItem.getStatItems()) {
+                if (statItem.getItemkey().equalsIgnoreCase("APP_VERSION_NAME")) {
+                    //兼容旧版
+                    statisticApp.setAppVersion(StringUtils.isNotBlank(statItem.getValue()) ? statItem.getValue() : "0");
+                } else if (statItem.getItemkey().equalsIgnoreCase("APP_NAME")) {
+                    //兼容旧版
+                    statisticApp.setAppName(StringUtils.isNoneBlank(statItem.getValue()) ? statItem.getValue() : "");
+                } else if (statItem.getItemkey().equalsIgnoreCase("APP_EVENT_UPDATE")) {
+                    statisticApp.setUpdateCount(Long.valueOf(StringUtils.isNotBlank(statItem.getValue()) ? statItem.getValue() : "0"));
+                } else if (statItem.getItemkey().equalsIgnoreCase("APP_EVENT_INSTALL")) {
+                    statisticApp.setInstallCount(Long.valueOf(StringUtils.isNotBlank(statItem.getValue()) ? statItem.getValue() : "0"));
+                } else if (statItem.getItemkey().equalsIgnoreCase("APP_TRAFFIC")) {
+                    Long lastValue = Long.valueOf(StringUtils.isNotBlank(statItem.getValue()) ? statItem.getValue() : "0");
+                    statisticApp.setTrafficCellularFirst(statApp == null ? lastValue : calNewFirstVal(statApp.getTrafficCellularLast(), lastValue));
+                    statisticApp.setTrafficCellularLast(lastValue);
+                } else if (statItem.getItemkey().equalsIgnoreCase("TRAFFIC_LAN")) {
+                    Long lastValue = Long.valueOf(StringUtils.isNotBlank(statItem.getValue()) ? statItem.getValue() : "0");
+                    statisticApp.setTrafficLanFirst(statApp == null ? lastValue : calNewFirstVal(statApp.getTrafficLanLast(), lastValue));
+                    statisticApp.setTrafficLanLast(lastValue);
+                } else if (statItem.getItemkey().equalsIgnoreCase("APP_WIFI_TRAFFIC")) {
+                    Long lastValue = Long.valueOf(StringUtils.isNotBlank(statItem.getValue()) ? statItem.getValue() : "0");
+                    statisticApp.setTrafficWifiFirst(statApp == null ? lastValue : calNewFirstVal(statApp.getTrafficWifiLast(), lastValue));
+                    statisticApp.setTrafficWifiLast(lastValue);
+                } else if (statItem.getItemkey().equalsIgnoreCase("APP_USAGE_COUNTS")) {
+                    Long lastValue = Long.valueOf(StringUtils.isNotBlank(statItem.getValue()) ? statItem.getValue() : "0");
+                    statisticApp.setAppUsageFirst(statApp == null ? lastValue : calNewFirstAppUsageTime(statApp.getAppUsageLast(), lastValue,lastUploadTime));
+                    statisticApp.setAppUsageLast(lastValue);
+                }
+            }
+        }
+
+        return statisticApp;
+    }
+
+    /**
+     * 更新 StatisticApp 对象
+     */
+    private void updateStatisticApp(StatisticApp statApp, AppItem appItem, Long lastUploadTime, String cellularType) {
+        // 若流量类型不为wifi，则变更蜂窝流量类型
+        if (!"1".equals(cellularType)) {
+            statApp.setCellularType(cellularType);
+        }
+
+        if (!CollectionUtils.isEmpty(appItem.getStatItems())) {
+            for (Item statItem : appItem.getStatItems()) {
+                String key = statItem.getItemkey();
+                String value = StringUtils.isNotBlank(statItem.getValue()) ? statItem.getValue() : "0";
+
+                if (key.equalsIgnoreCase("APP_VERSION_NAME")) {
+                    statApp.setAppVersion(value);
+                } else if (key.equalsIgnoreCase("APP_EVENT_UPDATE")) {
+                    statApp.setUpdateCount(Long.valueOf(value));
+                } else if (key.equalsIgnoreCase("APP_EVENT_INSTALL")) {
+                    statApp.setInstallCount(Long.valueOf(value));
+                } else if (key.equalsIgnoreCase("APP_TRAFFIC")) {
+                    Long newlast = Long.valueOf(value);
+                    statApp.setTrafficCellularFirst(calFirstTraffic(statApp.getTrafficCellularFirst(),
+                        statApp.getTrafficCellularLast(), newlast));
+                    statApp.setTrafficCellularLast(calLastTraffic(statApp.getTrafficCellularLast(), newlast));
+                } else if (key.equalsIgnoreCase("TRAFFIC_LAN")) {
+                    Long newlast = Long.valueOf(value);
+                    statApp.setTrafficLanFirst(calFirstTraffic(statApp.getTrafficLanFirst(),
+                        statApp.getTrafficLanLast(), newlast));
+                    statApp.setTrafficLanLast(calLastTraffic(statApp.getTrafficLanLast(), newlast));
+                } else if (key.equalsIgnoreCase("APP_WIFI_TRAFFIC")) {
+                    Long newlast = Long.valueOf(value);
+                    statApp.setTrafficWifiFirst(calFirstTraffic(statApp.getTrafficWifiFirst(),
+                        statApp.getTrafficWifiLast(), newlast));
+                    statApp.setTrafficWifiLast(calLastTraffic(statApp.getTrafficWifiLast(), newlast));
+                } else if (key.equalsIgnoreCase("APP_USAGE_COUNTS")) {
+                    Long newlast = Long.valueOf(value);
+                    statApp.setAppUsageFirst(calFirstVal(statApp.getAppUsageFirst(),
+                        statApp.getAppUsageLast(), newlast));
+                    statApp.setAppUsageLast(calLastDeviceUpTime(statApp.getAppUsageLast(), newlast, lastUploadTime));
+                }
+            }
+        }
     }
 
     public StatisticApp findLatestDataByPackage(List<StatisticApp> dataList,String packageName) {
@@ -2064,7 +2198,6 @@ public class LocalDBV3Service {
      *
      * @param dataObj
      */
-    @Transactional
     public BatteryInfoTerminalDto  saveBatteryInfo(DataObj dataObj,DeviceBindEntity deviceBindInfo) {
 
         if (CollectionUtils.isEmpty(dataObj.getDevices())) {

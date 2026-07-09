@@ -26,6 +26,46 @@
     </insert>
 
 
+    <!-- 批量插入 -->
+    <insert id="batchInsertStatisticApp" parameterType="java.util.List">
+        INSERT INTO t_statistic_app${tableHash} (
+        <include refid="ins_cols"/>
+        ) values
+        <foreach collection="list" item="statisticApp" separator=",">
+            (
+                #{statisticApp.oid},#{statisticApp.orgId},#{statisticApp.merchantId},#{statisticApp.resellerId},#{statisticApp.os},
+                #{statisticApp.modelCode}, #{statisticApp.appName},#{statisticApp.devSn}, #{statisticApp.appPackageName},#{statisticApp.appVersion},
+                #{statisticApp.appUsageFirst},#{statisticApp.appUsageLast}, #{statisticApp.cellularType},#{statisticApp.trafficCellularFirst},
+                #{statisticApp.trafficCellularLast},
+                #{statisticApp.trafficWifiFirst},#{statisticApp.trafficWifiLast},#{statisticApp.trafficLanFirst},#{statisticApp.trafficLanLast},
+                #{statisticApp.installCount}, #{statisticApp.updateCount},
+                #{statisticApp.collectionDate}
+            )
+        </foreach>
+    </insert>
+
+
+    <!-- 批量更新 - 使用 CASE WHEN -->
+    <update id="batchUpdateStatisticApp" parameterType="java.util.List">
+        <foreach collection="list" item="item" separator=";" open="" close="">
+            UPDATE t_statistic_app${tableHash}
+            SET
+            app_version = #{item.appVersion},
+            cellular_type = #{item.cellularType},
+            app_usage_first = #{item.appUsageFirst},
+            app_usage_last = #{item.appUsageLast},
+            traffic_cellular_first = #{item.trafficCellularFirst},
+            traffic_cellular_last = #{item.trafficCellularLast},
+            traffic_wifi_first = #{item.trafficWifiFirst},
+            traffic_wifi_last = #{item.trafficWifiLast},
+            traffic_lan_first = #{item.trafficLanFirst},
+            traffic_lan_last = #{item.trafficLanLast},
+            install_count = #{item.installCount},
+            update_count = #{item.updateCount}
+            WHERE statistic_app_id = #{item.statisticAppId}
+        </foreach>
+    </update>
+
     <!--更新终端应用状态值统计对象-->
     <update id="updateStatisticApp">
         update t_statistic_app${tableHash}

@@ -38,11 +38,16 @@ spring:
       pool-prepared-statements: true
       max-pool-prepared-statement-per-connection-size: 20
       filters: stat,wall
-      stat:
-        enabled: true
-        merge-sql: true
-        slow-sql-millis: 5000
-        log-slow-sql: true
+      filter:
+        stat:
+          enabled: true
+          merge-sql: true
+          slow-sql-millis: 5000
+          log-slow-sql: true
+        wall:
+          enabled: true
+          config:
+            multi-statement-allow: true
       web-stat-filter:
         enabled: true
         url-pattern: "/*"
