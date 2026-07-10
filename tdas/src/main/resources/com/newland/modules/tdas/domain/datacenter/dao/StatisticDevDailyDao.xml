@@ -129,7 +129,7 @@
     </delete>
 
     <insert id="createPartition">
-        alter table t_statistic_dev_daily${tableHash} add partition (partition ${partitionName} VALUES LESS THAN  (${values}))
+        alter table t_statistic_dev_daily${tableHash} add partition (partition ${partitionName} VALUES LESS THAN  ('${values}'))
     </insert>
 
     <delete id="deletePartition">
